@@ -1141,6 +1141,7 @@
         }
     </style>
     <link rel="stylesheet" href="css/nav.css">
+    <link rel="stylesheet" href="css/admin-center.css">
 </head>
 <body>
 
@@ -1246,16 +1247,13 @@
 
             <!-- ===== DASHBOARD TAB ===== -->
             <div id="dashboardTab" class="tab-content active">
-                <div style="background:white; border-radius:20px; padding:40px; text-align:center; border:1px solid #e9f0f5;">
-                    <i class="fas fa-chart-line" style="font-size:2.8rem; color:#D4AF37; margin-bottom:16px;"></i>
-                    <h3 style="font-weight:700; margin-bottom:8px;">مرحباً بك في لوحة التحكم الخارقة</h3>
-                    <p style="color:#5f7f9a;">استخدم القائمة الجانبية للتنقل وإدارة جميع جوانب المنصة.</p>
-                </div>
+                <!-- لوحة المعلومات: المهام والأرقام (js/admin-center.js) -->
+                <div id="acDashboard" class="ac"></div>
 
                 <!-- المشاريع في الفترة التجريبية -->
                 <div class="filter-bar" style="margin-top:20px; flex-direction:column; align-items:stretch; gap:10px;">
                     <div>
-                        <strong><i class="fas fa-hourglass-half" style="color:#D4AF37;"></i> مشاريع تنتظر موافقتك</strong>
+                        <strong><i class="fas fa-hourglass-half" style="color:#D4AF37;"></i> كل المشاريع في الفترة التجريبية، والمحذوفة نهائياً</strong>
                         <p style="color:#5f7f9a; margin:6px 0 0; font-size:13px;">المشروع الجديد يظهر على طول وعنده 7 أيام. إذا ما وافقت عليه (أو اعتمدت رخصته) قبل ما تخلص، ينحذف تلقائياً مع منتجاته وعروضه.</p>
                     </div>
                     <div id="trialList" style="font-size:13px;"></div>
@@ -1298,7 +1296,7 @@
             <div id="projectsTab" class="tab-content">
                 <div class="filter-bar">
                     <div class="filter-group">
-                        <input type="text" id="projectSearch" placeholder="بحث بالاسم...">
+                        <input type="search" id="projectSearch" placeholder="ابحث: الاسم، رقم المشروع، الهاتف، الإيميل، منتج، رقم طلب" aria-label="بحث في المشاريع" style="min-width:320px">
                         <select id="projectEmirateFilter"><option value="">كل الإمارات</option></select>
                         <select id="projectStatusFilter">
                             <option value="">كل الحالات</option>
@@ -1322,6 +1320,9 @@
                 </div>
                 <div class="pagination" id="projectsPagination"></div>
             </div>
+
+            <!-- ===== ملف المشروع (js/admin-center.js) ===== -->
+            <div id="projectProfileTab" class="tab-content"><div id="acProfile" class="ac"></div></div>
 
             <!-- ===== PRODUCTS TAB ===== -->
             <div id="productsTab" class="tab-content">
@@ -1652,6 +1653,13 @@
     <!-- ==================== SCRIPTS ==================== -->
     <script type="module">
         import { supabase } from './js/supabase-admin-client.js';  // جلسة المشرف منفصلة عن جلسة التاجر
+        import { initAdminCenter } from './js/admin-center.js';
+        let adminCenterStarted = false;
+        function startAdminCenter() {
+            if (adminCenterStarted) return;
+            adminCenterStarted = true;
+            initAdminCenter({ supabase, showToast, escapeHtml, navigateTo });
+        }
 
         const ALLOWED_EMAIL = 'abdulaziz1076@gmail.com';
         const LIMIT = 10;
@@ -1814,8 +1822,16 @@
                     .order('id', { ascending: false })
                     .range((page - 1) * LIMIT, page * LIMIT - 1);
 
-                const search = document.getElementById('projectSearch').value;
-                if (search) query = query.or(`name_ar.ilike.%${search}%,name_en.ilike.%${search}%`);
+                // البحث: الاسم، رقم المشروع، رقم الهاتف، إيميل صاحبه، اسم منتج، رقم طلب
+                const search = document.getElementById('projectSearch').value.trim();
+                state.searchHits = {};
+                if (search) {
+                    const { data: hits, error: searchErr } = await supabase.rpc('admin_search_projects', { q: search });
+                    if (searchErr) throw searchErr;
+                    (hits || []).forEach(h => { state.searchHits[h.project_id] = h.matched; });
+                    const ids = Object.keys(state.searchHits).map(Number);
+                    query = query.in('id', ids.length ? ids : [-1]);
+                }
 
                 const emirate = document.getElementById('projectEmirateFilter').value;
                 if (emirate) query = query.eq('emirate', emirate);
@@ -1848,7 +1864,7 @@
                         <td><span class="drag-handle"><i class="fas fa-grip-vertical"></i></span> <span class="order-number">${idx+1}</span></td>
                         <td>${p.id}</td>
                         <td>${p.image ? `<img src="${escapeHtml(p.image)}" class="thumb-preview" onclick="window.openSafeUrl(this.getAttribute('src'))">` : '-'}</td>
-                        <td>${escapeHtml(p.name_ar)}</td>
+                        <td><a href="#project-${p.id}" onclick="window.openProject(${p.id}); return false;" style="font-weight:700; color:#0a2e25;">${escapeHtml(p.name_ar)}</a>${state.searchHits && state.searchHits[p.id] ? `<div style="font-size:11px; color:#5f7f9a;">لقيته في: ${escapeHtml(state.searchHits[p.id])}</div>` : ''}</td>
                         <td>${escapeHtml(p.category_ar || '-')}</td>
                         <td>${escapeHtml(p.emirate)}</td>
                         <td><span class="badge ${st.badge}">${st.text}</span>${trialBadge(p)}</td>
@@ -2873,6 +2889,7 @@
                 let query = supabase
                     .from('support_tickets')
                     .select('*', { count: 'exact' })
+                    .order('last_message_at', { ascending: false, nullsFirst: false })
                     .order('created_at', { ascending: false })
                     .range((page - 1) * LIMIT, page * LIMIT - 1);
 
@@ -2902,9 +2919,9 @@
 
                     html += `<tr>
                         <td>${escapeHtml(ticket.id)}</td>
-                        <td>${escapeHtml(projectName)}</td>
+                        <td><a href="#project-${ticket.project_id}" onclick="window.openProject(${ticket.project_id}); return false;">${escapeHtml(projectName)}</a></td>
                         <td>${escapeHtml(ticket.subject)}</td>
-                        <td><span class="badge ${statusClass}">${statusText}</span></td>
+                        <td><span class="badge ${statusClass}">${statusText}</span>${ticket.status !== 'closed' && ticket.last_sender === 'merchant' ? ' <span class="badge badge-in_progress">ينتظر ردك</span>' : ''}</td>
                         <td>${ticket.created_at ? new Date(ticket.created_at).toLocaleString() : '-'}</td>
                         <td><button class="action-btn view" onclick="window.viewTicket('${escapeHtml(ticket.id)}')" title="رد/عرض"><i class="fas fa-reply"></i></button></td>
                     </tr>`;
@@ -3140,12 +3157,13 @@
                 feedbacks: 'الشكاوى',
                 orders: 'الطلبات',
                 licenses: 'التراخيص',
-                support: 'الدعم الفني'
+                support: 'الدعم الفني',
+                projectProfile: 'ملف المشروع'
             };
-            document.getElementById('pageTitle').innerHTML = `<i class="fas fa-grip-lines"></i> ${titles[tabId] || tabId}`;
+            document.getElementById('pageTitle').textContent = titles[tabId] || tabId;
 
             const loadMap = {
-                dashboard: () => { loadStats(); loadTrials(); },
+                dashboard: () => { loadStats(); loadTrials(); window.loadAdminOverview?.(); },
                 registrations: () => loadRegistrations(1),
                 projects: () => loadProjects(1),
                 products: loadProducts,
@@ -3184,7 +3202,11 @@
         // ============================================================
         // EVENTS
         // ============================================================
-        document.getElementById('projectSearch').addEventListener('input', () => loadProjects(1));
+        let projectSearchTimer = null;
+        document.getElementById('projectSearch').addEventListener('input', () => {
+            clearTimeout(projectSearchTimer);
+            projectSearchTimer = setTimeout(() => loadProjects(1), 350);
+        });
         document.getElementById('projectEmirateFilter').addEventListener('change', () => loadProjects(1));
         document.getElementById('projectStatusFilter').addEventListener('change', () => loadProjects(1));
         document.getElementById('regSearch').addEventListener('input', () => loadRegistrations(1));
@@ -3386,8 +3408,11 @@
                 await loadLicenses(1);
                 await loadSupportTickets(1);
                 // نرجع لنفس القسم اللي كنت فيه قبل التحديث
+                startAdminCenter();
                 const savedTab = location.hash.slice(1);
-                if (savedTab && document.getElementById(savedTab + 'Tab')) navigateTo(savedTab);
+                const savedProject = /^project-(\d+)$/.exec(savedTab);
+                if (savedProject) window.openProject(Number(savedProject[1]));
+                else if (savedTab && document.getElementById(savedTab + 'Tab')) navigateTo(savedTab);
             }
         }
 
@@ -3400,6 +3425,7 @@
         showToast('الرجاء تسجيل الدخول مرة أخرى', true);
         return;
     }
+    startAdminCenter();
 
     // استمر في التحميل
     fillCategoryDropdowns();

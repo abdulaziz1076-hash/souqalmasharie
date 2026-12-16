@@ -236,6 +236,20 @@
     .ticket-item p { white-space: pre-wrap; margin: 0; }
     .ticket-reply { margin-top: 10px; background: #F0FDF4; border-radius: 12px; padding: 10px 12px; white-space: pre-wrap; }
     .ticket-wait { margin-top: 10px; font-size: 12px; color: #64748B; }
+    .ticket-toggle { width: 100%; background: none; border: 0; padding: 0; font: inherit; color: inherit; cursor: pointer; text-align: inherit; }
+    .ticket-item.open { border-color: #BFD9CB; }
+    .ticket-status.new-reply { background: #DBEAFE; color: #1E40AF; }
+    .ticket-thread { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; border-top: 1px solid #EEF2F6; padding-top: 12px; }
+    .msg { max-width: 85%; display: flex; flex-direction: column; gap: 3px; }
+    .msg-body { border-radius: 14px; padding: 9px 12px; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.7; font-size: 14px; }
+    .msg-meta { font-size: 11px; color: #64748B; }
+    .msg.from-me { align-self: flex-start; }
+    .msg.from-me .msg-body { background: #F1F5F9; }
+    .msg.from-admin { align-self: flex-end; }
+    .msg.from-admin .msg-body { background: #0F3D2E; color: #fff; }
+    .ticket-reply-box { display: flex; flex-direction: column; gap: 8px; margin-top: 6px; }
+    .ticket-reply-box textarea { font: inherit; border: 1px solid #CBD5E1; border-radius: 12px; padding: 10px; resize: vertical; }
+    .ticket-reply-box .btn-save { align-self: flex-end; }
     .store-status-text { flex: 1; display: flex; flex-direction: column; gap: 4px; }
     .store-status-text strong { font-size: 15px; }
     .store-status-text span { font-size: 13px; opacity: 0.9; line-height: 1.6; }
@@ -577,22 +591,69 @@
         }
         const box = document.getElementById('ticketsListContainer');
         if (!data || !data.length) { box.innerHTML = `<p>${L('لا توجد تذاكر بعد.')}</p>`; return; }
+        data.sort((a, b) => new Date(b.last_message_at || b.created_at) - new Date(a.last_message_at || a.created_at));
         const stText = { open: L('مفتوحة'), in_progress: L('قيد المعالجة'), closed: L('مغلقة') };
-        box.innerHTML = data.map(tk => `
-          <div class="ticket-item">
-            <div class="ticket-head"><strong data-no-i18n>${safeText(tk.subject)}</strong>
-              <span class="ticket-status ${safeText(tk.status)}">${stText[tk.status] || safeText(tk.status)}</span></div>
-            <div class="ticket-date">${new Date(tk.created_at).toLocaleString(isEn ? 'en-GB' : 'ar-AE')}</div>
-            <p data-no-i18n>${safeText(tk.message)}</p>
-            ${tk.admin_reply
-              ? `<div class="ticket-reply"><strong>${L('رد الإدارة:')}</strong> <span data-no-i18n>${safeText(tk.admin_reply)}</span></div>`
-              : `<div class="ticket-wait">${L('بانتظار رد الإدارة')}</div>`}
-          </div>`).join('');
+        if (!openTicketId || !data.some(t => t.id === openTicketId)) openTicketId = data[0].id;
+        box.innerHTML = data.map(tk => {
+          const adminTurn = tk.status !== 'closed' && tk.last_sender === 'admin';
+          return `
+          <div class="ticket-item ${tk.id === openTicketId ? 'open' : ''}">
+            <button type="button" class="ticket-head ticket-toggle" data-ticket="${tk.id}" aria-expanded="${tk.id === openTicketId}">
+              <strong data-no-i18n>${safeText(tk.subject)}</strong>
+              <span style="display:flex;gap:6px;flex-wrap:wrap">${adminTurn ? `<span class="ticket-status new-reply">${L('رد جديد من الإدارة')}</span>` : ''}<span class="ticket-status ${safeText(tk.status)}">${stText[tk.status] || safeText(tk.status)}</span></span>
+            </button>
+            <div class="ticket-date">${new Date(tk.last_message_at || tk.created_at).toLocaleString(isEn ? 'en-GB' : 'ar-AE')}</div>
+            ${tk.id === openTicketId ? '<div class="ticket-thread" id="ticketThread"></div>' : ''}
+          </div>`; }).join('');
+        box.querySelectorAll('.ticket-toggle').forEach(b => b.onclick = () => { openTicketId = Number(b.dataset.ticket); loadTickets(); });
+        renderThread(data.find(t => t.id === openTicketId));
     } catch (err) {
         console.error('Unexpected error in loadTickets:', err);
         document.getElementById('ticketsListContainer').innerHTML = '<p>⚠️ حدث خطأ غير متوقع في تحميل التذاكر</p>';
     }
 }
+
+  let openTicketId = null;
+  async function renderThread(tk) {
+    const box = document.getElementById('ticketThread');
+    if (!box || !tk) return;
+    const { data: msgs, error } = await supabase.from('support_messages').select('*').eq('ticket_id', tk.id)
+      .order('created_at', { ascending: true }).order('id', { ascending: true });
+    let list = msgs || [];
+    if (error || (!list.length && tk.message)) {   // قبل ما يتفعل جدول المحادثة
+      list = [{ sender: 'merchant', body: tk.message, created_at: tk.created_at }];
+      if (tk.admin_reply) list.push({ sender: 'admin', body: tk.admin_reply, created_at: tk.updated_at });
+    }
+    const myTurn = tk.status !== 'closed' && tk.last_sender === 'admin';
+    const when = (v) => new Date(v).toLocaleString(isEn ? 'en-GB' : 'ar-AE');
+    box.innerHTML = list.map(m => `
+      <div class="msg ${m.sender === 'admin' ? 'from-admin' : 'from-me'}">
+        <div class="msg-body" data-no-i18n>${safeText(m.body)}</div>
+        <div class="msg-meta">${m.sender === 'admin' ? L('الإدارة') : L('أنت')} · ${when(m.created_at)}</div>
+      </div>`).join('')
+      + (tk.status === 'closed'
+        ? `<div class="ticket-wait">${L('التذكرة مغلقة. إذا عندك شي جديد، افتح تذكرة جديدة.')}</div>`
+        : (myTurn
+          ? `<div class="ticket-reply-box"><label for="ticketReplyText">${L('ردّك على الإدارة')}</label>
+               <textarea id="ticketReplyText" rows="3" placeholder="${L('اكتب ردك هنا')}"></textarea>
+               <button type="button" class="btn-save" id="ticketReplySend">${L('إرسال')}</button></div>`
+          : `<div class="ticket-wait">${L('رسالتك وصلت. تقدر ترد مرة ثانية بعد ما ترد الإدارة.')}</div>`));
+    const send = document.getElementById('ticketReplySend');
+    if (send) send.onclick = async () => {
+      const text = document.getElementById('ticketReplyText').value.trim();
+      if (!text) return toast(L('اكتب الرد أول'), true);
+      send.disabled = true;
+      const { error: e } = await supabase.rpc('merchant_reply_ticket', { p_ticket: tk.id, p_body: text });
+      if (e) {
+        send.disabled = false;
+        const msg = /wait_for_admin/.test(e.message) ? L('رسالتك وصلت. تقدر ترد مرة ثانية بعد ما ترد الإدارة.')
+          : /ticket_closed/.test(e.message) ? L('التذكرة مغلقة. إذا عندك شي جديد، افتح تذكرة جديدة.') : e.message;
+        return toast(msg, true);
+      }
+      toast(L('تم الإرسال'));
+      loadTickets();
+    };
+  }
 
   document.getElementById('newTicketBtn').onclick = () => document.getElementById('ticketModal').classList.add('active');
   document.getElementById('saveTicketModalBtn').onclick = async () => { 
