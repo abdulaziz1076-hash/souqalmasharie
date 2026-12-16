@@ -312,7 +312,7 @@
       <div style="padding:24px"><form id="contactsForm">
         <div class="form-row"><label>واتساب (مع رمز الدولة)</label><input type="text" id="contactWhatsapp"></div>
         <div class="form-row"><label>هاتف</label><input type="text" id="contactPhone"></div>
-        <div class="form-row"><label>البريد الإلكتروني</label><input type="email" id="contactEmail"></div>
+        <div class="form-row"><label>البريد الإلكتروني <small style="color:#6b7280;font-weight:normal;">(اختياري – يظهر للزوار إذا كتبته)</small></label><input type="email" id="contactEmail" placeholder="اتركه فاضي إذا ما تبيه يظهر"></div>
         <div class="form-row"><label>إنستغرام</label><input type="text" id="contactInstagram"></div>
         <div class="form-row"><label>تيليجرام</label><input type="text" id="contactTelegram"></div>
         <div class="form-row"><label>سناب شات</label><input type="text" id="contactSnapchat"></div>
@@ -669,6 +669,24 @@
       tone = 'warn'; icon = 'fa-id-card'; title = 'متجرك فعّال وظاهر للزوار';
       text = 'ارفع رخصتك عشان تحصل على شارة (مرخص) وتزيد ثقة الزبائن.';
       action = { label: 'رفع الرخصة', section: 'license' };
+    }
+
+    // الفترة التجريبية: إذا ما وافقت الإدارة قبل نهايتها، المتجر ينحذف
+    const activeStore = !['suspended', 'disabled', 'deleted', 'pending'].includes(proj.status);
+    if (activeStore && !proj.approved_at && proj.trial_end_date) {
+      const msLeft = new Date(proj.trial_end_date) - Date.now();
+      const daysLeft = Math.max(0, Math.ceil(msLeft / 86400000));
+      const endDay = new Date(proj.trial_end_date).toLocaleDateString('ar-AE', { weekday: 'long', day: 'numeric', month: 'long' });
+      const left = daysLeft <= 1 ? 'آخر يوم' : (daysLeft === 2 ? 'باقي يومين' : `باقي ${daysLeft} أيام`);
+      tone = daysLeft <= 2 ? 'bad' : 'warn';
+      icon = 'fa-hourglass-half';
+      title = `فترة تجريبية: ${left}`;
+      text = `متجرك ظاهر للزوار، لكنه ينحذف يوم ${endDay} إذا ما وافقت عليه الإدارة. `
+        + (lic === 'license_uploaded'
+            ? 'رخصتك وصلت وهي قيد المراجعة.'
+            : (lic === 'license_rejected' && proj.rejection_reason ? 'رخصتك مرفوضة: ' + esc(proj.rejection_reason) + '. ' : '')
+              + 'ارفع رخصتك عشان تنراجع ويتعتمد متجرك.');
+      action = lic === 'license_uploaded' ? null : { label: 'رفع الرخصة', section: 'license' };
     }
 
     box.className = 'store-status ' + tone;

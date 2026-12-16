@@ -181,7 +181,7 @@
             errNames: 'يرجى ملء اسم المشروع بالعربية والإنجليزية', errRequired: 'يرجى ملء جميع الحقول المطلوبة',
             errEmail: 'البريد الإلكتروني غير صالح', errShort: 'كلمة المرور يجب أن تكون 6 أحرف على الأقل',
             errMismatch: 'كلمتا المرور غير متطابقتين', errConsent: 'يجب الموافقة على الشروط',
-            errWhatsapp: 'رقم واتساب غير صالح (مثال: 971501234567)', saved: '✅ تم حفظ بيانات مشروعك، جاري فتح لوحة التحكم...',
+            errWhatsapp: 'رقم واتساب غير صالح (مثال: 971501234567)', saved: '✅ تم حفظ بيانات مشروعك، جاري فتح لوحة التحكم...', expired: 'انتهت الفترة التجريبية (7 أيام) وانحذف متجرك لأنه ما انعتمد من الإدارة. تواصل معنا إذا تبي تفتحه من جديد.',
             created: '✅ تم إنشاء حسابك. يرجى تأكيد بريدك الإلكتروني لإكمال التسجيل.',
             busy: '⚠️ لا يمكننا تسجيلكم في الوقت الحالي بسبب الضغط. حاول بعد نصف ساعة.',
             exists: 'البريد الإلكتروني مسجل مسبقاً. يرجى تسجيل الدخول أو استعادة كلمة المرور.',
@@ -203,7 +203,7 @@
             errNames: 'Please fill in the project name in Arabic and English', errRequired: 'Please fill in all required fields',
             errEmail: 'Invalid email', errShort: 'Password must be at least 6 characters',
             errMismatch: "Passwords don't match", errConsent: 'Please accept the terms',
-            errWhatsapp: 'Invalid WhatsApp number (e.g. 971501234567)', saved: '✅ Project saved, opening your dashboard...',
+            errWhatsapp: 'Invalid WhatsApp number (e.g. 971501234567)', saved: '✅ Project saved, opening your dashboard...', expired: "Your 7-day trial ended and your store was removed because it wasn't approved by the admin. Contact us if you'd like to reopen it.",
             created: '✅ Account created. Please confirm your email to finish.',
             busy: "⚠️ We can't register you right now due to high demand. Try again in 30 minutes.",
             exists: 'This email is already registered. Please log in or reset your password.',
@@ -246,7 +246,7 @@
         };
         // قاعدة البيانات تنشئ المشروع تلقائياً أول ما تنحفظ هالبيانات مع الحساب
         const { error } = await supabase.rpc('complete_my_project', { p: project });
-        if (error) { showError(error.message); return; }
+        if (error) { showError(/trial_expired/.test(error.message) ? t('expired') : error.message); return; }
         showToast(t('saved'));
         setTimeout(() => { window.location.href = 'project-dashboard.html'; }, 1500);
     }

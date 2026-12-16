@@ -1252,6 +1252,16 @@
                     <p style="color:#5f7f9a;">استخدم القائمة الجانبية للتنقل وإدارة جميع جوانب المنصة.</p>
                 </div>
 
+                <!-- المشاريع في الفترة التجريبية -->
+                <div class="filter-bar" style="margin-top:20px; flex-direction:column; align-items:stretch; gap:10px;">
+                    <div>
+                        <strong><i class="fas fa-hourglass-half" style="color:#D4AF37;"></i> مشاريع تنتظر موافقتك</strong>
+                        <p style="color:#5f7f9a; margin:6px 0 0; font-size:13px;">المشروع الجديد يظهر على طول وعنده 7 أيام. إذا ما وافقت عليه (أو اعتمدت رخصته) قبل ما تخلص، ينحذف تلقائياً مع منتجاته وعروضه.</p>
+                    </div>
+                    <div id="trialList" style="font-size:13px;"></div>
+                    <div id="expiredLog" style="font-size:13px;"></div>
+                </div>
+
                 <!-- تنظيف ملفات التخزين -->
                 <div class="filter-bar" style="margin-top:20px; flex-direction:column; align-items:stretch; gap:10px;">
                     <div>
@@ -1498,6 +1508,10 @@
                         <div class="checkbox-row">
                             <input type="checkbox" id="projectLicense">
                             <label for="projectLicense">رخصة أدريا</label>
+                        </div>
+                        <div class="checkbox-row">
+                            <input type="checkbox" id="projectApproved">
+                            <label for="projectApproved">موافقة المشرف (يبقى بعد الأيام السبعة)</label>
                         </div>
                         <div class="checkbox-row">
                             <input type="checkbox" id="projectFeatured">
@@ -1837,7 +1851,7 @@
                         <td>${escapeHtml(p.name_ar)}</td>
                         <td>${escapeHtml(p.category_ar || '-')}</td>
                         <td>${escapeHtml(p.emirate)}</td>
-                        <td><span class="badge ${st.badge}">${st.text}</span></td>
+                        <td><span class="badge ${st.badge}">${st.text}</span>${trialBadge(p)}</td>
                         <td><span class="badge ${licBadge}">${licText}</span></td>
                         <td>
                             <button class="action-btn featured ${isFeatured ? 'active' : ''}" onclick="window.toggleFeatured(${p.id})" title="${isFeatured ? 'إلغاء التميز' : 'تمييز'}">
@@ -1998,6 +2012,9 @@
             document.getElementById('projectStatus').value = data.status || 'active';
             document.getElementById('projectLicense').checked = !!data.adra_license;
             document.getElementById('projectFeatured').checked = !!data.is_featured;
+            document.getElementById('projectApproved').checked = !!data.approved_at;
+            document.getElementById('projectApproved').dataset.was = data.approved_at || '';
+            document.getElementById('projectApproved').dataset.trialEnd = data.trial_end_date || '';
             document.getElementById('projectModalTitle').textContent = 'تعديل المشروع';
             document.getElementById('projectModal').classList.add('active');
         };
@@ -2021,6 +2038,14 @@
                 category_en: document.getElementById('projectCategoryEn').value,
                 is_featured: document.getElementById('projectFeatured').checked
             };
+            const appr = document.getElementById('projectApproved');
+            if (appr.checked) payload.approved_at = appr.dataset.was || new Date().toISOString();
+            else {
+                const trialEnd = appr.dataset.trialEnd ? new Date(appr.dataset.trialEnd) : null;
+                if (appr.dataset.was && trialEnd && trialEnd < new Date()
+                    && !confirm('فترة التجربة لهالمشروع خالصة. إذا شلت الموافقة، المشروع ينحذف تلقائياً خلال ساعة. متأكد؟')) return;
+                payload.approved_at = null;
+            }
             let error;
             if (id) error = (await supabase.from('projects').update(payload).eq('id', id)).error;
             else error = (await supabase.from('projects').insert(payload)).error;
@@ -3103,7 +3128,7 @@
             document.getElementById('pageTitle').innerHTML = `<i class="fas fa-grip-lines"></i> ${titles[tabId] || tabId}`;
 
             const loadMap = {
-                dashboard: loadStats,
+                dashboard: () => { loadStats(); loadTrials(); },
                 registrations: () => loadRegistrations(1),
                 projects: () => loadProjects(1),
                 products: loadProducts,
@@ -3161,6 +3186,9 @@
             document.getElementById('projectForm').reset();
             document.getElementById('projectId').value = '';
             document.getElementById('projectStatus').value = 'active';
+            document.getElementById('projectApproved').checked = true;
+            document.getElementById('projectApproved').dataset.was = '';
+            document.getElementById('projectApproved').dataset.trialEnd = '';
             document.getElementById('projectModalTitle').textContent = 'مشروع جديد';
             document.getElementById('projectModal').classList.add('active');
         };
@@ -3331,6 +3359,7 @@
                 await initEmirateFilter();
                 await initProjectSelects();
                 await loadStats();
+                await loadTrials();
                 await loadProjects(1);
                 await loadProducts();
                 await loadDeals();
@@ -3361,6 +3390,7 @@
     await initEmirateFilter();
     await initProjectSelects();
     await loadStats();
+    await loadTrials();
     await loadProjects(1);
     await loadProducts();
     await loadDeals();
@@ -3374,6 +3404,65 @@
         // ============================================================
         // تنظيف ملفات التخزين اللي ما لها استخدام
         // ============================================================
+        // ============================================================
+        // الفترة التجريبية (7 أيام ثم حذف تلقائي إذا ما في موافقة)
+        // ============================================================
+        function trialDaysLeft(end) {
+            return Math.max(0, Math.ceil((new Date(end) - Date.now()) / 86400000));
+        }
+        function trialBadge(p) {
+            if (p.approved_at || !p.trial_end_date) return '';
+            const d = trialDaysLeft(p.trial_end_date);
+            return ` <span class="badge ${d <= 2 ? 'badge-rejected' : 'badge-pending'}" title="ينحذف إذا ما وافقت عليه">⏳ ${d <= 1 ? 'آخر يوم' : 'باقي ' + d + ' أيام'}</span>`;
+        }
+
+        async function loadTrials() {
+            const list = document.getElementById('trialList');
+            const logBox = document.getElementById('expiredLog');
+            if (!list) return;
+            const { data, error } = await supabase.from('projects')
+                .select('id, name_ar, license_status, trial_end_date')
+                .is('approved_at', null).not('trial_end_date', 'is', null)
+                .order('trial_end_date', { ascending: true });
+            if (error) { list.textContent = 'خطأ: ' + error.message; return; }
+            if (!data.length) list.innerHTML = '<p style="margin:0;color:#166534;">✅ ما في مشاريع تنتظر موافقتك.</p>';
+            else list.innerHTML = '<div class="table-wrapper"><table class="data-table"><thead><tr><th>المشروع</th><th>الرخصة</th><th>المتبقي</th><th></th></tr></thead><tbody>'
+                + data.map(p => `<tr>
+                    <td>${escapeHtml(p.name_ar)}</td>
+                    <td><span class="badge ${getLicenseBadge(p.license_status)}">${getLicenseText(p.license_status)}</span></td>
+                    <td>${trialBadge({ trial_end_date: p.trial_end_date })}</td>
+                    <td class="action-buttons">
+                        <a class="action-btn view" href="index.html#/family/${p.id}" target="_blank" rel="noopener" title="عرض في الموقع"><i class="fas fa-eye"></i></a>
+                        <button class="btn btn-gold" style="padding:6px 12px;font-size:12px;" onclick="window.approveProject(${p.id})"><i class="fas fa-check"></i> موافقة</button>
+                    </td></tr>`).join('')
+                + '</tbody></table></div>';
+
+            const { data: log } = await supabase.from('expired_projects_log')
+                .select('id, name_ar, owner_email, deleted_at').order('deleted_at', { ascending: false }).limit(10);
+            if (!log || !log.length) { logBox.innerHTML = ''; return; }
+            logBox.innerHTML = '<p style="margin:8px 0 6px;color:#5f7f9a;"><i class="fas fa-trash-alt"></i> آخر المشاريع اللي انحذفت تلقائياً (أصحابها ما يقدرون يسجلون نفس الحساب إلا إذا سمحت لهم):</p>'
+                + log.map(l => `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-top:1px solid #eef2f6;">
+                    <span>${escapeHtml(l.name_ar || '-')} · ${escapeHtml(l.owner_email || '')} · ${new Date(l.deleted_at).toLocaleDateString('ar-AE')}</span>
+                    <button class="btn btn-outline" style="padding:4px 10px;font-size:12px;" onclick="window.allowReRegister(${l.id})">سماح يسجل من جديد</button>
+                  </div>`).join('');
+        }
+
+        window.approveProject = async (id) => {
+            const { error } = await supabase.from('projects').update({ approved_at: new Date().toISOString() }).eq('id', id);
+            if (error) { showToast(error.message, true); return; }
+            showToast('✅ تمت الموافقة، المشروع ما ينحذف');
+            loadTrials();
+            if (document.getElementById('projectsTab')) loadProjects(1);
+        };
+
+        window.allowReRegister = async (logId) => {
+            if (!confirm('صاحب هالمشروع بيقدر يدخل ويسجل متجره من جديد (بفترة تجريبية جديدة). موافق؟')) return;
+            const { error } = await supabase.from('expired_projects_log').delete().eq('id', logId);
+            if (error) { showToast(error.message, true); return; }
+            showToast('✅ صار يقدر يسجل من جديد');
+            loadTrials();
+        };
+
         async function scanUnusedFiles() {
             const out = document.getElementById('storageScanResult');
             out.textContent = 'جاري الفحص...';
