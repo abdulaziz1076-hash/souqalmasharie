@@ -196,13 +196,18 @@
                 .eq('owner_user_id', userId)
                 .single();
 
-            if (projError || !project) {
-                // حساب بدون مشروع: نوديه يكمل بيانات مشروعه
-                window.location.href = 'project-register.html?complete=1';
+                        if (projError || !project) {
+                // حساب بدون مشروع: نحاول ننشئه من البيانات المحفوظة وقت التسجيل
+                const { data: newId, error: rpcError } = await supabase.rpc('complete_my_project');
+                if (rpcError || !newId) {
+                    window.location.href = 'project-register.html?complete=1';
+                    return;
+                }
+                localStorage.setItem('projectOwnerSession', JSON.stringify({ userId, projectId: newId }));
+                window.location.href = `project-dashboard.html?project_id=${newId}`;
                 return;
             }
 
-            // حفظ معلومات الجلسة محلياً
             localStorage.setItem('projectOwnerSession', JSON.stringify({ userId, projectId: project.id }));
             window.location.href = `project-dashboard.html?project_id=${project.id}`;
         } catch (err) {

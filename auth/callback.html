@@ -97,20 +97,11 @@
 
       // 3) المشروع ينشأ تلقائياً في قاعدة البيانات لحظة تأكيد الإيميل.
       //    هنا نتأكد إنه موجود بس (مع كم محاولة احتياطاً).
-      let project = null;
-      for (let attempt = 0; attempt < 5 && !project; attempt++) {
-        const { data, error } = await supabase
-          .from('projects')
-          .select('id')
-          .eq('owner_user_id', userId)
-          .maybeSingle();
-        if (error) console.warn(`محاولة ${attempt + 1}:`, error.message);
-        project = data;
-        if (!project) await delay(800);
-      }
-
-      if (!project) {
-        throw new Error('تم تأكيد بريدك، لكن ما لقينا مشروع مربوط بحسابك. تواصل معنا على abdulaziz1076@gmail.com وبنساعدك.');
+      const { data: projectId, error: projectError } = await supabase.rpc('complete_my_project');
+      if (projectError || !projectId) {
+        console.warn('complete_my_project:', projectError?.message);
+        window.location.href = '../project-register.html?complete=1';
+        return;
       }
 
       // 4) عرض رسالة النجاح والتوجيه

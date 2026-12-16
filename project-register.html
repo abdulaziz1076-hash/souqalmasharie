@@ -194,7 +194,7 @@
             instagram: document.getElementById('instagram').value.trim() || null
         };
         // قاعدة البيانات تنشئ المشروع تلقائياً أول ما تنحفظ هالبيانات مع الحساب
-        const { error } = await supabase.auth.updateUser({ data: { project } });
+        const { error } = await supabase.rpc('complete_my_project', { p: project });
         if (error) { showError(error.message); return; }
         showToast('✅ تم حفظ بيانات مشروعك، جاري فتح لوحة التحكم...');
         setTimeout(() => { window.location.href = 'project-dashboard.html'; }, 1500);
