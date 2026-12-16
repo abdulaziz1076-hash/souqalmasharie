@@ -1,0 +1,17 @@
+# robots.txt for Souq Almasharie (سوق المشاريع)
+# Website: https://souqalmasharie.onrender.com/
+# Last updated: 2026-06-26
+
+User-agent: *
+Allow: /
+
+Crawl-delay: 1
+
+# منع الوصول إلى المجلدات الإدارية والخاصة
+Disallow: /admin/
+Disallow: /private/
+Disallow: /backup/
+Disallow: /tmp/
+
+# خريطة الموقع (Sitemap)
+Sitemap: https://souqalmasharie.onrender.com/sitemap.xml

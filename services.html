@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" id="htmlTag">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
+    <title>الخدمات العامة | سوق المشاريع</title>
+    
+    <!-- SEO -->
+    <meta name="description" content="خدمات مجانية لأصحاب المشاريع المنزلية في الإمارات: مولد QR Code احترافي، مقالات إرشادية، وأدوات دعم المشاريع.">
+    <meta name="keywords" content="خدمات المشاريع, مولد QR, مقالات إرشادية, مشاريع منزلية, الامارات">
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Almarai:wght@300;400;700;800&family=El+Messiri:wght@400;500;600;700&family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- نستخدم style.css ولكن سنقوم بتجاوز تأثيرات hover على زر الرجوع -->
+    <link rel="stylesheet" href="css/style.css">
+    
+    <style>
+        /* ===== تجاوز أي حركة لزر الرجوع نهائياً ===== */
+        .back-button,
+        .back-button:hover,
+        .back-button:active,
+        .back-button:focus {
+            transform: translateY(-50%) !important;  /* يبقى في المنتصف عمودياً فقط */
+            scale: 1 !important;                    /* يمنع أي تكبير */
+            transition: background-color 0.2s ease, color 0.2s ease !important; /* حركة فقط للون */
+        }
+        
+        /* إعادة تعريف الزر بشكل آمن */
+        .page-header.with-back {
+            position: relative;
+        }
+        .back-button {
+            position: absolute;
+            top: 50%;
+            transform: translateY(-50%);
+            right: 12px;
+            z-index: 15;
+            background: rgba(0,0,0,0.5);
+            width: 38px;
+            height: 38px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            cursor: pointer;
+            border: 1px solid rgba(255,255,255,0.3);
+            backdrop-filter: blur(5px);
+            text-decoration: none;
+            transition: background-color 0.2s ease, color 0.2s ease;
+        }
+        [dir="ltr"] .back-button {
+            right: auto;
+            left: 12px;
+        }
+        .back-button:hover {
+            background: var(--secondary);
+            color: var(--primary-dark);
+            border-color: var(--primary-dark);
+            /* لا توجد أي خاصية transform أو scale هنا */
+        }
+        
+        /* تحسينات إضافية للصفحة */
+        .services-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px 0 60px;
+        }
+        .services-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 30px;
+            margin: 30px 0;
+        }
+        .service-card {
+            background: white;
+            border-radius: 24px;
+            padding: 40px 25px;
+            text-align: center;
+            cursor: pointer;
+            border: 1px solid var(--light-gray);
+            transition: all 0.3s;
+            box-shadow: var(--card-shadow);
+            position: relative;
+            overflow: hidden;
+        }
+        .service-card:hover {
+            transform: translateY(-6px);
+            border-color: var(--secondary);
+            box-shadow: var(--hover-shadow);
+        }
+        .service-icon {
+            font-size: 64px;
+            color: var(--secondary);
+            margin-bottom: 20px;
+        }
+        .service-card h3 {
+            font-family: 'El Messiri', serif;
+            color: var(--primary-dark);
+            font-size: 24px;
+            margin-bottom: 12px;
+        }
+        .en-mode .service-card h3 {
+            font-family: 'Poppins', serif;
+        }
+        .service-card p {
+            font-size: 14px;
+            color: var(--gray);
+            line-height: 1.6;
+        }
+        
+        /* ضمان ظهور القائمة بشكل كامل */
+        .nav-menu {
+            z-index: 1000;
+        }
+        .cart-badge {
+            position: absolute;
+            top: -5px;
+            right: -5px;
+            background: #C41E3A;
+            color: white;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            font-size: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+        }
+        [dir="ltr"] .cart-badge {
+            right: auto;
+            left: -5px;
+        }
+        .cart-icon {
+            position: relative;
+        }
+    </style>
+</head>
+<body>
+
+<header class="app-header">
+    <div class="header-container">
+        <div class="logo-section" onclick="window.location.href='index.html'">
+            <div class="logo-icon">
+                <img src="images/logo.png" alt="سوق المشاريع" onerror="this.src='https://placehold.co/60x60/0F3D2E/white?text=SM'">
+            </div>
+            <div class="logo-text">
+                <h1 id="siteTitle">سوق المشاريع</h1>
+                <p id="siteSubtitle">المشاريع في الامارات</p>
+            </div>
+        </div>
+        <div class="header-actions">
+            <div class="lang-toggle" id="langToggleBtn">
+                <i class="fas fa-globe"></i>
+                <span id="langBtnText">En</span>
+            </div>
+            <div class="cart-icon" onclick="window.location.href='cart.html'">
+                <i class="fas fa-shopping-cart"></i>
+                <span id="cartCount" class="cart-badge">0</span>
+            </div>
+            <div class="menu-toggle" id="menuToggleBtn">
+                <i class="fas fa-bars"></i>
+            </div>
+        </div>
+    </div>
+    <div class="nav-menu" id="navMenu">
+        <div class="nav-item" onclick="window.location.href='index.html'">
+            <i class="fas fa-home"></i>
+            <span id="navHome">الرئيسية</span>
+        </div>
+        <div class="nav-item" onclick="window.location.href='index.html#/projects/emirate/all'">
+            <i class="fas fa-store"></i>
+            <span id="navMarket">السوق</span>
+        </div>
+        <div class="nav-item" onclick="window.location.href='index.html#/favorites'">
+            <i class="fas fa-heart"></i>
+            <span id="navFavorites">المفضلة</span>
+        </div>
+        <div class="nav-item" onclick="window.location.href='cart.html'">
+            <i class="fas fa-shopping-cart"></i>
+            <span id="navCart">السلة</span>
+        </div>
+        <div class="nav-item" onclick="window.location.href='services.html'">
+            <i class="fas fa-cogs"></i>
+            <span id="navServices">الخدمات العامة</span>
+        </div>
+        <div class="nav-item" onclick="window.location.href='project-register.html'">
+            <i class="fas fa-user-plus"></i>
+            <span id="navRegister">سجل مشروعك</span>
+        </div>
+    </div>
+</header>
+
+<div class="services-container">
+    <!-- عنوان الصفحة مع زر رجوع (ثابت تماماً) -->
+    <div class="page-header with-back">
+        <a href="index.html" class="back-button"><i class="fas fa-arrow-right"></i></a>
+        <h1 id="heroTitle" class="page-title">الخدمات العامة</h1>
+        <p id="heroSubtitle" class="page-subtitle">أدوات مجانية لدعم مشروعك المنزلي في الإمارات</p>
+    </div>
+
+    <div class="services-grid">
+        <!-- خدمة 1: مولد QR Code -->
+        <div class="service-card" onclick="window.location.href='qrcoud.html'">
+            <div class="service-icon"><i class="fas fa-qrcode"></i></div>
+            <h3 id="service1Title">مولد QR Code</h3>
+            <p id="service1Desc">أنشئ رمز QR احترافي لمشروعك مع إضافة شعارك وتخصيص الألوان</p>
+        </div>
+
+        <!-- خدمة 2: المقالات الإرشادية -->
+        <div class="service-card" onclick="window.location.href='articles.html'">
+            <div class="service-icon"><i class="fas fa-newspaper"></i></div>
+            <h3 id="service2Title">مركز المعرفة</h3>
+            <p id="service2Desc">دليلك للتراخيص، الجهات الحكومية، وأفضل الممارسات لنجاح مشروعك</p>
+        </div>
+
+        <!-- خدمة 3: شركات التوصيل (قيد التطوير) -->
+        <div class="service-card" onclick="window.location.href='div.html'">
+            <div class="service-icon"><i class="fas fa-truck"></i></div>
+            <h3 id="service3Title">شركات التوصيل</h3>
+            <p id="service3Desc">دليل شركات التوصيل المعتمدة في الإمارات لشحن منتجاتك بأفضل الأسعار</p>
+        </div>
+    </div>
+</div>
+
+<footer class="app-footer">
+    <div class="footer-content">
+        <div class="footer-logo" id="footerLogo">سوق المشاريع</div>
+        <p style="font-size: 11px; opacity: 0.9; margin-bottom: 15px;" id="footerText">منصة المشاريع الإماراتية</p>
+        <div id="footerKeywords" style="font-size: 10px; color: #aaa; margin-top: 15px; text-align: center; direction: rtl;">
+            سوق المشاريع | منصة المشاريع المنزلية في الإمارات | دليل الأسر المنتجة
+        </div>
+        <div style="display: flex; justify-content: center; gap: 20px; margin-bottom: 15px; flex-wrap: wrap;">
+            <a href="privacy.html" style="color: var(--secondary); text-decoration: none; font-size: 12px;">
+                <i class="fas fa-lock"></i>
+                <span id="privacyLink">سياسة الخصوصية</span>
+            </a>
+            <span style="color: var(--gray);">|</span>
+            <a href="terms.html" style="color: var(--secondary); text-decoration: none; font-size: 12px;">
+                <i class="fas fa-file-contract"></i>
+                <span id="termsLink">شروط الاستخدام</span>
+            </a>
+        </div>
+        <div class="copyright" id="copyright">© 2026 سوق المشاريع - جميع الحقوق محفوظة</div>
+    </div>
+</footer>
+
+<script>
+    // ==================== ترجمة النصوص الكاملة ====================
+    const translations = {
+        ar: {
+            siteTitle: "سوق المشاريع",
+            siteSubtitle: "المشاريع في الامارات",
+            langBtnText: "En",
+            navHome: "الرئيسية",
+            navMarket: "السوق",
+            navFavorites: "المفضلة",
+            navCart: "السلة",
+            navServices: "الخدمات العامة",
+            navRegister: "سجل مشروعك",
+            heroTitle: "الخدمات العامة",
+            heroSubtitle: "أدوات مجانية لدعم مشروعك المنزلي في الإمارات",
+            service1Title: "مولد QR Code",
+            service1Desc: "أنشئ رمز QR احترافي لمشروعك مع إضافة شعارك وتخصيص الألوان",
+            service2Title: "مركز المعرفة",
+            service2Desc: "دليلك للتراخيص، الجهات الحكومية، وأفضل الممارسات لنجاح مشروعك",
+            service3Title: "شركات التوصيل",
+            service3Desc: "دليل شركات التوصيل المعتمدة في الإمارات لشحن منتجاتك بأفضل الأسعار",
+            footerLogo: "سوق المشاريع",
+            footerText: "منصة المشاريع الإماراتية",
+            privacyLink: "سياسة الخصوصية",
+            termsLink: "شروط الاستخدام",
+            copyright: "© 2026 سوق المشاريع - جميع الحقوق محفوظة",
+            footerKeywords: "سوق المشاريع | منصة المشاريع المنزلية في الإمارات | دليل الأسر المنتجة"
+        },
+        en: {
+            siteTitle: "Souq Almasharie",
+            siteSubtitle: "Projects in UAE",
+            langBtnText: "ع",
+            navHome: "Home",
+            navMarket: "Market",
+            navFavorites: "Favorites",
+            navCart: "Cart",
+            navServices: "Services",
+            navRegister: "Register Project",
+            heroTitle: "Public Services",
+            heroSubtitle: "Free tools to support your home-based project in the UAE",
+            service1Title: "QR Code Generator",
+            service1Desc: "Create a professional QR code for your project with your logo and custom colors",
+            service2Title: "Knowledge Center",
+            service2Desc: "Your guide to licenses, government entities, and best practices",
+            service3Title: "Delivery Companies",
+            service3Desc: "Directory of approved delivery companies in the UAE to ship your products at best prices",
+            footerLogo: "Souq Almasharie",
+            footerText: "UAE Home-Based Business Platform",
+            privacyLink: "Privacy Policy",
+            termsLink: "Terms of Use",
+            copyright: "© 2026 Souq Almasharie - All Rights Reserved",
+            footerKeywords: "Souq Almasharie | Home Projects Platform in UAE | Productive Families Directory"
+        }
+    };
+
+    let currentLang = localStorage.getItem('projectSouqLang') || 'ar';
+
+    // ==================== تحديث واجهة المستخدم باللغة ====================
+    function updateLanguageUI() {
+        const t = translations[currentLang];
+        document.getElementById('siteTitle').innerText = t.siteTitle;
+        document.getElementById('siteSubtitle').innerText = t.siteSubtitle;
+        document.getElementById('langBtnText').innerText = t.langBtnText;
+        document.getElementById('navHome').innerText = t.navHome;
+        document.getElementById('navMarket').innerText = t.navMarket;
+        document.getElementById('navFavorites').innerText = t.navFavorites;
+        document.getElementById('navCart').innerText = t.navCart;
+        document.getElementById('navServices').innerText = t.navServices;
+        document.getElementById('navRegister').innerText = t.navRegister;
+        document.getElementById('heroTitle').innerText = t.heroTitle;
+        document.getElementById('heroSubtitle').innerText = t.heroSubtitle;
+        document.getElementById('service1Title').innerText = t.service1Title;
+        document.getElementById('service1Desc').innerText = t.service1Desc;
+        document.getElementById('service2Title').innerText = t.service2Title;
+        document.getElementById('service2Desc').innerText = t.service2Desc;
+        document.getElementById('service3Title').innerText = t.service3Title;
+        document.getElementById('service3Desc').innerText = t.service3Desc;
+        document.getElementById('footerLogo').innerText = t.footerLogo;
+        document.getElementById('footerText').innerText = t.footerText;
+        document.getElementById('privacyLink').innerText = t.privacyLink;
+        document.getElementById('termsLink').innerText = t.termsLink;
+        document.getElementById('copyright').innerHTML = t.copyright;
+        
+        const footerKeywords = document.getElementById('footerKeywords');
+        if (footerKeywords) {
+            footerKeywords.style.direction = currentLang === 'ar' ? 'rtl' : 'ltr';
+            footerKeywords.innerText = t.footerKeywords;
+        }
+
+        // تغيير اتجاه الصفحة
+        if (currentLang === 'ar') {
+            document.documentElement.setAttribute('dir', 'rtl');
+            document.documentElement.setAttribute('lang', 'ar');
+            document.body.classList.remove('en-mode');
+        } else {
+            document.documentElement.setAttribute('dir', 'ltr');
+            document.documentElement.setAttribute('lang', 'en');
+            document.body.classList.add('en-mode');
+        }
+    }
+
+    // ==================== تبديل اللغة ====================
+    function toggleLanguage() {
+        currentLang = currentLang === 'ar' ? 'en' : 'ar';
+        localStorage.setItem('projectSouqLang', currentLang);
+        updateLanguageUI();
+        updateCartCount();
+    }
+
+    // ==================== عداد السلة (إصلاح مشكلة الجمع الخاطئ) ====================
+    function getCart() {
+        try {
+            return JSON.parse(localStorage.getItem('projectCart') || '[]');
+        } catch(e) {
+            return [];
+        }
+    }
+
+    function updateCartCount() {
+        const cart = getCart();
+        let total = 0;
+        for (let item of cart) {
+            let qty = typeof item.quantity === 'number' ? item.quantity : parseInt(item.quantity, 10);
+            if (isNaN(qty)) qty = 0;
+            total += qty;
+        }
+        const badge = document.getElementById('cartCount');
+        if (badge) badge.innerText = total;
+    }
+
+    window.addEventListener('storage', function(e) {
+        if (e.key === 'projectCart') updateCartCount();
+    });
+
+    // ==================== قائمة التنقل ====================
+    function toggleMenu() {
+        const menu = document.getElementById('navMenu');
+        if (menu) menu.classList.toggle('active');
+    }
+
+    document.getElementById('menuToggleBtn').addEventListener('click', function(e) {
+        e.stopPropagation();
+        toggleMenu();
+    });
+
+    document.addEventListener('click', function(event) {
+        const menu = document.getElementById('navMenu');
+        const btn = document.getElementById('menuToggleBtn');
+        if (menu && menu.classList.contains('active') && !menu.contains(event.target) && !btn.contains(event.target)) {
+            menu.classList.remove('active');
+        }
+    });
+
+    // ==================== ربط زر اللغة ====================
+    document.getElementById('langToggleBtn').addEventListener('click', function(e) {
+        e.stopPropagation();
+        toggleLanguage();
+    });
+
+    // ==================== تهيئة الصفحة ====================
+    updateLanguageUI();
+    updateCartCount();
+    setInterval(updateCartCount, 2000);
+</script>
+<script type="module" src="js/project-session.js"></script>
+</body>
+</html>

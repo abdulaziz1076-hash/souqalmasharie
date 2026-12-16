@@ -1,0 +1,704 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" id="htmlTag">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
+    <title>سلة التسوق - سوق المشاريع</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Almarai:wght@300;400;700;800&family=El+Messiri:wght@400;500;600;700&family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css">
+    <style>
+        /* تنسيقات إضافية للسلة */
+        .cart-vendor-card {
+            background: white;
+            border-radius: 24px;
+            padding: 20px;
+            margin-bottom: 24px;
+            border: 1px solid var(--light-gray);
+            box-shadow: var(--card-shadow);
+        }
+        .vendor-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid var(--secondary);
+            padding-bottom: 12px;
+            margin-bottom: 16px;
+            flex-wrap: wrap;
+        }
+        .vendor-name {
+            font-family: 'El Messiri', serif;
+            font-size: 1.3rem;
+            color: var(--primary-dark);
+            font-weight: 700;
+        }
+        .cart-items-table {
+            width: 100%;
+            font-size: 14px;
+        }
+        .cart-items-table td {
+            padding: 10px 4px;
+            border-bottom: 1px solid var(--light-gray);
+        }
+        .quantity-input {
+            width: 65px;
+            padding: 6px;
+            border-radius: 30px;
+            border: 1px solid var(--light-gray);
+            text-align: center;
+            font-family: inherit;
+        }
+        .vendor-total {
+            text-align: left;
+            font-weight: 800;
+            margin-top: 12px;
+            padding-top: 12px;
+            border-top: 2px dashed var(--secondary);
+            font-size: 18px;
+            color: var(--primary-dark);
+        }
+        .contact-checkout {
+            background: #25D366;
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 50px;
+            font-weight: 700;
+            cursor: pointer;
+            width: 100%;
+            margin-top: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            font-size: 16px;
+            transition: 0.2s;
+        }
+        .contact-checkout:hover { transform: translateY(-2px); filter: brightness(1.05); }
+        .contact-checkout.whatsapp-bg { background: #25D366; }
+        .contact-checkout.instagram-bg { background: linear-gradient(45deg, #405DE6, #5851DB, #833AB4, #C13584, #E1306C, #FD1D1D); }
+        .contact-checkout.telegram-bg { background: #0088cc; }
+        .contact-checkout.snapchat-bg { background: #FFFC00; color: #000; }
+        .contact-checkout.tiktok-bg { background: #000; }
+        .contact-checkout.facebook-bg { background: #4267B2; }
+        .contact-checkout.website-bg { background: #3656e4; }
+        .contact-checkout.x-bg { background: #000; }
+        .cart-empty {
+            text-align: center;
+            padding: 50px 20px;
+            background: white;
+            border-radius: 28px;
+            border: 1px solid var(--light-gray);
+        }
+        .cart-empty i { font-size: 60px; color: var(--light-gray); margin-bottom: 15px; }
+        .delete-icon { color: var(--danger); cursor: pointer; font-size: 18px; transition: 0.2s; }
+        .delete-icon:hover { transform: scale(1.1); }
+        .custom-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(15, 61, 46, 0.95);
+            backdrop-filter: blur(8px);
+            z-index: 10000;
+            align-items: center;
+            justify-content: center;
+        }
+        .custom-modal.active { display: flex; }
+        .modal-card {
+            background: white;
+            border-radius: 32px;
+            max-width: 450px;
+            width: 90%;
+            padding: 28px 24px;
+            text-align: center;
+            box-shadow: 0 25px 45px rgba(0,0,0,0.3);
+            animation: fadeSlideUp 0.25s ease;
+            border: 1px solid var(--secondary);
+        }
+        @keyframes fadeSlideUp {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .modal-card h3 {
+            font-family: 'El Messiri', serif;
+            color: var(--primary-dark);
+            margin-bottom: 12px;
+            font-size: 24px;
+        }
+        .modal-card p {
+            color: var(--gray);
+            margin-bottom: 20px;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+        .modal-card input {
+            width: 100%;
+            padding: 14px 16px;
+            border: 2px solid var(--light-gray);
+            border-radius: 60px;
+            margin-bottom: 20px;
+            font-family: inherit;
+            font-size: 14px;
+            text-align: center;
+            direction: ltr;
+        }
+        .modal-card textarea {
+            width: 100%;
+            padding: 12px;
+            border-radius: 20px;
+            border: 2px solid var(--light-gray);
+            font-family: inherit;
+            font-size: 13px;
+            margin-bottom: 15px;
+            background: var(--light);
+            resize: vertical;
+        }
+        .modal-buttons {
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+        }
+        .modal-btn {
+            padding: 10px 24px;
+            border-radius: 40px;
+            font-weight: 700;
+            cursor: pointer;
+            border: none;
+            transition: 0.2s;
+        }
+        .modal-btn.primary {
+            background: var(--primary-gradient);
+            color: white;
+            border: 1px solid var(--secondary);
+        }
+        .modal-btn.secondary {
+            background: white;
+            color: var(--primary-dark);
+            border: 1px solid var(--primary-dark);
+        }
+        .modal-btn.primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(212,175,55,0.3);
+        }
+        .copy-btn {
+            background: var(--secondary);
+            color: var(--primary-dark);
+            border: none;
+            padding: 10px 20px;
+            border-radius: 40px;
+            font-weight: 700;
+            cursor: pointer;
+            margin-top: 10px;
+            width: 100%;
+        }
+        @media (max-width: 500px) {
+            .modal-card { padding: 20px; }
+            .modal-card h3 { font-size: 20px; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- ===================== هيدر مدمج ===================== -->
+<header class="app-header">
+    <div class="header-container">
+        <div class="logo-section" onclick="window.location.href='index.html'">
+            <div class="logo-icon">
+                <img src="images/logo.png" alt="سوق المشاريع" onerror="this.src='https://placehold.co/60x60/0F3D2E/white?text=SM'">
+            </div>
+            <div class="logo-text">
+                <h1 id="siteTitle">سوق المشاريع</h1>
+                <p id="siteSubtitle">المشاريع في الامارات</p>
+            </div>
+        </div>
+        <div class="header-actions">
+            <div class="lang-toggle" id="langToggleBtn">
+                <i class="fas fa-globe"></i>
+                <span id="langBtnText">En</span>
+            </div>
+            <div class="cart-icon" onclick="window.location.href='cart.html'">
+                <i class="fas fa-shopping-cart"></i>
+                <span id="cartCount" class="cart-badge">0</span>
+            </div>
+            <div class="menu-toggle" id="menuToggleBtn">
+                <i class="fas fa-bars"></i>
+            </div>
+        </div>
+    </div>
+
+    <div class="nav-menu" id="navMenu">
+        <div class="nav-item" onclick="window.location.href='index.html'">
+            <i class="fas fa-home"></i>
+            <span id="navHome">الرئيسية</span>
+        </div>
+        <div class="nav-item" onclick="window.location.href='index.html#/projects/emirate/all'">
+            <i class="fas fa-store"></i>
+            <span id="navMarket">السوق</span>
+        </div>
+        <div class="nav-item" onclick="window.location.href='index.html#/favorites'">
+            <i class="fas fa-heart"></i>
+            <span id="navFavorites">المفضلة</span>
+        </div>
+        <div class="nav-item" onclick="window.location.href='cart.html'">
+            <i class="fas fa-shopping-cart"></i>
+            <span id="navCart">السلة</span>
+        </div>
+        <div class="nav-item" onclick="window.location.href='services.html'">
+            <i class="fas fa-cogs"></i>
+            <span id="navServices">الخدمات العامة</span>
+        </div>
+        <div class="nav-item" onclick="window.location.href='project-register.html'">
+            <i class="fas fa-user-plus"></i>
+            <span id="navRegister">سجل مشروعك</span>
+        </div>
+    </div>
+</header>
+
+<!-- ===================== محتوى الصفحة ===================== -->
+<div class="page-header">
+    <h1 id="cartPageTitle">سلة التسوق</h1>
+    <p id="cartPageSubtitle">مراجعة المنتجات وإتمام الطلب</p>
+</div>
+<div class="container" id="cartContainer" style="margin-bottom: 40px;"></div>
+
+<!-- ===================== فوتر مدمج ===================== -->
+<footer class="app-footer">
+    <div class="footer-content">
+        <div class="footer-logo" id="footerLogo">سوق المشاريع</div>
+        <p style="font-size: 11px; opacity: 0.9; margin-bottom: 15px;" id="footerText">منصة المشاريع الإماراتية</p>
+        <div id="footerKeywords" style="font-size: 10px; color: #aaa; margin-top: 15px; text-align: center; direction: rtl;">
+            سوق المشاريع | منصة المشاريع المنزلية في الإمارات | دليل الأسر المنتجة
+        </div>
+        <div style="display: flex; justify-content: center; gap: 20px; margin-bottom: 15px; flex-wrap: wrap;">
+            <a href="privacy.html" style="color: var(--secondary); text-decoration: none; font-size: 12px;"><i class="fas fa-lock"></i> <span id="privacyLink">سياسة الخصوصية</span></a>
+            <span style="color: var(--gray);">|</span>
+            <a href="terms.html" style="color: var(--secondary); text-decoration: none; font-size: 12px;"><i class="fas fa-file-contract"></i> <span id="termsLink">شروط الاستخدام</span></a>
+        </div>
+        <div class="copyright" id="copyright">© 2026 سوق المشاريع - جميع الحقوق محفوظة</div>
+    </div>
+</footer>
+
+<!-- ===================== مودال موحد ===================== -->
+<div id="customModal" class="custom-modal">
+    <div class="modal-card">
+        <h3 id="modalTitle"></h3>
+        <p id="modalMessage"></p>
+        <div id="modalInputArea"></div>
+        <div id="modalButtons" class="modal-buttons"></div>
+    </div>
+</div>
+
+<script type="module">
+    import { APP_CONFIG } from './config.js';
+    import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+    import { sanitizeDeep, safeText } from './js/safe-text.js';
+    const supabase = createClient(APP_CONFIG.supabaseUrl, APP_CONFIG.supabaseAnonKey);
+
+    // -------------------- الترجمات --------------------
+    const translations = {
+        ar: {
+            siteTitle: "سوق المشاريع", siteSubtitle: "المشاريع في الامارات", langBtnText: "En",
+            navHome: "الرئيسية", navMarket: "السوق", navFavorites: "المفضلة", navCart: "السلة", navServices: "الخدمات العامة", navRegister: "سجل مشروعك",
+            cartTitle: "سلة التسوق", cartSubtitle: "مراجعة المنتجات وإتمام الطلب",
+            total: "المجموع", checkout: "إتمام الطلب عبر", emptyCart: "سلتك فارغة",
+            backShop: "العودة للتسوق", enterWhatsapp: "أدخل رقم واتسابك للتواصل مع البائع (مطلوب)",
+            invalidWhatsapp: "رقم واتساب غير صحيح", required: "رقم الواتساب مطلوب",
+            notePrefix: "يرجى التواصل معي لتحديد طريقة الدفع والشحن",
+            orderItem: "طلب جديد من سوق المشاريع", thankYou: "شكراً",
+            confirmTitle: "تأكيد الطلب",
+            confirmMsg: "سيتم إرسال الطلب إلى البائع عبر {{method}}. هل تريد المتابعة؟",
+            successTitle: "تم الإرسال",
+            successMsg: "تم فتح محادثة مع البائع. تم حذف منتجات هذا المشروع من سلتك.",
+            copyTitle: "انسخ الرسالة",
+            copyMsg: "لا يمكن فتح محادثة مباشرة عبر {{method}}. يرجى نسخ الرسالة أدناه ثم لصقها في المحادثة مع البائع.",
+            copyButton: "📋 نسخ الرسالة",
+            openProfile: "فتح الملف الشخصي",
+            cancel: "إلغاء",
+            proceed: "متابعة",
+            footerLogo: "سوق المشاريع", footerText: "منصة المشاريع الإماراتية", privacyLink: "سياسة الخصوصية", termsLink: "شروط الاستخدام", copyright: "© 2026 سوق المشاريع - جميع الحقوق محفوظة"
+        },
+        en: {
+            siteTitle: "Souq Almasharie", siteSubtitle: "Projects in UAE", langBtnText: "ع",
+            navHome: "Home", navMarket: "Market", navFavorites: "Favorites", navCart: "Cart", navServices: "Services", navRegister: "Register Project",
+            cartTitle: "Shopping Cart", cartSubtitle: "Review products and complete order",
+            total: "Total", checkout: "Complete order via", emptyCart: "Your cart is empty",
+            backShop: "Back to shop", enterWhatsapp: "Enter your WhatsApp number for the seller (required)",
+            invalidWhatsapp: "Invalid WhatsApp number", required: "WhatsApp number is required",
+            notePrefix: "Please advise on payment method and delivery",
+            orderItem: "New order from Souq Almasharie", thankYou: "Thank you",
+            confirmTitle: "Confirm order",
+            confirmMsg: "Your order will be sent to seller via {{method}}. Proceed?",
+            successTitle: "Order sent",
+            successMsg: "Chat opened with seller. Items from this project have been removed from your cart.",
+            copyTitle: "Copy message",
+            copyMsg: "Direct chat is not available via {{method}}. Please copy the message below and paste it into your conversation with the seller.",
+            copyButton: "📋 Copy message",
+            openProfile: "Open profile",
+            cancel: "Cancel",
+            proceed: "Proceed",
+            footerLogo: "Souq Almasharie", footerText: "UAE Projects Platform", privacyLink: "Privacy Policy", termsLink: "Terms of Use", copyright: "© 2026 Souq Almasharie - All Rights Reserved"
+        }
+    };
+
+    let currentLang = localStorage.getItem('projectSouqLang') || 'ar';
+    function t(key, params = {}) {
+        let text = translations[currentLang][key] || key;
+        for (const [k, v] of Object.entries(params)) text = text.replace(`{{${k}}}`, v);
+        return text;
+    }
+
+    // تحديث النصوص الثابتة في الهيدر والفوتر والصفحة
+    function updateStaticTexts() {
+        document.title = currentLang === 'ar' ? 'سلة التسوق - سوق المشاريع' : 'Shopping Cart - Souq Almasharie';
+        document.getElementById('siteTitle').innerText = t('siteTitle');
+        document.getElementById('siteSubtitle').innerText = t('siteSubtitle');
+        document.getElementById('langBtnText').innerText = t('langBtnText');
+        document.getElementById('navHome').innerText = t('navHome');
+        document.getElementById('navMarket').innerText = t('navMarket');
+        document.getElementById('navFavorites').innerText = t('navFavorites');
+        document.getElementById('navCart').innerText = t('navCart');
+        document.getElementById('navServices').innerText = t('navServices');
+        document.getElementById('navRegister').innerText = t('navRegister');
+        document.getElementById('cartPageTitle').innerText = t('cartTitle');
+        document.getElementById('cartPageSubtitle').innerText = t('cartSubtitle');
+        document.getElementById('footerLogo').innerText = t('footerLogo');
+        document.getElementById('footerText').innerText = t('footerText');
+        document.getElementById('privacyLink').innerText = t('privacyLink');
+        document.getElementById('termsLink').innerText = t('termsLink');
+        document.getElementById('copyright').innerHTML = t('copyright');
+        const footerKeywords = document.getElementById('footerKeywords');
+        if (footerKeywords) {
+            footerKeywords.style.direction = currentLang === 'ar' ? 'rtl' : 'ltr';
+            footerKeywords.innerText = currentLang === 'ar' 
+                ? "سوق المشاريع | منصة المشاريع المنزلية في الإمارات | دليل الأسر المنتجة"
+                : "Souq Almasharie | Home Projects Platform in UAE | Productive Families Directory";
+        }
+        // تحديث عداد السلة
+        updateCartCountDisplay();
+    }
+
+    // دوال المودال
+    function showModal(title, message, options = {}) {
+        return new Promise((resolve) => {
+            const modal = document.getElementById('customModal');
+            document.getElementById('modalTitle').innerText = title;
+            document.getElementById('modalMessage').innerText = message;
+            const inputArea = document.getElementById('modalInputArea');
+            const buttonsDiv = document.getElementById('modalButtons');
+            inputArea.innerHTML = '';
+            buttonsDiv.innerHTML = '';
+            
+            if (options.input) {
+                const input = document.createElement('input');
+                input.type = options.inputType || 'text';
+                input.placeholder = options.placeholder || '';
+                input.id = 'modalInput';
+                input.value = options.defaultValue || '';
+                inputArea.appendChild(input);
+            }
+            if (options.textarea) {
+                const textarea = document.createElement('textarea');
+                textarea.rows = 5;
+                textarea.id = 'modalTextarea';
+                textarea.value = options.textareaValue || '';
+                inputArea.appendChild(textarea);
+            }
+            if (options.copyButton) {
+                const copyBtn = document.createElement('button');
+                copyBtn.className = 'copy-btn';
+                copyBtn.innerHTML = t('copyButton');
+                copyBtn.onclick = () => {
+                    const textToCopy = document.getElementById('modalTextarea')?.value || options.textareaValue;
+                    if (textToCopy) {
+                        navigator.clipboard.writeText(textToCopy);
+                        copyBtn.innerText = currentLang === 'ar' ? '✅ تم النسخ' : '✅ Copied';
+                        setTimeout(() => copyBtn.innerText = t('copyButton'), 2000);
+                    }
+                };
+                inputArea.appendChild(copyBtn);
+            }
+            if (options.openUrl) {
+                const openBtn = document.createElement('button');
+                openBtn.className = 'modal-btn primary';
+                openBtn.innerHTML = t('openProfile');
+                openBtn.onclick = () => { window.open(options.openUrl, '_blank'); };
+                buttonsDiv.appendChild(openBtn);
+            }
+            const cancelBtn = document.createElement('button');
+            cancelBtn.className = 'modal-btn secondary';
+            cancelBtn.innerText = t('cancel');
+            cancelBtn.onclick = () => { modal.classList.remove('active'); resolve(false); };
+            const confirmBtn = document.createElement('button');
+            confirmBtn.className = 'modal-btn primary';
+            confirmBtn.innerText = t('proceed');
+            confirmBtn.onclick = () => {
+                const inputVal = document.getElementById('modalInput')?.value || '';
+                const textareaVal = document.getElementById('modalTextarea')?.value || '';
+                modal.classList.remove('active');
+                resolve({ confirmed: true, inputValue: inputVal, textareaValue: textareaVal });
+            };
+            buttonsDiv.appendChild(cancelBtn);
+            buttonsDiv.appendChild(confirmBtn);
+            modal.classList.add('active');
+        });
+    }
+    function showAlert(title, message) { return showModal(title, message, {}); }
+
+    // دوال السلة
+    function getCart() { return JSON.parse(localStorage.getItem('projectCart') || '[]'); }
+    function saveCart(cart) { 
+        localStorage.setItem('projectCart', JSON.stringify(cart)); 
+        updateCartCountDisplay(); 
+        // إرسال حدث للتحديث الفوري في الصفحات الأخرى (مثل index.html)
+        window.dispatchEvent(new Event('cartUpdated'));
+    }
+    function updateCartCountDisplay() {
+        const cart = getCart();
+        const total = cart.reduce((s,i)=>s + (typeof i.quantity === 'number' ? i.quantity : parseInt(i.quantity,10) || 0), 0);
+        const badge = document.getElementById('cartCount');
+        if(badge) badge.innerText = total;
+    }
+
+    let projectsData = []; // { id, name_ar, name_en, products: [{ id, name_ar, name_en, price_ar, price_en }] }
+    async function loadAllProjectsData() {
+        const { data, error } = await supabase.from('projects').select(`id, name_ar, name_en, products (id, name_ar, name_en, price_ar, price_en)`);
+        if (!error) projectsData = sanitizeDeep(data || []);
+    }
+    function getProjectName(projectId, lang) { const p = projectsData.find(p => p.id == projectId); return p ? (lang === 'ar' ? p.name_ar : p.name_en) : '?'; }
+    function getProductName(productId, lang) {
+        for (const proj of projectsData) {
+            const prod = proj.products?.find(p => p.id == productId);
+            if (prod) return lang === 'ar' ? prod.name_ar : prod.name_en;
+        }
+        return '?';
+    }
+    function getProductPriceDisplay(productId, lang) {
+        for (const proj of projectsData) {
+            const prod = proj.products?.find(p => p.id == productId);
+            if (prod) {
+                const price = lang === 'ar' ? prod.price_ar : prod.price_en;
+                if (price && price.trim() !== '') return price;
+                return lang === 'ar' ? 'السعر عند الطلب' : 'Price on request';
+            }
+        }
+        return lang === 'ar' ? 'السعر عند الطلب' : 'Price on request';
+    }
+
+    async function groupByProjectDynamic(cart) {
+    // ✅ إذا كانت بيانات المشاريع فارغة، قم بتحميلها
+    if (projectsData.length === 0) {
+        await loadAllProjectsData();
+    }
+    
+    const groups = {};
+    for (const item of cart) {
+        const projectId = item.projectId;
+        if (!groups[projectId]) {
+            groups[projectId] = { 
+                projectId, 
+                projectName: getProjectName(projectId, currentLang), 
+                items: [] 
+            };
+        }
+        // ✅ تأكد من وجود اسم المنتج، وإلا استخدم معرفه
+        let productName = getProductName(item.productId, currentLang);
+        if (!productName || productName === '?') {
+            productName = `منتج #${item.productId}`;
+        }
+        const enrichedItem = { 
+            ...item, 
+            productName: productName,
+            productPrice: item.productPrice || getProductPriceDisplay(item.productId, currentLang)
+        };
+        groups[projectId].items.push(enrichedItem);
+    }
+    return Object.values(groups);
+}
+    function calcTotal(items) {
+        let total = 0;
+        for (const it of items) {
+            let price = 0;
+            const match = it.productPrice?.match(/[\d.,]+/);
+            if (match) price = parseFloat(match[0].replace(',', '.'));
+            total += price * it.quantity;
+        }
+        return total.toFixed(2);
+    }
+
+    async function getProjectContact(projectId) {
+        const { data, error } = await supabase.from('contacts').select('whatsapp, instagram, telegram, snapchat, tiktok, facebook, twitter, website').eq('project_id', projectId).single();
+        if (error || !data) return { type: 'whatsapp', value: null };
+        if (data.whatsapp) return { type: 'whatsapp', value: data.whatsapp };
+        if (data.instagram) return { type: 'instagram', value: data.instagram };
+        if (data.telegram) return { type: 'telegram', value: data.telegram };
+        if (data.snapchat) return { type: 'snapchat', value: data.snapchat };
+        if (data.tiktok) return { type: 'tiktok', value: data.tiktok };
+        if (data.facebook) return { type: 'facebook', value: data.facebook };
+        if (data.twitter) return { type: 'twitter', value: data.twitter };
+        if (data.website) return { type: 'website', value: data.website };
+        return { type: 'whatsapp', value: null };
+    }
+
+    function buildMessage(projectGroup, customerWhatsapp) {
+        const itemsText = projectGroup.items.map(it => `▫️ ${it.productName} × ${it.quantity}${it.productPrice ? ` (${it.productPrice})` : ''}`).join('\n');
+        const total = calcTotal(projectGroup.items);
+        if (currentLang === 'ar') {
+            return `🛍️ *طلب جديد من سوق المشاريع*\n\nمن مشروعكم "${projectGroup.projectName}":\n\n${itemsText}\n\n💰 *المجموع:* ${total} درهم\n\n📦 *${t('notePrefix')}*\n📞 *رقم العميل (واتساب):* ${customerWhatsapp}\n\n${t('thankYou')}`;
+        } else {
+            return `🛍️ *New order from Souq Almasharie*\n\nFrom project "${projectGroup.projectName}":\n\n${itemsText}\n\n💰 *Total:* AED ${total}\n\n📦 *${t('notePrefix')}*\n📞 *Customer WhatsApp:* ${customerWhatsapp}\n\n${t('thankYou')}`;
+        }
+    }
+    async function logOrderForAdmin(projectGroup, customerWhatsapp, total) {
+        try {
+            await supabase.from('admin_order_logs').insert([{
+                order_number: 'ORD-' + Date.now(),
+                project_id: projectGroup.projectId,
+                project_name: projectGroup.projectName,
+                customer_session: localStorage.getItem('projectSessionId') || 'guest',
+                customer_whatsapp: customerWhatsapp,
+                items: projectGroup.items,
+                total_price: total + ' AED'
+            }]);
+        } catch(err) { console.warn(err); }
+    }
+
+    window.checkoutProject = async function(projectGroup) {
+        const phoneResult = await showModal(t('enterWhatsapp'), '', { input: true, inputType: 'tel', placeholder: '971501234567', defaultValue: '' });
+        if (!phoneResult.confirmed) return;
+        let customerPhone = phoneResult.inputValue.trim();
+        if (!customerPhone) { await showAlert(t('required'), ''); return; }
+        let raw = customerPhone.replace(/\s/g, '');
+        if (!raw.startsWith('+')) raw = '+' + raw.replace(/^0+/, '');
+        if (!raw.match(/^\+[0-9]{7,15}$/)) { await showAlert(t('invalidWhatsapp'), ''); return; }
+        const contact = await getProjectContact(projectGroup.projectId);
+        if (!contact.value) { await showAlert(currentLang === 'ar' ? 'لا توجد وسيلة تواصل لهذا المشروع' : 'No contact method', ''); return; }
+        const message = buildMessage(projectGroup, raw);
+        const encodedMsg = encodeURIComponent(message);
+        let url = '', needCopy = false, methodName = '';
+        if (contact.type === 'whatsapp') { methodName = 'WhatsApp'; url = `https://wa.me/${contact.value.replace(/[^0-9]/g, '')}?text=${encodedMsg}`; }
+        else if (contact.type === 'instagram') { methodName = 'Instagram'; url = `https://instagram.com/${contact.value.replace('@', '')}`; needCopy = true; }
+        else if (contact.type === 'telegram') { methodName = 'Telegram'; url = `https://t.me/${contact.value.replace('@', '')}?text=${encodedMsg}`; }
+        else if (contact.type === 'snapchat') { methodName = 'Snapchat'; url = `https://snapchat.com/add/${contact.value}`; needCopy = true; }
+        else if (contact.type === 'tiktok') { methodName = 'TikTok'; url = `https://tiktok.com/@${contact.value}`; needCopy = true; }
+        else if (contact.type === 'facebook') { methodName = 'Facebook'; url = `https://facebook.com/${contact.value}`; needCopy = true; }
+        else if (contact.type === 'twitter') { methodName = 'X'; url = `https://x.com/${contact.value}`; needCopy = true; }
+        else { methodName = currentLang === 'ar' ? 'الموقع' : 'Website'; url = contact.value.startsWith('http') ? contact.value : 'https://' + contact.value; needCopy = true; }
+        const confirm = await showModal(t('confirmTitle'), t('confirmMsg', { method: methodName }), {});
+        if (!confirm.confirmed) return;
+        if (needCopy) {
+            await showModal(t('copyTitle'), t('copyMsg', { method: methodName }), { textarea: true, textareaValue: decodeURIComponent(encodedMsg), copyButton: true, openUrl: url });
+        } else window.open(url, '_blank');
+        await logOrderForAdmin(projectGroup, raw, calcTotal(projectGroup.items));
+        let cart = getCart();
+        const newCart = cart.filter(item => String(item.projectId) !== String(projectGroup.projectId));
+        saveCart(newCart);
+        await renderCart();
+        await showAlert(t('successTitle'), t('successMsg'));
+    };
+
+    window.updateQuantity = async function(productId, newQty) {
+        let cart = getCart();
+        const idx = cart.findIndex(i => i.productId === productId);
+        if (idx !== -1) {
+            if (newQty <= 0) cart.splice(idx, 1);
+            else cart[idx].quantity = newQty;
+            saveCart(cart);
+            await renderCart();
+        }
+    };
+    window.removeItem = async function(productId) {
+        let cart = getCart();
+        cart = cart.filter(i => i.productId !== productId);
+        saveCart(cart);
+        await renderCart();
+    };
+
+    async function renderCart() {
+        const cart = getCart();
+        const container = document.getElementById('cartContainer');
+        if (!cart.length) {
+            container.innerHTML = `<div class="cart-empty"><i class="fas fa-shopping-cart"></i><p>${t('emptyCart')}</p><a href="index.html#/projects/emirate/all" class="btn-generate" style="display: inline-block; margin-top: 15px; text-decoration: none;">${t('backShop')}</a></div>`;
+            return;
+        }
+        if (projectsData.length === 0) await loadAllProjectsData();
+        const groups = await groupByProjectDynamic(cart);
+        window._cartGroups = groups;  // الزر يرسل رقم المجموعة بس، مو البيانات نفسها
+        let html = '';
+        for (const group of groups) {
+            const contact = await getProjectContact(group.projectId);
+            let buttonText = t('checkout');
+            let buttonClass = 'contact-checkout';
+            let buttonIcon = '<i class="fab fa-whatsapp"></i>';
+            if (contact.type === 'whatsapp') { buttonText += ' واتساب'; buttonClass += ' whatsapp-bg'; }
+            else if (contact.type === 'instagram') { buttonText += ' إنستغرام'; buttonClass += ' instagram-bg'; buttonIcon = '<i class="fab fa-instagram"></i>'; }
+            else if (contact.type === 'telegram') { buttonText += ' تليجرام'; buttonClass += ' telegram-bg'; buttonIcon = '<i class="fab fa-telegram"></i>'; }
+            else if (contact.type === 'snapchat') { buttonText += ' سناب شات'; buttonClass += ' snapchat-bg'; buttonIcon = '<i class="fab fa-snapchat"></i>'; }
+            else if (contact.type === 'tiktok') { buttonText += ' تيك توك'; buttonClass += ' tiktok-bg'; buttonIcon = '<i class="fab fa-tiktok"></i>'; }
+            else if (contact.type === 'facebook') { buttonText += ' فيسبوك'; buttonClass += ' facebook-bg'; buttonIcon = '<i class="fab fa-facebook"></i>'; }
+            else if (contact.type === 'twitter') { buttonText += ' X'; buttonClass += ' x-bg'; buttonIcon = '<i class="fa-brands fa-x-twitter"></i>'; }
+            else { buttonText += ' الموقع'; buttonClass += ' website-bg'; buttonIcon = '<i class="fas fa-globe"></i>'; }
+            html += `
+                <div class="cart-vendor-card">
+                    <div class="vendor-header"><div class="vendor-name">${group.projectName}</div></div>
+                    <table class="cart-items-table"><tbody>
+                        ${group.items.map(item => `<tr><td style="width:45%">${item.productName}</td><td style="width:20%"><input type="number" min="1" value="${item.quantity}" class="quantity-input" onchange="updateQuantity('${item.productId}', this.value)"></td><td style="width:25%">${item.productPrice ? safeText(item.productPrice) : (currentLang==='ar'?'السعر عند الطلب':'Price on request')}</td><td style="width:10%"><i class="fas fa-trash delete-icon" onclick="removeItem('${item.productId}')"></i></td></tr>`).join('')}
+                    </tbody></table>
+                    <div class="vendor-total">${t('total')}: ${calcTotal(group.items)} AED</div>
+                    <button class="${buttonClass}" onclick="checkoutProject(window._cartGroups[${groups.indexOf(group)}])">${buttonIcon} ${buttonText}</button>
+                </div>
+            `;
+        }
+        container.innerHTML = html;
+    }
+
+    // تبديل اللغة
+    window.toggleLanguage = async function() {
+        currentLang = currentLang === 'ar' ? 'en' : 'ar';
+        localStorage.setItem('projectSouqLang', currentLang);
+        document.documentElement.setAttribute('dir', currentLang === 'ar' ? 'rtl' : 'ltr');
+        document.documentElement.setAttribute('lang', currentLang);
+        if (currentLang === 'en') document.body.classList.add('en-mode');
+        else document.body.classList.remove('en-mode');
+        updateStaticTexts();
+        await renderCart();
+    };
+
+    // ربط أحداث القائمة واللغة
+    document.getElementById('menuToggleBtn').addEventListener('click', () => document.getElementById('navMenu').classList.toggle('active'));
+    document.addEventListener('click', (e) => {
+        const menu = document.getElementById('navMenu');
+        const btn = document.getElementById('menuToggleBtn');
+        if (menu && menu.classList.contains('active') && !menu.contains(e.target) && !btn.contains(e.target)) menu.classList.remove('active');
+    });
+    document.getElementById('langToggleBtn').addEventListener('click', (e) => { e.preventDefault(); window.toggleLanguage(); });
+
+    // الاستماع لتحديثات السلة من localStorage (مثلاً عند الإضافة من index.html)
+    window.addEventListener('storage', (e) => {
+        if (e.key === 'projectCart') {
+            updateCartCountDisplay();
+            renderCart();
+        }
+    });
+    // استماع لحدث مخصص للإضافة الفورية
+    window.addEventListener('cartUpdated', () => {
+        updateCartCountDisplay();
+        renderCart();
+    });
+
+    // تهيئة الجلسة والبيانات
+    if (!localStorage.getItem('projectSessionId')) localStorage.setItem('projectSessionId', 'guest_' + Date.now() + '_' + Math.random().toString(36));
+    await loadAllProjectsData();
+    updateStaticTexts();
+    await renderCart();
+
+    // ربط الدوال عالمياً
+    window.updateQuantity = window.updateQuantity;
+    window.removeItem = window.removeItem;
+    window.checkoutProject = window.checkoutProject;
+</script>
+<script type="module" src="js/project-session.js"></script>
+</body>
+</html>
