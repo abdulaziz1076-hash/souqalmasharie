@@ -1,0 +1,95 @@
+/* =========================================================
+   css/nav.css — زر الرجوع الموحد لكل صفحات الموقع
+   نفس شكل زر صفحة المشاريع.
+   عربي: الزر يمين والسهم لليمين | إنجليزي: الزر يسار والسهم لليسار
+   هذا الملف لازم يكون آخر ملف CSS في الصفحة عشان يغلب أي تنسيق قديم.
+   ========================================================= */
+
+.back-button {
+    position: absolute;
+    top: 16px;
+    right: 12px;
+    left: auto;
+    width: 34px;
+    height: 34px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #1A5F44;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 10px;
+    color: #fff;
+    font-size: 15px;
+    text-decoration: none;
+    cursor: pointer;
+    z-index: 100;
+    transform: none;
+    transition: background-color 0.2s ease;
+}
+
+.back-button:hover,
+.back-button:focus-visible {
+    background: #0F3D2E;
+    color: #fff;
+    transform: none;
+}
+
+.back-button:focus-visible {
+    outline: 2px solid #D4AF37;
+    outline-offset: 2px;
+}
+
+[dir="ltr"] .back-button {
+    right: auto;
+    left: 12px;
+}
+
+/* السهم يتقلب تلقائياً في الإنجليزي */
+[dir="ltr"] .back-button i {
+    transform: scaleX(-1);
+}
+
+/* الصناديق اللي فيها زر رجوع */
+.page-header,
+.privacy-header,
+.terms-header,
+.consent-header {
+    position: relative;
+}
+
+/* صفحات بدون هيدر (الدخول، التسجيل، الاستعادة...): الزر ثابت في زاوية الشاشة */
+.back-button.page-back {
+    position: fixed;
+    top: 16px;
+}
+
+/* زر تغيير اللغة في صفحات الحساب (الدخول، التسجيل...) — عكس جهة زر الرجوع */
+button.lang-switch,
+.lang-switch {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: auto !important;
+    margin: 0 !important;
+    transform: none !important;
+    position: fixed;
+    top: 16px;
+    left: 12px;
+    right: auto;
+    height: 34px;
+    padding: 0 14px !important;
+    background: #1A5F44;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 10px !important;
+    color: #fff;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    z-index: 100;
+}
+.lang-switch:hover { background: #0F3D2E; }
+[dir="ltr"] .lang-switch { left: auto; right: 12px; }
+
+/* أسهم "التالي/دخول" تتقلب في الإنجليزي */
+[dir="ltr"] button i.fa-arrow-left { transform: scaleX(-1); }

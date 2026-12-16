@@ -213,6 +213,19 @@
       color: #0F172A;
       margin: 4px 0 0 0;
     }
+    /* ===== بطاقة حالة المتجر ===== */
+    .store-status { display: flex; align-items: center; gap: 14px; padding: 16px 18px; border-radius: 16px; margin-bottom: 18px; border: 1px solid; }
+    .store-status > i { font-size: 26px; }
+    .store-status-text { flex: 1; display: flex; flex-direction: column; gap: 4px; }
+    .store-status-text strong { font-size: 15px; }
+    .store-status-text span { font-size: 13px; opacity: 0.9; line-height: 1.6; }
+    .store-status.ok { background: #ecfdf5; border-color: #a7f3d0; color: #065f46; }
+    .store-status.warn { background: #fffbeb; border-color: #fde68a; color: #92400e; }
+    .store-status.bad { background: #fef2f2; border-color: #fecaca; color: #991b1b; }
+    .store-status.off { background: #f1f5f9; border-color: #cbd5e1; color: #334155; }
+    .store-status-btn { background: #0F3D2E; color: #fff; border: none; border-radius: 10px; padding: 9px 16px; font: inherit; font-weight: 700; cursor: pointer; white-space: nowrap; }
+    .store-status-btn:hover { background: #1A5F44; }
+    @media (max-width: 600px) { .store-status { flex-wrap: wrap; } .store-status-btn { width: 100%; } }
   </style>
 </head>
 <body>
@@ -260,6 +273,8 @@
       </div>
     </div>
 
+    <div id="storeStatusCard"></div>
+
     <div class="stats-scroll"><div class="stats-grid" id="statsGrid"></div></div>
 
     <div id="profileSection" class="card">
@@ -275,7 +290,7 @@
           <div class="form-row"><label>الإمارة</label><select id="profileEmirate"><option>أبوظبي</option><option>دبي</option><option>الشارقة</option><option>عجمان</option><option>رأس الخيمة</option><option>الفجيرة</option><option>أم القيوين</option></select></div>
           <div class="form-row"><label>نطاق التغطية</label><select id="profileCoverage"><option>الإمارة فقط</option><option>جميع إمارات الدولة</option><option>دول الخليج</option><option>العالم</option></select></div>
           <div class="form-row"><label>التصنيف الرئيسي</label><select id="profileCategory"></select></div>
-          <div class="checkbox-group" style="display:flex; gap:10px; align-items:center; margin:10px 0 20px;"><input type="checkbox" id="profileAdraLicense"><label>رخصة أدريا (إن وجدت)</label></div>
+          <div class="checkbox-group" style="display:flex; gap:10px; align-items:center; margin:10px 0 20px;"><input type="checkbox" id="profileAdraLicense" disabled><label>مرخص (تتفعل تلقائياً بعد ما تعتمد الإدارة رخصتك)</label></div>
           <div class="form-row"><label>شعار المشروع</label><input type="file" id="profileLogo" accept="image/*"><div id="currentLogoHint"></div></div>
         </form>
       </div>
@@ -474,8 +489,8 @@
     await supabase.from('products').update({ display_order: cur.display_order }).eq('id', neighbor[0].id); 
     loadProducts(); 
   };
-  window.editProduct = async (id) => { const { data } = await supabase.from('products').select('*').eq('id', id).single(); if (!data) return; document.getElementById('productId').value = data.id; document.getElementById('productNameAr').value = data.name_ar; document.getElementById('productNameEn').value = data.name_en; document.getElementById('productPriceAr').value = data.price_ar || ''; document.getElementById('productPriceEn').value = data.price_en || ''; document.getElementById('productCategoryAr').value = data.category_ar || ''; document.getElementById('productCategoryEn').value = data.category_en || ''; document.getElementById('productTypeAr').value = data.type_ar || ''; document.getElementById('productTypeEn').value = data.type_en || ''; document.getElementById('productDescAr').value = data.description_ar || ''; document.getElementById('productDescEn').value = data.description_en || ''; document.getElementById('productDetailsAr').value = (data.details_ar || []).join('\n'); document.getElementById('productDetailsEn').value = (data.details_en || []).join('\n'); document.getElementById('mainImagePreview').innerHTML = data.main_image ? `<img src="${data.main_image}" class="preview-img">` : ''; currentExtraImagesUrls = data.images || []; renderExtraImagesList(currentExtraImagesUrls); document.getElementById('productModalTitle').innerText = 'تعديل المنتج'; document.getElementById('productModal').classList.add('active'); };
-  window.deleteProduct = async (id) => { if (!await confirmDialog({ title: 'حذف المنتج', message: 'هل أنت متأكد؟', danger: true })) return; await supabase.from('products').delete().eq('id', id); toast('تم الحذف'); loadProducts(); loadStats(); };
+  window.editProduct = async (id) => { clearFileInputs('productMainImageFile', 'productExtraImages'); const { data } = await supabase.from('products').select('*').eq('id', id).single(); if (!data) return; document.getElementById('productId').value = data.id; document.getElementById('productNameAr').value = data.name_ar; document.getElementById('productNameEn').value = data.name_en; document.getElementById('productPriceAr').value = data.price_ar || ''; document.getElementById('productPriceEn').value = data.price_en || ''; document.getElementById('productCategoryAr').value = data.category_ar || ''; document.getElementById('productCategoryEn').value = data.category_en || ''; document.getElementById('productTypeAr').value = data.type_ar || ''; document.getElementById('productTypeEn').value = data.type_en || ''; document.getElementById('productDescAr').value = data.description_ar || ''; document.getElementById('productDescEn').value = data.description_en || ''; document.getElementById('productDetailsAr').value = (data.details_ar || []).join('\n'); document.getElementById('productDetailsEn').value = (data.details_en || []).join('\n'); document.getElementById('mainImagePreview').innerHTML = data.main_image ? `<img src="${data.main_image}" class="preview-img">` : ''; currentExtraImagesUrls = data.images || []; renderExtraImagesList(currentExtraImagesUrls); document.getElementById('productModalTitle').innerText = 'تعديل المنتج'; document.getElementById('productModal').classList.add('active'); };
+  window.deleteProduct = async (id) => { if (!await confirmDialog({ title: 'حذف المنتج', message: 'هل أنت متأكد؟', danger: true })) return; const { error: delErr } = await supabase.from('products').delete().eq('id', id); if (delErr) return toast(delErr.message, true); toast('تم الحذف'); loadProducts(); loadStats(); };
   function renderExtraImagesList(urls) { const container = document.getElementById('extraImagesList'); container.innerHTML = urls.map((url, idx) => `<div class="extra-image-item"><img src="${url}"><div class="remove-extra-img" onclick="removeExtraImage(${idx})"><i class="fas fa-times"></i></div></div>`).join(''); }
   window.removeExtraImage = (idx) => { currentExtraImagesUrls.splice(idx, 1); renderExtraImagesList(currentExtraImagesUrls); };
   document.getElementById('saveProductModalBtn').onclick = async () => { const id = document.getElementById('productId').value; let mainImageUrl = null; const mainFile = document.getElementById('productMainImageFile').files[0]; if (mainFile) { if (!validateFileSize(mainFile, 2)) return; const ext = mainFile.name.split('.').pop(); mainImageUrl = await uploadFile('project-logos', `${projectId}/${id || Date.now()}/main_${Date.now()}.${ext}`, mainFile, 2); } else { const old = document.querySelector('#mainImagePreview img'); if (old && old.src) mainImageUrl = old.src; } const extraFiles = document.getElementById('productExtraImages').files; let newUrls = []; for (let f of extraFiles) { if (validateFileSize(f, 2)) { const ext = f.name.split('.').pop(); const url = await uploadFile('project-logos', `${projectId}/${id || Date.now()}/extra_${Date.now()}_${Math.random()}.${ext}`, f, 2); if (url) newUrls.push(url); } } const finalExtra = [...currentExtraImagesUrls, ...newUrls]; const detailsAr = document.getElementById('productDetailsAr').value.split('\n').filter(l=>l.trim()); const detailsEn = document.getElementById('productDetailsEn').value.split('\n').filter(l=>l.trim()); const payload = { name_ar: document.getElementById('productNameAr').value, name_en: document.getElementById('productNameEn').value, price_ar: document.getElementById('productPriceAr').value, price_en: document.getElementById('productPriceEn').value, category_ar: document.getElementById('productCategoryAr').value, category_en: document.getElementById('productCategoryEn').value, type_ar: document.getElementById('productTypeAr').value, type_en: document.getElementById('productTypeEn').value, description_ar: document.getElementById('productDescAr').value, description_en: document.getElementById('productDescEn').value, details_ar: detailsAr, details_en: detailsEn, images: finalExtra, project_id: projectId }; if (mainImageUrl) payload.main_image = mainImageUrl; let err; if (id) err = (await supabase.from('products').update(payload).eq('id', id)).error; else err = (await supabase.from('products').insert(payload)).error; if (err) return toast(err.message, true); toast('تم حفظ المنتج'); document.getElementById('productModal').classList.remove('active'); loadProducts(); loadStats(); };
@@ -490,16 +505,16 @@
     for (const d of data) html += `<div class="product-item"><div><strong>${d.title_ar}</strong><br>${d.expiry_date||''}</div><div class="product-actions"><button class="btn-secondary" onclick="editDeal('${d.id}')"><i class="fas fa-edit"></i></button><button class="btn-danger" onclick="deleteDeal('${d.id}')"><i class="fas fa-trash"></i></button></div></div>`; 
     container.innerHTML = html; 
   }
-  window.editDeal = async (id) => { const { data } = await supabase.from('deals').select('*').eq('id', id).single(); if(data){ document.getElementById('dealId').value=data.id; document.getElementById('dealTitleAr').value=data.title_ar; document.getElementById('dealTitleEn').value=data.title_en; document.getElementById('dealDescAr').value=data.description_ar; document.getElementById('dealDescEn').value=data.description_en; document.getElementById('dealBadgeAr').value=data.badge_ar; document.getElementById('dealBadgeEn').value=data.badge_en; document.getElementById('dealExpiry').value=data.expiry_date; document.getElementById('dealModal').classList.add('active'); } };
-  window.deleteDeal = async (id) => { if(await confirmDialog({title:'حذف العرض',message:'تأكيد؟',danger:true})){ await supabase.from('deals').delete().eq('id',id); toast('تم الحذف'); loadDeals(); loadStats(); } };
-  document.getElementById('saveDealModalBtn').onclick = async () => { let imageUrl=null; const file=document.getElementById('dealImageFile').files[0]; if(file){ if(!validateFileSize(file,2))return; const ext=file.name.split('.').pop(); imageUrl = await uploadFile('project-logos', `${projectId}/deals/${Date.now()}.${ext}`, file, 2); } const payload = { title_ar:document.getElementById('dealTitleAr').value, title_en:document.getElementById('dealTitleEn').value, description_ar:document.getElementById('dealDescAr').value, description_en:document.getElementById('dealDescEn').value, badge_ar:document.getElementById('dealBadgeAr').value, badge_en:document.getElementById('dealBadgeEn').value, expiry_date:document.getElementById('dealExpiry').value, project_id:projectId, image:imageUrl }; const id=document.getElementById('dealId').value; let err; if(id) err=(await supabase.from('deals').update(payload).eq('id',id)).error; else err=(await supabase.from('deals').insert(payload)).error; if(err) return toast(err.message,true); toast('تم حفظ العرض'); document.getElementById('dealModal').classList.remove('active'); loadDeals(); loadStats(); };
+  window.editDeal = async (id) => { clearFileInputs('dealImageFile'); const { data } = await supabase.from('deals').select('*').eq('id', id).single(); if(data){ document.getElementById('dealId').value=data.id; document.getElementById('dealTitleAr').value=data.title_ar; document.getElementById('dealTitleEn').value=data.title_en; document.getElementById('dealDescAr').value=data.description_ar; document.getElementById('dealDescEn').value=data.description_en; document.getElementById('dealBadgeAr').value=data.badge_ar; document.getElementById('dealBadgeEn').value=data.badge_en; document.getElementById('dealExpiry').value=data.expiry_date; document.getElementById('dealModal').classList.add('active'); } };
+  window.deleteDeal = async (id) => { if(await confirmDialog({title:'حذف العرض',message:'تأكيد؟',danger:true})){ const { error: delErr } = await supabase.from('deals').delete().eq('id',id); if (delErr) return toast(delErr.message, true); toast('تم الحذف'); loadDeals(); loadStats(); } };
+  document.getElementById('saveDealModalBtn').onclick = async () => { let imageUrl=null; const file=document.getElementById('dealImageFile').files[0]; if(file){ if(!validateFileSize(file,2))return; const ext=file.name.split('.').pop(); imageUrl = await uploadFile('project-logos', `${projectId}/deals/${Date.now()}.${ext}`, file, 2); } const payload = { title_ar:document.getElementById('dealTitleAr').value, title_en:document.getElementById('dealTitleEn').value, description_ar:document.getElementById('dealDescAr').value, description_en:document.getElementById('dealDescEn').value, badge_ar:document.getElementById('dealBadgeAr').value, badge_en:document.getElementById('dealBadgeEn').value, expiry_date:document.getElementById('dealExpiry').value, project_id:projectId }; if (imageUrl) payload.image = imageUrl; const id=document.getElementById('dealId').value; let err; if(id) err=(await supabase.from('deals').update(payload).eq('id',id)).error; else err=(await supabase.from('deals').insert(payload)).error; if(err) return toast(err.message,true); toast('تم حفظ العرض'); document.getElementById('dealModal').classList.remove('active'); loadDeals(); loadStats(); };
 
   async function loadContacts() { 
     if (!projectId) return;
     const { data, error } = await supabase.from('contacts').select('*').eq('project_id', projectId).maybeSingle(); 
     if (error) { toast(error.message, true); return; }
     if(data){ document.getElementById('contactWhatsapp').value=data.whatsapp||''; document.getElementById('contactPhone').value=data.phone||''; document.getElementById('contactEmail').value=data.email||''; document.getElementById('contactInstagram').value=data.instagram||''; document.getElementById('contactTelegram').value=data.telegram||''; document.getElementById('contactSnapchat').value=data.snapchat||''; document.getElementById('contactTiktok').value=data.tiktok||''; document.getElementById('contactFacebook').value=data.facebook||''; document.getElementById('contactTwitter').value=data.twitter||''; document.getElementById('contactWebsite').value=data.website||''; } }
-  document.getElementById('contactsForm').addEventListener('submit', async (e) => { e.preventDefault(); let whatsapp = document.getElementById('contactWhatsapp').value.trim(); let clean = whatsapp.replace(/\D/g,''); if(clean && !clean.startsWith('971')) clean = '971' + clean.replace(/^0+/,''); await supabase.from('contacts').upsert({ project_id:projectId, whatsapp:clean, phone:document.getElementById('contactPhone').value, email:document.getElementById('contactEmail').value, instagram:document.getElementById('contactInstagram').value, telegram:document.getElementById('contactTelegram').value, snapchat:document.getElementById('contactSnapchat').value, tiktok:document.getElementById('contactTiktok').value, facebook:document.getElementById('contactFacebook').value, twitter:document.getElementById('contactTwitter').value, website:document.getElementById('contactWebsite').value }); toast('تم حفظ التواصل'); });
+  document.getElementById('contactsForm').addEventListener('submit', async (e) => { e.preventDefault(); let whatsapp = document.getElementById('contactWhatsapp').value.trim(); let clean = whatsapp.replace(/\D/g,''); if(clean && !clean.startsWith('971')) clean = '971' + clean.replace(/^0+/,''); const { error: contactErr } = await supabase.from('contacts').upsert({ project_id:projectId, whatsapp:clean, phone:document.getElementById('contactPhone').value, email:document.getElementById('contactEmail').value, instagram:document.getElementById('contactInstagram').value, telegram:document.getElementById('contactTelegram').value, snapchat:document.getElementById('contactSnapchat').value, tiktok:document.getElementById('contactTiktok').value, facebook:document.getElementById('contactFacebook').value, twitter:document.getElementById('contactTwitter').value, website:document.getElementById('contactWebsite').value }); if (contactErr) return toast(contactErr.message, true); toast('تم حفظ التواصل'); });
 
   async function loadTickets() { 
     // ✅ التحقق من وجود projectId مع تأخير لإعطاء فرصة للتهيئة
@@ -618,6 +633,54 @@
     }
   };
 
+  // ===== بطاقة حالة المتجر: هل المتجر ظاهر؟ ولو لا، ليش، ووش المطلوب =====
+  function renderStoreStatus(proj) {
+    const box = document.getElementById('storeStatusCard');
+    if (!box || !proj) return;
+    const esc = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const lic = proj.license_status;
+    let tone, icon, title, text, action = null;
+
+    if (proj.status === 'suspended') {
+      tone = 'bad'; icon = 'fa-ban'; title = 'متجرك موقوف من الإدارة ومخفي عن الزوار';
+      text = proj.status_reason ? 'السبب: ' + esc(proj.status_reason) : 'تواصل مع الإدارة لمعرفة السبب وطريقة إعادة التفعيل.';
+      action = { label: 'تواصل مع الدعم', section: 'support' };
+    } else if (proj.status === 'disabled') {
+      tone = 'off'; icon = 'fa-pause-circle'; title = 'متجرك معطل ومخفي عن الزوار';
+      text = 'أنت عطلت متجرك. تقدر ترجّعه في أي وقت.';
+      action = { label: 'إعادة التفعيل', reactivate: true };
+    } else if (proj.status === 'deleted') {
+      tone = 'off'; icon = 'fa-trash'; title = 'متجرك محذوف ومخفي عن الزوار';
+      text = 'لو تبي ترجعه، تواصل مع الإدارة.';
+      action = { label: 'تواصل مع الدعم', section: 'support' };
+    } else if (proj.status === 'pending') {
+      tone = 'warn'; icon = 'fa-hourglass-half'; title = 'متجرك قيد المراجعة';
+      text = 'بيظهر للزوار بعد ما توافق عليه الإدارة.';
+    } else if (lic === 'license_approved') {
+      tone = 'ok'; icon = 'fa-check-circle'; title = 'متجرك فعّال وظاهر للزوار';
+      text = 'رخصتك معتمدة، وتظهر شارة (مرخص) على متجرك.';
+    } else if (lic === 'license_uploaded') {
+      tone = 'ok'; icon = 'fa-check-circle'; title = 'متجرك فعّال وظاهر للزوار';
+      text = 'رخصتك وصلت وهي قيد المراجعة. بتشوف النتيجة هنا أول ما تنراجع.';
+    } else if (lic === 'license_rejected') {
+      tone = 'warn'; icon = 'fa-exclamation-triangle'; title = 'متجرك ظاهر للزوار، لكن رخصتك مرفوضة';
+      text = (proj.rejection_reason ? 'السبب: ' + esc(proj.rejection_reason) + '. ' : '') + 'ارفع رخصة صحيحة عشان تحصل على شارة (مرخص).';
+      action = { label: 'رفع الرخصة', section: 'license' };
+    } else {
+      tone = 'warn'; icon = 'fa-id-card'; title = 'متجرك فعّال وظاهر للزوار';
+      text = 'ارفع رخصتك عشان تحصل على شارة (مرخص) وتزيد ثقة الزبائن.';
+      action = { label: 'رفع الرخصة', section: 'license' };
+    }
+
+    box.className = 'store-status ' + tone;
+    box.innerHTML = `<i class="fas ${icon}"></i><div class="store-status-text"><strong>${title}</strong><span>${text}</span></div>`
+      + (action ? `<button type="button" class="store-status-btn">${action.label}</button>` : '');
+    const btn = box.querySelector('.store-status-btn');
+    if (btn) btn.onclick = () => action.reactivate
+      ? document.getElementById('dropdownReactivateAccountBtn').click()
+      : showSection(action.section);
+  }
+
   async function loadProjectData() { 
     try {
       const { data: proj, error } = await supabase
@@ -636,6 +699,7 @@
         return;
       }
       
+      renderStoreStatus(proj);
       document.getElementById('profileNameAr').value = proj.name_ar || ''; 
       document.getElementById('profileNameEn').value = proj.name_en || '';
       document.getElementById('profileDescAr').value = proj.description_ar || ''; 
@@ -756,12 +820,12 @@
     }
 
     try {
-      const lic = await supabase.from('projects').select('license_status').eq('id', projectId).single();
+      const lic = await supabase.from('projects').select('license_status, rejection_reason').eq('id', projectId).single();
       const alertDiv = document.getElementById('licenseStatusAlert');
       if (lic.data?.license_status === 'pending_license') alertDiv.innerHTML = '<i class="fas fa-clock"></i> لم يتم رفع الرخصة بعد.';
       else if (lic.data?.license_status === 'license_uploaded') alertDiv.innerHTML = '<i class="fas fa-hourglass-half"></i> جاري المراجعة.';
       else if (lic.data?.license_status === 'license_approved') alertDiv.innerHTML = '<i class="fas fa-check-circle"></i> معتمد.';
-      else if (lic.data?.license_status === 'license_rejected') alertDiv.innerHTML = '<i class="fas fa-times-circle"></i> مرفوض، أعد رفع ملف صحيح.';
+      else if (lic.data?.license_status === 'license_rejected') { alertDiv.innerHTML = '<i class="fas fa-times-circle"></i> مرفوض، أعد رفع ملف صحيح.'; if (lic.data.rejection_reason) alertDiv.append(' السبب: ' + lic.data.rejection_reason); }
     } catch (err) {
       // تجاهل خطأ تحميل حالة الرخصة
     }
@@ -779,8 +843,7 @@
       long_description_en: document.getElementById('profileLongEn').value,
       emirate: document.getElementById('profileEmirate').value,
       coverage: document.getElementById('profileCoverage').value,
-      category_ar: document.getElementById('profileCategory').value,
-      adra_license: document.getElementById('profileAdraLicense').checked
+      category_ar: document.getElementById('profileCategory').value
     };
     if (logoUrl) updates.image = logoUrl;
     try {
@@ -912,7 +975,11 @@
     }
   });
 
+  // يفضّي خانات اختيار الصور (كانت تحتفظ بآخر صورة وترفعها مرة ثانية)
+  function clearFileInputs(...ids) { ids.forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; }); }
+
   document.getElementById('addProductBtn').onclick = () => {
+    clearFileInputs('productMainImageFile', 'productExtraImages');
     document.getElementById('productId').value = '';
     document.getElementById('productNameAr').value = '';
     document.getElementById('productNameEn').value = '';
@@ -933,6 +1000,7 @@
     document.getElementById('productModal').classList.add('active');
   };
   document.getElementById('addDealBtn').onclick = () => {
+    clearFileInputs('dealImageFile');
     document.getElementById('dealId').value = '';
     document.getElementById('dealTitleAr').value = '';
     document.getElementById('dealTitleEn').value = '';

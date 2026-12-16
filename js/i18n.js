@@ -170,6 +170,8 @@ export const translations = {
 		step2: "واختر ما يعجبك",
 		step3: "تواصل مع البائع",
 		gotItBtn: "إغلاق",
+		popupNote: "سوق المشاريع يعرّفك على المشاريع المنزلية ويوصلك بأصحابها. الطلب والدفع والتوصيل يكون مع صاحب المشروع مباشرة.",
+		orderNote: "الطلب والدفع مع صاحب المشروع مباشرة، وسوق المشاريع يوصلك فيه بس.",
 	},
 
 	en: {
@@ -342,6 +344,8 @@ export const translations = {
 		step2: "Choose what you like",
 		step3: "Contact the Seller",
 		gotItBtn: "Close",
+		popupNote: "Souq Almasharie introduces you to home businesses and connects you with them. Ordering, payment and delivery are arranged directly with the business.",
+		orderNote: "You order and pay directly with the business. Souq Almasharie just connects you.",
 	},
 };
 

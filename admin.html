@@ -643,6 +643,17 @@
             background: #c9e6f5;
             transform: scale(1.05);
         }
+        .action-btn.view {
+            color: #0F3D2E;
+            background: #ecfdf5;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            text-decoration: none;
+        }
+        .action-btn.view:hover {
+            background: #d1fae5;
+        }
         .action-btn.delete {
             color: #e53e3e;
             background: #fee9e9;
@@ -1129,11 +1140,13 @@
             margin-top: 10px;
         }
     </style>
+    <link rel="stylesheet" href="css/nav.css">
 </head>
 <body>
 
     <!-- ==================== LOGIN ==================== -->
     <div id="loginSection">
+        <a href="index.html" class="back-button page-back" aria-label="رجوع" onclick="if (document.referrer.indexOf(location.origin) === 0) { history.back(); return false; }"><i class="fas fa-arrow-right"></i></a>
         <div class="login-card">
             <i class="fas fa-chalkboard-user" style="font-size:64px; color:#D4AF37; margin-bottom:20px;"></i>
             <h2>دخول المشرف</h2>
@@ -1164,10 +1177,6 @@
                 </button>
 
                 <div class="nav-label">الإدارة</div>
-                <button class="nav-item" data-tab="registrations">
-                    <i class="fas fa-clipboard-list"></i> طلبات التسجيل
-                    <span class="badge-side" id="regBadgeSide">0</span>
-                </button>
                 <button class="nav-item" data-tab="projects">
                     <i class="fas fa-store"></i> المشاريع
                     <span class="badge-side" id="projectBadgeSide">0</span>
@@ -1649,6 +1658,12 @@
             projectsMap: {}
         };
 
+        // القوائم كانت تتجاهل التحديث لو في قائمة ثانية تتحمل بنفس الوقت،
+        // فتطلع البيانات قديمة لين تعيد الدخول. الحين تنتظر دورها بدل ما تتجاهل.
+        async function waitForIdle() {
+            while (state.isLoading) await new Promise(r => setTimeout(r, 50));
+        }
+
         const CATEGORIES_AR = ["أطعمة ومشروبات", "الرقميات", "روائح وعطور", "عناية", "حلويات", "تجميل", "ملابس", "يدويات", "هدايا", "عطارة", "فنون", "نباتات", "ترفيه"];
         const CATEGORIES_EN = ["Food & Beverages", "IT", "Scents & Perfumes", "Care", "Sweets", "Beauty", "Clothes", "Handmade", "Gifts", "Apothecary", "Arts", "Plants", "Entertainment"];
 
@@ -1687,7 +1702,10 @@
             if (!path) return;
             if (/^https?:\/\//i.test(path)) { window.openSafeUrl(path); return; }
             const win = window.open('about:blank', '_blank');  // نفتح النافذة فوراً عشان المتصفح ما يمنعها
-            const { data, error } = await supabase.storage.from('licenses').createSignedUrl(path, 300);
+            let { data, error } = await supabase.storage.from('licenses').createSignedUrl(path, 300);
+            if (error || !data?.signedUrl) {
+                ({ data, error } = await supabase.storage.from('project-logos').createSignedUrl(path, 300));
+            }
             if (error || !data?.signedUrl) {
                 if (win) win.close();
                 showToast('تعذر فتح الملف: ' + (error?.message || ''), true);
@@ -1740,16 +1758,14 @@
         // ===== LOAD STATS =====
         async function loadStats() {
             try {
-                const [projects, products, feedbacks, totalRegs, pendingRegs, orders] = await Promise.all([
+                const [projects, products, feedbacks, pendingLicenses, orders] = await Promise.all([
                     supabase.from('projects').select('*', { count: 'exact', head: true }),
                     supabase.from('products').select('*', { count: 'exact', head: true }),
                     supabase.from('feedbacks').select('*', { count: 'exact', head: true }),
-                    supabase.from('project_registrations').select('*', { count: 'exact', head: true }),
-                    supabase.from('project_registrations').select('*', { count: 'exact', head: true }).eq('status', 'pending'),
+                    supabase.from('project_license_requests').select('*', { count: 'exact', head: true }).eq('status', 'pending'),
                     supabase.from('admin_order_logs').select('*', { count: 'exact', head: true })
                 ]);
 
-                document.getElementById('regBadgeSide').textContent = pendingRegs.count || 0;
                 document.getElementById('projectBadgeSide').textContent = projects.count || 0;
                 document.getElementById('feedbackBadgeSide').textContent = feedbacks.count || 0;
                 document.getElementById('orderBadgeSide').textContent = orders.count || 0;
@@ -1757,10 +1773,9 @@
                 document.getElementById('statsContainer').innerHTML = `
                     <div class="stat-card"><div class="stat-icon"><i class="fas fa-store"></i></div><div class="stat-number">${projects.count||0}</div><div class="stat-label">المشاريع</div><span class="stat-badge">نشطة</span></div>
                     <div class="stat-card"><div class="stat-icon"><i class="fas fa-box"></i></div><div class="stat-number">${products.count||0}</div><div class="stat-label">المنتجات</div><span class="stat-badge">معروضة</span></div>
-                    <div class="stat-card"><div class="stat-icon"><i class="fas fa-clipboard-list"></i></div><div class="stat-number">${totalRegs.count||0}</div><div class="stat-label">طلبات التسجيل</div><span class="stat-badge">${pendingRegs.count||0} معلق</span></div>
                     <div class="stat-card"><div class="stat-icon"><i class="fas fa-comment-dots"></i></div><div class="stat-number">${feedbacks.count||0}</div><div class="stat-label">الشكاوى</div><span class="stat-badge">وارد</span></div>
                     <div class="stat-card"><div class="stat-icon"><i class="fas fa-truck"></i></div><div class="stat-number">${orders.count||0}</div><div class="stat-label">الطلبات</div><span class="stat-badge">مطلوب</span></div>
-                    <div class="stat-card"><div class="stat-icon"><i class="fas fa-file-certificate"></i></div><div class="stat-number">-</div><div class="stat-label">التراخيص</div><span class="stat-badge">قيد المراجعة</span></div>
+                    <div class="stat-card"><div class="stat-icon"><i class="fas fa-file-certificate"></i></div><div class="stat-number">${pendingLicenses.count||0}</div><div class="stat-label">التراخيص</div><span class="stat-badge">قيد المراجعة</span></div>
                 `;
             } catch (e) {
                 console.error('Stats error:', e);
@@ -1771,7 +1786,7 @@
         // PROJECTS
         // ============================================================
         async function loadProjects(page = 1) {
-            if (state.isLoading) return;
+            await waitForIdle();
             state.isLoading = true;
             state.projectsPage = page;
 
@@ -1829,6 +1844,7 @@
                             </button>
                         </td>
                         <td class="action-buttons">
+                            <a class="action-btn view" href="index.html#/family/${p.id}" target="_blank" rel="noopener" title="عرض في الموقع"><i class="fas fa-eye"></i></a>
                             <button class="action-btn edit" onclick="window.editProject(${p.id})" title="تعديل"><i class="fas fa-edit"></i></button>
                             <button class="action-btn toggle ${p.status === 'active' ? '' : 'active'}" onclick="window.toggleProject(${p.id})" title="${p.status === 'active' ? 'تعطيل' : 'تفعيل'}">
                                 <i class="fas ${p.status === 'active' ? 'fa-pause' : 'fa-play'}"></i>
@@ -1940,7 +1956,13 @@
             if (!cur) return;
             // الإيقاف من الإدارة = suspended (صاحب المشروع ما يقدر يرجعه بنفسه)
             const newStatus = cur.status === 'active' ? 'suspended' : 'active';
-            const { error } = await supabase.from('projects').update({ status: newStatus }).eq('id', id);
+            const update = { status: newStatus, status_reason: null };
+            if (newStatus === 'suspended') {
+                const reason = prompt('سبب إيقاف المشروع (يظهر لصاحب المشروع في لوحته):');
+                if (reason === null) return;  // ضغط إلغاء
+                update.status_reason = reason.trim() || null;
+            }
+            const { error } = await supabase.from('projects').update(update).eq('id', id);
             if (error) { showToast(error.message, true); return; }
             showToast(`✅ تم ${newStatus === 'active' ? 'تفعيل' : 'إيقاف'} المشروع`);
             loadProjects(state.projectsPage);
@@ -2014,7 +2036,7 @@
         // REGISTRATIONS
         // ============================================================
         async function loadRegistrations(page = 1) {
-            if (state.isLoading) return;
+            await waitForIdle();
             state.isLoading = true;
             state.regPage = page;
             try {
@@ -2549,7 +2571,7 @@
         // ORDERS
         // ============================================================
         async function loadOrders(page = 1) {
-            if (state.isLoading) return;
+            await waitForIdle();
             state.isLoading = true;
             state.ordersPage = page;
 
@@ -2687,7 +2709,7 @@
         // LICENSES
         // ============================================================
         async function loadLicenses(page = 1) {
-            if (state.isLoading) return;
+            await waitForIdle();
             state.isLoading = true;
             state.licensesPage = page;
 
@@ -2757,9 +2779,15 @@
 
         window.reviewLicense = async (requestId, action) => {
             const newStatus = action === 'approve' ? 'approved' : 'rejected';
+            let reason = null;
+            if (action === 'reject') {
+                reason = prompt('سبب رفض الرخصة (يظهر لصاحب المشروع في لوحته):');
+                if (reason === null) return;  // ضغط إلغاء
+                reason = reason.trim() || null;
+            }
             const { error: updateReq } = await supabase
                 .from('project_license_requests')
-                .update({ status: newStatus })
+                .update({ status: newStatus, admin_notes: reason, updated_at: new Date().toISOString() })
                 .eq('id', requestId);
             if (updateReq) { showToast(updateReq.message, true); return; }
 
@@ -2771,10 +2799,16 @@
 
             if (reqData?.project_id) {
                 const projectStatus = action === 'approve' ? 'license_approved' : 'license_rejected';
-                await supabase
+                const { error: projErr } = await supabase
                     .from('projects')
-                    .update({ license_status: projectStatus })
+                    .update({
+                        license_status: projectStatus,
+                        rejection_reason: reason,
+                        license_reviewed_at: new Date().toISOString(),
+                        adra_license: action === 'approve'   // شارة (مرخص) في الموقع
+                    })
                     .eq('id', reqData.project_id);
+                if (projErr) { showToast(projErr.message, true); return; }
             }
 
             showToast(`✅ تم ${action === 'approve' ? 'قبول' : 'رفض'} الرخصة`);
@@ -2787,7 +2821,7 @@
         // SUPPORT TICKETS
         // ============================================================
         async function loadSupportTickets(page = 1) {
-            if (state.isLoading) return;
+            await waitForIdle();
             state.isLoading = true;
             state.supportPage = page;
 
@@ -3081,6 +3115,8 @@
             };
             const fn = loadMap[tabId];
             if (fn) fn();
+            // نحفظ القسم الحالي في الرابط عشان لو سويت تحديث للصفحة ترجع لنفس القسم
+            history.replaceState(null, '', '#' + tabId);
             document.getElementById('sidebar').classList.remove('open');
         }
 
@@ -3192,7 +3228,6 @@
         document.getElementById('refreshAllBtn').addEventListener('click', () => {
             loadStats();
             loadProjects(state.projectsPage);
-            loadRegistrations(state.regPage);
             loadOrders(state.ordersPage);
             loadProducts();
             loadDeals();
@@ -3296,7 +3331,6 @@
                 await initProjectSelects();
                 await loadStats();
                 await loadProjects(1);
-                await loadRegistrations(1);
                 await loadProducts();
                 await loadDeals();
                 await loadContacts();
@@ -3304,6 +3338,9 @@
                 await loadOrders(1);
                 await loadLicenses(1);
                 await loadSupportTickets(1);
+                // نرجع لنفس القسم اللي كنت فيه قبل التحديث
+                const savedTab = location.hash.slice(1);
+                if (savedTab && document.getElementById(savedTab + 'Tab')) navigateTo(savedTab);
             }
         }
 
@@ -3324,7 +3361,6 @@
     await initProjectSelects();
     await loadStats();
     await loadProjects(1);
-    await loadRegistrations(1);
     await loadProducts();
     await loadDeals();
     await loadContacts();

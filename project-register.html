@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
+    <script>/* اتجاه الصفحة حسب اللغة قبل ما تظهر */(function(){try{var l=localStorage.getItem('projectSouqLang')==='en'?'en':'ar';document.documentElement.lang=l;document.documentElement.dir=l==='en'?'ltr':'rtl';}catch(e){}})();</script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>تسجيل مشروع جديد | سوق المشاريع</title>
@@ -110,46 +111,48 @@
             background: #C41E3A;
         }
     </style>
+    <link rel="stylesheet" href="css/nav.css">
 </head>
 <body>
+<a href="index.html" class="back-button page-back" aria-label="رجوع" onclick="if (document.referrer.indexOf(location.origin) === 0) { history.back(); return false; }"><i class="fas fa-arrow-right"></i></a>
 <div class="register-card">
     <i class="fas fa-store" style="font-size: 60px; color: #D4AF37; display: block; text-align: center; margin-bottom: 15px;"></i>
-    <h2>انضم إلى سوق المشاريع</h2>
-    <p>أنشئ مشروعك المنزلي وابدأ البيع اليوم</p>
+    <h2 data-i18n="title">انضم إلى سوق المشاريع</h2>
+    <p data-i18n="subtitle">أنشئ مشروعك المنزلي وابدأ البيع اليوم</p>
 
     <div class="step-indicator">
-        <div class="step active" id="step1Indicator"><div class="circle">1</div><div class="label">بيانات المشروع</div></div>
-        <div class="step" id="step2Indicator"><div class="circle">2</div><div class="label">الحساب والتواصل</div></div>
+        <div class="step active" id="step1Indicator"><div class="circle">1</div><div class="label" data-i18n="step1">بيانات المشروع</div></div>
+        <div class="step" id="step2Indicator"><div class="circle">2</div><div class="label" data-i18n="step2">الحساب والتواصل</div></div>
     </div>
 
     <form id="registerForm">
         <div id="step1">
-            <div class="form-group"><label>اسم المشروع (عربي)</label><input type="text" id="nameAr" required></div>
-            <div class="form-group"><label>اسم المشروع (إنجليزي)</label><input type="text" id="nameEn" required></div>
+            <div class="form-group"><label data-i18n="nameAr">اسم المشروع (عربي)</label><input type="text" id="nameAr" required></div>
+            <div class="form-group"><label data-i18n="nameEn">اسم المشروع (إنجليزي)</label><input type="text" id="nameEn" required></div>
             <div class="row-2cols">
-                <div><label>الإمارة</label><select id="emirate"><option>أبوظبي</option><option>دبي</option><option>الشارقة</option><option>عجمان</option><option>رأس الخيمة</option><option>الفجيرة</option><option>أم القيوين</option></select></div>
-                <div><label>التصنيف الرئيسي</label><select id="category"><option>أطعمة ومشروبات</option><option>الرقميات</option><option>روائح وعطور</option><option>عناية</option><option>حلويات</option><option>تجميل</option><option>ملابس</option><option>يدويات</option><option>هدايا</option><option>عطارة</option><option>فنون</option><option>نباتات</option><option>ترفيه</option></select></div>
+                <div><label data-i18n="emirate">الإمارة</label><select id="emirate"><option>أبوظبي</option><option>دبي</option><option>الشارقة</option><option>عجمان</option><option>رأس الخيمة</option><option>الفجيرة</option><option>أم القيوين</option></select></div>
+                <div><label data-i18n="category">التصنيف الرئيسي</label><select id="category"><option>أطعمة ومشروبات</option><option>الرقميات</option><option>روائح وعطور</option><option>عناية</option><option>حلويات</option><option>تجميل</option><option>ملابس</option><option>يدويات</option><option>هدايا</option><option>عطارة</option><option>فنون</option><option>نباتات</option><option>ترفيه</option></select></div>
             </div>
-            <div class="form-group"><label>وصف قصير (عربي) - 250 حرف</label><textarea id="descAr" rows="2" maxlength="250"></textarea></div>
-            <div class="form-group"><label>وصف قصير (إنجليزي)</label><textarea id="descEn" rows="2" maxlength="250"></textarea></div>
-            <div class="form-group"><label>وصف طويل (عربي) - اختياري</label><textarea id="longDescAr" rows="3"></textarea></div>
-            <div class="form-group"><label>وصف طويل (إنجليزي)</label><textarea id="longDescEn" rows="3"></textarea></div>
-            <div class="form-group"><label>نطاق التغطية</label><select id="coverage"><option>الإمارة فقط</option><option>جميع إمارات الدولة</option><option>دول الخليج</option><option>العالم</option></select></div>
-            <div class="form-group"><label>صورة المشروع (لوجو)</label><div class="info-note" style="margin:0">ترفع الشعار من لوحة التحكم بعد تأكيد بريدك الإلكتروني.</div></div>
-            <button type="button" id="nextStepBtn" class="next-btn">التالي <i class="fas fa-arrow-left"></i></button>
+            <div class="form-group"><label data-i18n="descAr">وصف قصير (عربي) - 250 حرف</label><textarea id="descAr" rows="2" maxlength="250"></textarea></div>
+            <div class="form-group"><label data-i18n="descEn">وصف قصير (إنجليزي)</label><textarea id="descEn" rows="2" maxlength="250"></textarea></div>
+            <div class="form-group"><label data-i18n="longAr">وصف طويل (عربي) - اختياري</label><textarea id="longDescAr" rows="3"></textarea></div>
+            <div class="form-group"><label data-i18n="longEn">وصف طويل (إنجليزي)</label><textarea id="longDescEn" rows="3"></textarea></div>
+            <div class="form-group"><label data-i18n="coverage">نطاق التغطية</label><select id="coverage"><option>الإمارة فقط</option><option>جميع إمارات الدولة</option><option>دول الخليج</option><option>العالم</option></select></div>
+            <div class="form-group"><label data-i18n="logo">صورة المشروع (لوجو)</label><div class="info-note" style="margin:0" data-i18n="logoNote">ترفع الشعار من لوحة التحكم بعد تأكيد بريدك الإلكتروني.</div></div>
+            <button type="button" id="nextStepBtn" class="next-btn"><span data-i18n="next">التالي</span> <i class="fas fa-arrow-left"></i></button>
         </div>
 
         <div id="step2" style="display:none;">
-            <div class="form-group"><label>البريد الإلكتروني (تسجيل الدخول)</label><input type="email" id="email" required></div>
-            <div class="row-2cols"><div><label>كلمة المرور</label><input type="password" id="password" required></div><div><label>تأكيد كلمة المرور</label><input type="password" id="confirmPassword" required></div></div>
-            <div class="form-group"><label>رقم واتساب (للتواصل)</label><input type="tel" id="whatsapp" required placeholder="مثال: 971501234567"></div>
-            <div class="form-group"><label>حساب إنستغرام (اختياري)</label><input type="text" id="instagram"></div>
-            <div class="checkbox-group"><input type="checkbox" id="consent" required><label>أوافق على <a href="consent-publish.html" target="_blank">شروط النشر</a> و <a href="terms.html" target="_blank">الاستخدام</a> و <a href="privacy.html" target="_blank">سياسة الخصوصية</a></label></div>
-            <div class="row-2cols"><button type="button" id="prevStepBtn" class="prev-btn">السابق</button><button type="submit" id="submitBtn"><span id="submitText">إنشاء حساب المشروع</span></button></div>
+            <div class="form-group"><label data-i18n="email">البريد الإلكتروني (تسجيل الدخول)</label><input type="email" id="email" required></div>
+            <div class="row-2cols"><div><label data-i18n="password">كلمة المرور</label><input type="password" id="password" required></div><div><label data-i18n="confirm">تأكيد كلمة المرور</label><input type="password" id="confirmPassword" required></div></div>
+            <div class="form-group"><label data-i18n="whatsapp">رقم واتساب (للتواصل)</label><input type="tel" id="whatsapp" required placeholder="مثال: 971501234567" data-i18n-placeholder="whatsappPh"></div>
+            <div class="form-group"><label data-i18n="instagram">حساب إنستغرام (اختياري)</label><input type="text" id="instagram"></div>
+            <div class="checkbox-group"><input type="checkbox" id="consent" required><label><span data-i18n="agree">أوافق على</span> <a href="consent-publish.html" target="_blank" data-i18n="publishTerms">شروط النشر</a> <span data-i18n="and">و</span> <a href="terms.html" target="_blank" data-i18n="useTerms">الاستخدام</a> <span data-i18n="and">و</span> <a href="privacy.html" target="_blank" data-i18n="privacy">سياسة الخصوصية</a></label></div>
+            <div class="row-2cols"><button type="button" id="prevStepBtn" class="prev-btn" data-i18n="prev">السابق</button><button type="submit" id="submitBtn"><span id="submitText" data-i18n="submit">إنشاء حساب المشروع</span></button></div>
         </div>
         <div id="formError" class="error"></div>
     </form>
-    <div class="info-note">سيتم إنشاء حسابك، وسيتم إرسال رابط تأكيد إلى بريدك. بعد التأكيد، سيتم إنشاء مشروعك تلقائياً.</div>
+    <div class="info-note" data-i18n="note">سيتم إنشاء حسابك، وسيتم إرسال رابط تأكيد إلى بريدك. بعد التأكيد، سيتم إنشاء مشروعك تلقائياً.</div>
 </div>
 
 <div id="toastMsg" class="toast-message"></div>
@@ -157,8 +160,57 @@
 <script type="module">
     import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
     import { APP_CONFIG } from './config.js';
+    import { setupPage, OPTIONS_EN } from './js/page-i18n.js';
 
     const supabase = createClient(APP_CONFIG.supabaseUrl, APP_CONFIG.supabaseAnonKey);
+
+    const t = setupPage({
+        options: OPTIONS_EN,
+        ar: {
+            pageTitle: 'تسجيل مشروع جديد | سوق المشاريع',
+            title: 'انضم إلى سوق المشاريع', subtitle: 'أنشئ مشروعك المنزلي وابدأ البيع اليوم',
+            completeTitle: 'أكمل بيانات مشروعك', step1: 'بيانات المشروع', step2: 'الحساب والتواصل',
+            nameAr: 'اسم المشروع (عربي)', nameEn: 'اسم المشروع (إنجليزي)', emirate: 'الإمارة', category: 'التصنيف الرئيسي',
+            descAr: 'وصف قصير (عربي) - 250 حرف', descEn: 'وصف قصير (إنجليزي)', longAr: 'وصف طويل (عربي) - اختياري',
+            longEn: 'وصف طويل (إنجليزي)', coverage: 'نطاق التغطية', logo: 'صورة المشروع (لوجو)',
+            logoNote: 'ترفع الشعار من لوحة التحكم بعد تأكيد بريدك الإلكتروني.', next: 'التالي', prev: 'السابق',
+            email: 'البريد الإلكتروني (تسجيل الدخول)', password: 'كلمة المرور', confirm: 'تأكيد كلمة المرور',
+            whatsapp: 'رقم واتساب (للتواصل)', whatsappPh: 'مثال: 971501234567', instagram: 'حساب إنستغرام (اختياري)',
+            agree: 'أوافق على', publishTerms: 'شروط النشر', and: 'و', useTerms: 'الاستخدام', privacy: 'سياسة الخصوصية',
+            submit: 'إنشاء حساب المشروع', note: 'سيتم إنشاء حسابك، وسيتم إرسال رابط تأكيد إلى بريدك. بعد التأكيد، سيتم إنشاء مشروعك تلقائياً.',
+            loading: 'جاري...', sent: 'تم الإرسال ✅',
+            errNames: 'يرجى ملء اسم المشروع بالعربية والإنجليزية', errRequired: 'يرجى ملء جميع الحقول المطلوبة',
+            errEmail: 'البريد الإلكتروني غير صالح', errShort: 'كلمة المرور يجب أن تكون 6 أحرف على الأقل',
+            errMismatch: 'كلمتا المرور غير متطابقتين', errConsent: 'يجب الموافقة على الشروط',
+            errWhatsapp: 'رقم واتساب غير صالح (مثال: 971501234567)', saved: '✅ تم حفظ بيانات مشروعك، جاري فتح لوحة التحكم...',
+            created: '✅ تم إنشاء حسابك. يرجى تأكيد بريدك الإلكتروني لإكمال التسجيل.',
+            busy: '⚠️ لا يمكننا تسجيلكم في الوقت الحالي بسبب الضغط. حاول بعد نصف ساعة.',
+            exists: 'البريد الإلكتروني مسجل مسبقاً. يرجى تسجيل الدخول أو استعادة كلمة المرور.',
+            failed: '❌ حدث خطأ في إنشاء الحساب. يرجى المحاولة مرة أخرى.', generic: 'حدث خطأ، يرجى المحاولة لاحقاً'
+        },
+        en: {
+            pageTitle: 'Register your project | Souq Almasharie',
+            title: 'Join Souq Almasharie', subtitle: 'Create your home business and start selling today',
+            completeTitle: 'Complete your project details', step1: 'Project details', step2: 'Account & contact',
+            nameAr: 'Project name (Arabic)', nameEn: 'Project name (English)', emirate: 'Emirate', category: 'Main category',
+            descAr: 'Short description (Arabic) - 250 chars', descEn: 'Short description (English)', longAr: 'Long description (Arabic) - optional',
+            longEn: 'Long description (English)', coverage: 'Delivery coverage', logo: 'Project logo',
+            logoNote: 'You can upload your logo from the dashboard after confirming your email.', next: 'Next', prev: 'Back',
+            email: 'Email (for login)', password: 'Password', confirm: 'Confirm password',
+            whatsapp: 'WhatsApp number', whatsappPh: 'e.g. 971501234567', instagram: 'Instagram (optional)',
+            agree: 'I agree to the', publishTerms: 'publishing terms', and: ',', useTerms: 'terms of use', privacy: 'privacy policy',
+            submit: 'Create project account', note: "We'll create your account and email you a confirmation link. Your project is created once you confirm.",
+            loading: 'Please wait...', sent: 'Sent ✅',
+            errNames: 'Please fill in the project name in Arabic and English', errRequired: 'Please fill in all required fields',
+            errEmail: 'Invalid email', errShort: 'Password must be at least 6 characters',
+            errMismatch: "Passwords don't match", errConsent: 'Please accept the terms',
+            errWhatsapp: 'Invalid WhatsApp number (e.g. 971501234567)', saved: '✅ Project saved, opening your dashboard...',
+            created: '✅ Account created. Please confirm your email to finish.',
+            busy: "⚠️ We can't register you right now due to high demand. Try again in 30 minutes.",
+            exists: 'This email is already registered. Please log in or reset your password.',
+            failed: '❌ Could not create the account. Please try again.', generic: 'Something went wrong, please try later'
+        }
+    });
     // وضع "أكمل بيانات مشروعك": لحساب مسجل دخول بس ما عنده مشروع
     let completeSession = null;
     if (new URLSearchParams(location.search).get('complete') === '1') {
@@ -170,14 +222,14 @@
                 el.required = false;
                 el.closest('.form-group, .row-2cols').style.display = 'none';
             });
-            document.querySelector('.register-card h2').textContent = 'أكمل بيانات مشروعك';
+            document.querySelector('.register-card h2').textContent = t('completeTitle');
         }
     }
 
     async function saveForExistingAccount() {
         const whatsappDigits = document.getElementById('whatsapp').value.replace(/\D/g, '');
-        if (whatsappDigits.length < 9 || whatsappDigits.length > 15) { showError('رقم واتساب غير صالح (مثال: 971501234567)'); return; }
-        if (!document.getElementById('consent').checked) { showError('يجب الموافقة على الشروط'); return; }
+        if (whatsappDigits.length < 9 || whatsappDigits.length > 15) { showError(t('errWhatsapp')); return; }
+        if (!document.getElementById('consent').checked) { showError(t('errConsent')); return; }
         const category = document.getElementById('category').value;
         const project = {
             name_ar: document.getElementById('nameAr').value.trim(),
@@ -189,14 +241,14 @@
             long_description_en: document.getElementById('longDescEn').value.trim(),
             coverage: document.getElementById('coverage').value,
             category_ar: category,
-            category_en: category,
+            category_en: OPTIONS_EN[category] || category,
             whatsapp: whatsappDigits,
             instagram: document.getElementById('instagram').value.trim() || null
         };
         // قاعدة البيانات تنشئ المشروع تلقائياً أول ما تنحفظ هالبيانات مع الحساب
         const { error } = await supabase.rpc('complete_my_project', { p: project });
         if (error) { showError(error.message); return; }
-        showToast('✅ تم حفظ بيانات مشروعك، جاري فتح لوحة التحكم...');
+        showToast(t('saved'));
         setTimeout(() => { window.location.href = 'project-dashboard.html'; }, 1500);
     }
 
@@ -220,7 +272,7 @@
         const nameAr = document.getElementById('nameAr').value.trim();
         const nameEn = document.getElementById('nameEn').value.trim();
         if (!nameAr || !nameEn) {
-            showError('يرجى ملء اسم المشروع بالعربية والإنجليزية');
+            showError(t('errNames'));
             return;
         }
         document.getElementById('step1').style.display = 'none';
@@ -248,18 +300,18 @@
         const whatsappRaw = document.getElementById('whatsapp').value.trim();
         const consent = document.getElementById('consent').checked;
 
-        if (!email || !password || !whatsappRaw) { showError('يرجى ملء جميع الحقول المطلوبة'); window._registerLock = false; return; }
-        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { showError('البريد الإلكتروني غير صالح'); window._registerLock = false; return; }
-        if (password.length < 6) { showError('كلمة المرور يجب أن تكون 6 أحرف على الأقل'); window._registerLock = false; return; }
-        if (password !== confirm) { showError('كلمتا المرور غير متطابقتين'); window._registerLock = false; return; }
-        if (!consent) { showError('يجب الموافقة على الشروط'); window._registerLock = false; return; }
+        if (!email || !password || !whatsappRaw) { showError(t('errRequired')); window._registerLock = false; return; }
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { showError(t('errEmail')); window._registerLock = false; return; }
+        if (password.length < 6) { showError(t('errShort')); window._registerLock = false; return; }
+        if (password !== confirm) { showError(t('errMismatch')); window._registerLock = false; return; }
+        if (!consent) { showError(t('errConsent')); window._registerLock = false; return; }
         const whatsappDigits = whatsappRaw.replace(/\D/g, '');
-        if (whatsappDigits.length < 9 || whatsappDigits.length > 15) { showError('رقم واتساب غير صالح (مثال: 971501234567)'); window._registerLock = false; return; }
+        if (whatsappDigits.length < 9 || whatsappDigits.length > 15) { showError(t('errWhatsapp')); window._registerLock = false; return; }
 
         const submitBtn = document.getElementById('submitBtn');
         const originalText = submitBtn.innerHTML;
         submitBtn.disabled = true;
-        submitBtn.innerHTML = '<span class="loader-small"></span> جاري...';
+        submitBtn.innerHTML = '<span class="loader-small"></span> ' + t('loading');
 
         try {
             // 1) بيانات المشروع: تنحفظ مع الحساب نفسه، وبعد تأكيد الإيميل
@@ -275,7 +327,7 @@
                 long_description_en: document.getElementById('longDescEn').value.trim(),
                 coverage: document.getElementById('coverage').value,
                 category_ar: category,
-                category_en: category,
+                category_en: OPTIONS_EN[category] || category,
                 whatsapp: whatsappDigits,
                 instagram: document.getElementById('instagram').value.trim() || null
             };
@@ -300,9 +352,9 @@
             localStorage.setItem('pendingEmail', email);
 
             // 7) ✅ التوجيه إلى صفحة "تحقق من بريدك" (فقط بعد نجاح كل شيء)
-            showToast('✅ تم إنشاء حسابك. يرجى تأكيد بريدك الإلكتروني لإكمال التسجيل.');
+            showToast(t('created'));
             submitBtn.disabled = false;
-            submitBtn.innerHTML = 'تم الإرسال ✅';
+            submitBtn.innerHTML = t('sent');
             setTimeout(() => {
                 window.location.href = 'check-email.html';
             }, 1500);
@@ -312,13 +364,13 @@
             const msg = err.message.toLowerCase();
 
             if (msg.includes('rate limit') || msg.includes('over_email_send_rate_limit')) {
-                showToast('⚠️ لا يمكننا تسجيلكم في الوقت الحالي بسبب الضغط. حاول بعد نصف ساعة.', true);
+                showToast(t('busy'), true);
             } else if (msg.includes('already registered')) {
-                showToast('البريد الإلكتروني مسجل مسبقاً. يرجى تسجيل الدخول أو استعادة كلمة المرور.', true);
+                showToast(t('exists'), true);
             } else if (msg.includes('database error') || msg.includes('saving new user')) {
-                showToast('❌ حدث خطأ في إنشاء الحساب. يرجى المحاولة مرة أخرى.', true);
+                showToast(t('failed'), true);
             } else {
-                showError(err.message || 'حدث خطأ، يرجى المحاولة لاحقاً');
+                showError(err.message || t('generic'));
             }
 
             submitBtn.disabled = false;

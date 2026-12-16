@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
+    <script>/* اتجاه الصفحة حسب اللغة قبل ما تظهر */(function(){try{var l=localStorage.getItem('projectSouqLang')==='en'?'en':'ar';document.documentElement.lang=l;document.documentElement.dir=l==='en'?'ltr':'rtl';}catch(e){}})();</script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>دخول أصحاب المشاريع | سوق المشاريع</title>
@@ -101,8 +102,10 @@
         }
         @keyframes spin { to { transform: rotate(360deg); } }
     </style>
+    <link rel="stylesheet" href="css/nav.css">
 </head>
 <body>
+<a href="index.html" class="back-button page-back" aria-label="رجوع" onclick="if (document.referrer.indexOf(location.origin) === 0) { history.back(); return false; }"><i class="fas fa-arrow-right"></i></a>
 <div class="login-card">
     <i class="fas fa-store" style="font-size: 60px; color: #D4AF37; margin-bottom: 15px;"></i>
     <h2 id="loginTitle">مرحباً بعودتك</h2>
@@ -122,6 +125,7 @@
 <script type="module">
     import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
     import { APP_CONFIG } from './config.js';
+    import { setupPage, lang } from './js/page-i18n.js';
     const supabase = createClient(APP_CONFIG.supabaseUrl, APP_CONFIG.supabaseAnonKey);
 
     const translations = {
@@ -136,7 +140,10 @@
             registerLink: "سجل مشروعك الآن",
             errorLogin: "البريد الإلكتروني أو كلمة المرور غير صحيحة",
             errorNoProject: "لا يوجد مشروع مرتبط بهذا الحساب",
-            errorGeneric: "حدث خطأ، يرجى المحاولة لاحقاً"
+            errorGeneric: "حدث خطأ، يرجى المحاولة لاحقاً",
+            loading: "جاري...",
+            errorNotConfirmed: "بريدك الإلكتروني ما تأكد بعد. افتح رسالة التأكيد في بريدك.",
+            pageTitle: "دخول أصحاب المشاريع | سوق المشاريع"
         },
         en: {
             title: "Welcome Back",
@@ -149,11 +156,15 @@
             registerLink: "Register your project now",
             errorLogin: "Invalid email or password",
             errorNoProject: "No project linked to this account",
-            errorGeneric: "An error occurred, please try again"
+            errorGeneric: "An error occurred, please try again",
+            loading: "Signing in...",
+            errorNotConfirmed: "Your email isn't confirmed yet. Open the confirmation email we sent you.",
+            pageTitle: "Project owners login | Souq Almasharie"
         }
     };
 
-    let currentLang = localStorage.getItem('projectSouqLang') === 'en' ? 'en' : 'ar';
+    let currentLang = lang;
+    setupPage(translations);  // اتجاه الصفحة + زر اللغة
     function t(key) { return translations[currentLang][key] || key; }
 
     function updateUI() {
@@ -183,11 +194,11 @@
         }
 
         loginBtn.disabled = true;
-        loginBtn.innerHTML = '<span class="loader-small"></span> جاري...';
+        loginBtn.innerHTML = '<span class="loader-small"></span> ' + t('loading');
 
         try {
             const { data, error } = await supabase.auth.signInWithPassword({ email, password });
-            if (error) throw new Error(t('errorLogin'));
+            if (error) throw new Error(/not confirmed/i.test(error.message) ? t('errorNotConfirmed') : t('errorLogin'));
 
             const userId = data.user.id;
             const { data: project, error: projError } = await supabase

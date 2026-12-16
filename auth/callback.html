@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
+    <script>/* اتجاه الصفحة حسب اللغة قبل ما تظهر */(function(){try{var l=localStorage.getItem('projectSouqLang')==='en'?'en':'ar';document.documentElement.lang=l;document.documentElement.dir=l==='en'?'ltr':'rtl';}catch(e){}})();</script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>تأكيد البريد الإلكتروني | سوق المشاريع</title>
@@ -48,14 +49,24 @@
 <body>
   <div class="card" id="statusCard">
     <img class="logo" src="https://souqalmasharie.onrender.com/images/logo.png" alt="سوق المشاريع" />
-    <h1>جاري تأكيد البريد…</h1>
-    <p>يرجى الانتظار...</p>
+    <h1 data-i18n="confirming">جاري تأكيد البريد…</h1>
+    <p data-i18n="wait">يرجى الانتظار...</p>
     <div class="loader"></div>
   </div>
 
   <script type="module">
   import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
   import { APP_CONFIG } from '../config.js';
+  import { setupPage } from '../js/page-i18n.js';
+
+  const t = setupPage({
+    ar: { pageTitle: 'تأكيد البريد الإلكتروني | سوق المشاريع', confirming: 'جاري تأكيد البريد…', wait: 'يرجى الانتظار...',
+          doneTitle: '✅ تم إنشاء مشروعك بنجاح', doneText: 'مرحباً بك في سوق المشاريع. سيتم تحويلك إلى لوحة التحكم خلال لحظات...',
+          errTitle: '⚠️ حدث خطأ', errDefault: 'تعذر تأكيد البريد. يرجى المحاولة مرة أخرى.', login: 'تسجيل الدخول', register: 'تسجيل جديد' },
+    en: { pageTitle: 'Confirm email | Souq Almasharie', confirming: 'Confirming your email…', wait: 'Please wait...',
+          doneTitle: '✅ Your project is ready', doneText: 'Welcome to Souq Almasharie. Taking you to your dashboard...',
+          errTitle: '⚠️ Something went wrong', errDefault: "We couldn't confirm your email. Please try again.", login: 'Log in', register: 'Register' }
+  }, { switcher: false });
 
   const supabase = createClient(APP_CONFIG.supabaseUrl, APP_CONFIG.supabaseAnonKey);
   const card = document.getElementById('statusCard');
@@ -107,8 +118,8 @@
       // 4) عرض رسالة النجاح والتوجيه
       card.innerHTML = `
         <img class="logo" src="https://souqalmasharie.onrender.com/images/logo.png" alt="سوق المشاريع" />
-        <h1>✅ تم إنشاء مشروعك بنجاح</h1>
-        <p>مرحباً بك في سوق المشاريع. سيتم تحويلك إلى لوحة التحكم خلال لحظات...</p>
+        <h1>${t('doneTitle')}</h1>
+        <p>${t('doneText')}</p>
         <div class="loader"></div>
       `;
       setTimeout(() => {
@@ -119,11 +130,11 @@
       console.error(err);
       card.innerHTML = `
         <img class="logo" src="https://souqalmasharie.onrender.com/images/logo.png" alt="سوق المشاريع" />
-        <h1>⚠️ حدث خطأ</h1>
+        <h1>${t('errTitle')}</h1>
         <div class="error" id="callbackError"></div>
-        <p><a href="../project-login.html" class="btn">تسجيل الدخول</a> <a href="../project-register.html" class="btn" style="background:#0F3D2E;color:white;">تسجيل جديد</a></p>
+        <p><a href="../project-login.html" class="btn">${t('login')}</a> <a href="../project-register.html" class="btn" style="background:#0F3D2E;color:white;">${t('register')}</a></p>
       `;
-      document.getElementById('callbackError').textContent = err.message || 'تعذر تأكيد البريد. يرجى المحاولة مرة أخرى.';
+      document.getElementById('callbackError').textContent = err.message || t('errDefault');
     }
   }
 

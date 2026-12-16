@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
+    <script>/* اتجاه الصفحة حسب اللغة قبل ما تظهر */(function(){try{var l=localStorage.getItem('projectSouqLang')==='en'?'en':'ar';document.documentElement.lang=l;document.documentElement.dir=l==='en'?'ltr':'rtl';}catch(e){}})();</script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>تحقق من بريدك الإلكتروني | سوق المشاريع</title>
@@ -134,44 +135,46 @@
             .btn-outline { margin-left: 0; }
         }
     </style>
+    <link rel="stylesheet" href="css/nav.css">
 </head>
 <body>
+<a href="index.html" class="back-button page-back" aria-label="رجوع" onclick="if (document.referrer.indexOf(location.origin) === 0) { history.back(); return false; }"><i class="fas fa-arrow-right"></i></a>
 <div class="card">
     <div class="icon-wrapper">
         <i class="fas fa-envelope-open-text"></i>
     </div>
 
-    <h1>📧 تحقق من بريدك الإلكتروني</h1>
-    <p>لقد أرسلنا رابط تأكيد إلى بريدك الإلكتروني. يرجى النقر على الرابط لتفعيل حسابك وإنشاء مشروعك.</p>
+    <h1 data-i18n="title">📧 تحقق من بريدك الإلكتروني</h1>
+    <p data-i18n="text">لقد أرسلنا رابط تأكيد إلى بريدك الإلكتروني. يرجى النقر على الرابط لتفعيل حسابك وإنشاء مشروعك.</p>
 
     <div class="email-highlight" id="emailDisplay">example@email.com</div>
 
     <div class="steps">
         <div class="step-item active">
             <span class="num">1</span>
-            <span>تسجيل</span>
+            <span data-i18n="s1">تسجيل</span>
         </div>
         <div class="step-item">
             <span class="num">2</span>
-            <span>تأكيد البريد</span>
+            <span data-i18n="s2">تأكيد البريد</span>
         </div>
         <div class="step-item">
             <span class="num">3</span>
-            <span>إطلاق المشروع 🚀</span>
+            <span data-i18n="s3">إطلاق المشروع 🚀</span>
         </div>
     </div>
 
     <p style="font-size: 13px; color: #94a3b8;">
-        <i class="fas fa-clock"></i> سينتهي صلاحية رابط التأكيد بعد 24 ساعة.
+        <i class="fas fa-clock"></i> <span data-i18n="expiry">سينتهي صلاحية رابط التأكيد بعد 24 ساعة.</span>
     </p>
 
     <div style="margin-top: 20px;">
-        <a href="index.html" class="btn">العودة للرئيسية</a>
-        <a href="project-login.html" class="btn btn-outline">تسجيل الدخول</a>
+        <a href="index.html" class="btn" data-i18n="home">العودة للرئيسية</a>
+        <a href="project-login.html" class="btn btn-outline" data-i18n="login">تسجيل الدخول</a>
     </div>
 
     <p style="margin-top: 25px; font-size: 13px; color: #94a3b8;">
-        لم تصلك الرسالة؟ <span id="resendLink" class="resend-link">أعد إرسال رابط التأكيد</span>
+        <span data-i18n="noEmail">لم تصلك الرسالة؟</span> <span id="resendLink" class="resend-link" data-i18n="resend">أعد إرسال رابط التأكيد</span>
     </p>
 </div>
 
@@ -180,8 +183,30 @@
 <script type="module">
     import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
     import { APP_CONFIG } from './config.js';
+    import { setupPage } from './js/page-i18n.js';
 
     const supabase = createClient(APP_CONFIG.supabaseUrl, APP_CONFIG.supabaseAnonKey);
+
+    const t = setupPage({
+        ar: {
+            pageTitle: 'تحقق من بريدك الإلكتروني | سوق المشاريع',
+            title: '📧 تحقق من بريدك الإلكتروني',
+            text: 'لقد أرسلنا رابط تأكيد إلى بريدك الإلكتروني. يرجى النقر على الرابط لتفعيل حسابك وإنشاء مشروعك.',
+            s1: 'تسجيل', s2: 'تأكيد البريد', s3: 'إطلاق المشروع 🚀', expiry: 'سينتهي صلاحية رابط التأكيد بعد 24 ساعة.',
+            home: 'العودة للرئيسية', login: 'تسجيل الدخول', noEmail: 'لم تصلك الرسالة؟', resend: 'أعد إرسال رابط التأكيد',
+            yourEmail: 'بريدك الإلكتروني', sending: 'جاري الإرسال...', resent: '✅ تم إعادة إرسال رابط التأكيد إلى بريدك الإلكتروني.',
+            error: '❌ حدث خطأ: '
+        },
+        en: {
+            pageTitle: 'Check your email | Souq Almasharie',
+            title: '📧 Check your email',
+            text: 'We sent a confirmation link to your email. Click it to activate your account and create your project.',
+            s1: 'Sign up', s2: 'Confirm email', s3: 'Launch 🚀', expiry: 'The confirmation link expires in 24 hours.',
+            home: 'Back to home', login: 'Log in', noEmail: "Didn't get it?", resend: 'Resend confirmation link',
+            yourEmail: 'your email', sending: 'Sending...', resent: '✅ We sent the confirmation link again.',
+            error: '❌ Something went wrong: '
+        }
+    });
 
     function showToast(msg, isError = false) {
         const toast = document.getElementById('toastMsg');
@@ -192,14 +217,14 @@
     }
 
     // عرض البريد الإلكتروني المحفوظ
-    const email = localStorage.getItem('pendingEmail') || 'بريدك الإلكتروني';
+    const email = localStorage.getItem('pendingEmail') || t('yourEmail');
     document.getElementById('emailDisplay').innerText = email;
 
     // إعادة إرسال رابط التأكيد
     document.getElementById('resendLink').addEventListener('click', async (e) => {
         e.preventDefault();
         const link = e.target;
-        link.innerText = 'جاري الإرسال...';
+        link.innerText = t('sending');
         link.style.color = '#64748b';
         link.style.cursor = 'default';
 
@@ -213,11 +238,11 @@
             });
 
             if (error) throw error;
-            showToast('✅ تم إعادة إرسال رابط التأكيد إلى بريدك الإلكتروني.');
+            showToast(t('resent'));
         } catch (err) {
-            showToast('❌ حدث خطأ: ' + err.message, true);
+            showToast(t('error') + err.message, true);
         } finally {
-            link.innerText = 'أعد إرسال رابط التأكيد';
+            link.innerText = t('resend');
             link.style.color = '#D4AF37';
             link.style.cursor = 'pointer';
         }

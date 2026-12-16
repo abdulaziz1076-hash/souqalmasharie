@@ -588,9 +588,24 @@ function navigateTo(path) {
     window.location.hash = path;
 }
 
+// زر الرجوع: يرجع للصفحة السابقة داخل الموقع،
+// ولو الزائر دخل الصفحة مباشرة من رابط خارجي يرجعه للرئيسية بدل ما يطلع من الموقع
+let inSiteSteps = 0;
+let goingBack = false;
+window.addEventListener('hashchange', () => {
+    if (goingBack) goingBack = false;
+    else inSiteSteps++;
+});
+
 function goBack() {
     saveScrollBeforeNavigate();
-    window.history.back();
+    if (inSiteSteps > 0) {
+        inSiteSteps--;
+        goingBack = true;
+        window.history.back();
+    } else {
+        window.location.hash = '/';
+    }
 }
 
 function scrollToTop() {
@@ -1050,7 +1065,8 @@ function showFamilyProducts(id, updateHash = true) {
     const contactSection = document.getElementById('contactSectionBottom');
     if (contactSection) {
         contactSection.innerHTML =
-            `<h3 class="contact-title"><i class="fas fa-phone-alt"></i> ${t.contactSeller}</h3><div class="contact-grid">${contactHtml || `<p>${t.noContact}</p>`}</div>`;
+            `<h3 class="contact-title"><i class="fas fa-phone-alt"></i> ${t.contactSeller}</h3><div class="contact-grid">${contactHtml || `<p>${t.noContact}</p>`}</div>`
+            + (t.orderNote ? `<p class="order-note"><i class="fas fa-info-circle"></i> ${t.orderNote}</p>` : '');
     }
 
     showPage('products');
@@ -1663,13 +1679,18 @@ function closeInstructionPopup() {
     if (popup) popup.classList.remove('show');
 }
 
+// تنبيه "كيف تطلب؟": يطلع مرة وحدة لكل زائر (مو كل ما يفتح الموقع).
+// والتنبيه المختصر يظهر دايماً تحت أزرار التواصل في صفحة المشروع.
 function showInstructionPopupOnce() {
-    if (!sessionStorage.getItem('instructionPopupShown')) {
-        const popup = document.getElementById('instructionPopup');
-        if (popup) popup.classList.add('show');
+    try {
+        if (localStorage.getItem('orderNoticeSeen')) return;
+        localStorage.setItem('orderNoticeSeen', '1');
+    } catch (e) {
+        if (sessionStorage.getItem('instructionPopupShown')) return;
         sessionStorage.setItem('instructionPopupShown', 'true');
-        setTimeout(() => closeInstructionPopup(), 8000);
     }
+    const popup = document.getElementById('instructionPopup');
+    if (popup) popup.classList.add('show');
 }
 
 function applyLanguage(lang) {
@@ -1727,6 +1748,7 @@ function applyLanguage(lang) {
         step2: 'step2',
         step3: 'step3',
         gotItBtn: 'gotItBtn',
+        popupNote: 'popupNote',
         shareTitle: 'shareTitle',
         copyLinkText: 'copyLinkText',
         closeShareBtn: 'closeShareBtn',

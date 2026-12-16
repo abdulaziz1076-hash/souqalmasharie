@@ -199,6 +199,7 @@
             .modal-card h3 { font-size: 20px; }
         }
     </style>
+    <link rel="stylesheet" href="css/nav.css">
 </head>
 <body>
 
@@ -259,9 +260,11 @@
 
 <!-- ===================== محتوى الصفحة ===================== -->
 <div class="page-header">
+    <a href="index.html" class="back-button" aria-label="رجوع" onclick="if (document.referrer.indexOf(location.origin) === 0) { history.back(); return false; }"><i class="fas fa-arrow-right"></i></a>
     <h1 id="cartPageTitle">سلة التسوق</h1>
     <p id="cartPageSubtitle">مراجعة المنتجات وإتمام الطلب</p>
 </div>
+<div class="container"><p class="order-note" id="cartOrderNote"><i class="fas fa-info-circle"></i> <span></span></p></div>
 <div class="container" id="cartContainer" style="margin-bottom: 40px;"></div>
 
 <!-- ===================== فوتر مدمج ===================== -->
@@ -302,7 +305,7 @@
         ar: {
             siteTitle: "سوق المشاريع", siteSubtitle: "المشاريع في الامارات", langBtnText: "En",
             navHome: "الرئيسية", navMarket: "السوق", navFavorites: "المفضلة", navCart: "السلة", navServices: "الخدمات العامة", navRegister: "سجل مشروعك",
-            cartTitle: "سلة التسوق", cartSubtitle: "مراجعة المنتجات وإتمام الطلب",
+            cartTitle: "سلة التسوق", cartSubtitle: "مراجعة المنتجات وإتمام الطلب", orderNote: "إتمام الطلب يفتح لك محادثة مع صاحب المشروع. الطلب والدفع والتوصيل تتفق عليه معه مباشرة.",
             total: "المجموع", checkout: "إتمام الطلب عبر", emptyCart: "سلتك فارغة",
             backShop: "العودة للتسوق", enterWhatsapp: "أدخل رقم واتسابك للتواصل مع البائع (مطلوب)",
             invalidWhatsapp: "رقم واتساب غير صحيح", required: "رقم الواتساب مطلوب",
@@ -323,7 +326,7 @@
         en: {
             siteTitle: "Souq Almasharie", siteSubtitle: "Projects in UAE", langBtnText: "ع",
             navHome: "Home", navMarket: "Market", navFavorites: "Favorites", navCart: "Cart", navServices: "Services", navRegister: "Register Project",
-            cartTitle: "Shopping Cart", cartSubtitle: "Review products and complete order",
+            cartTitle: "Shopping Cart", cartSubtitle: "Review products and complete order", orderNote: "Checking out opens a chat with the business. You arrange ordering, payment and delivery directly with them.",
             total: "Total", checkout: "Complete order via", emptyCart: "Your cart is empty",
             backShop: "Back to shop", enterWhatsapp: "Enter your WhatsApp number for the seller (required)",
             invalidWhatsapp: "Invalid WhatsApp number", required: "WhatsApp number is required",
@@ -344,6 +347,9 @@
     };
 
     let currentLang = localStorage.getItem('projectSouqLang') || 'ar';
+    // اتجاه الصفحة حسب اللغة من أول ما تفتح (كان يتعدل بس لما تضغط زر اللغة)
+    document.documentElement.setAttribute('dir', currentLang === 'ar' ? 'rtl' : 'ltr');
+    document.documentElement.setAttribute('lang', currentLang);
     function t(key, params = {}) {
         let text = translations[currentLang][key] || key;
         for (const [k, v] of Object.entries(params)) text = text.replace(`{{${k}}}`, v);
@@ -364,6 +370,7 @@
         document.getElementById('navRegister').innerText = t('navRegister');
         document.getElementById('cartPageTitle').innerText = t('cartTitle');
         document.getElementById('cartPageSubtitle').innerText = t('cartSubtitle');
+        document.querySelector('#cartOrderNote span').innerText = t('orderNote');
         document.getElementById('footerLogo').innerText = t('footerLogo');
         document.getElementById('footerText').innerText = t('footerText');
         document.getElementById('privacyLink').innerText = t('privacyLink');

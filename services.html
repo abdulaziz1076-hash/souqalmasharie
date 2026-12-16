@@ -19,51 +19,6 @@
     <link rel="stylesheet" href="css/style.css">
     
     <style>
-        /* ===== تجاوز أي حركة لزر الرجوع نهائياً ===== */
-        .back-button,
-        .back-button:hover,
-        .back-button:active,
-        .back-button:focus {
-            transform: translateY(-50%) !important;  /* يبقى في المنتصف عمودياً فقط */
-            scale: 1 !important;                    /* يمنع أي تكبير */
-            transition: background-color 0.2s ease, color 0.2s ease !important; /* حركة فقط للون */
-        }
-        
-        /* إعادة تعريف الزر بشكل آمن */
-        .page-header.with-back {
-            position: relative;
-        }
-        .back-button {
-            position: absolute;
-            top: 50%;
-            transform: translateY(-50%);
-            right: 12px;
-            z-index: 15;
-            background: rgba(0,0,0,0.5);
-            width: 38px;
-            height: 38px;
-            border-radius: 12px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            color: white;
-            cursor: pointer;
-            border: 1px solid rgba(255,255,255,0.3);
-            backdrop-filter: blur(5px);
-            text-decoration: none;
-            transition: background-color 0.2s ease, color 0.2s ease;
-        }
-        [dir="ltr"] .back-button {
-            right: auto;
-            left: 12px;
-        }
-        .back-button:hover {
-            background: var(--secondary);
-            color: var(--primary-dark);
-            border-color: var(--primary-dark);
-            /* لا توجد أي خاصية transform أو scale هنا */
-        }
-        
         /* تحسينات إضافية للصفحة */
         .services-container {
             max-width: 1200px;
@@ -140,6 +95,7 @@
             position: relative;
         }
     </style>
+    <link rel="stylesheet" href="css/nav.css">
 </head>
 <body>
 
