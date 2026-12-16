@@ -415,7 +415,7 @@
   let projectId = null;
 
   function toast(msg, isErr = false) { const el = document.getElementById('toast'); el.textContent = msg; el.style.background = isErr ? '#C41E3A' : '#0F3D2E'; el.classList.add('show'); setTimeout(() => el.classList.remove('show'), 3000); }
-  function confirmDialog({ title, message, danger = false }) { return new Promise((resolve) => { const modal = document.getElementById('confirmModal'); document.getElementById('confirmTitle').innerText = title; document.getElementById('confirmMsg').innerText = message; const ok = document.getElementById('confirmOk'); ok.style.background = danger ? '#C41E3A' : 'var(--primary-gradient)'; const close = () => { modal.style.display = 'none'; resolve(false); }; document.getElementById('confirmCancel').onclick = close; ok.onclick = () => { modal.style.display = 'none'; resolve(true); }; modal.style.display = 'flex'; }); }
+  function confirmDialog({ title, message, danger = false }) { return new Promise((resolve) => { const modal = document.getElementById('confirmModal'); document.getElementById('confirmTitle').innerText = title; document.getElementById('confirmMsg').innerText = message; const ok = document.getElementById('confirmOk'); ok.style.background = danger ? '#C41E3A' : '#0F3D2E'; ok.style.color = '#fff'; const close = () => { modal.style.display = 'none'; resolve(false); }; document.getElementById('confirmCancel').onclick = close; ok.onclick = () => { modal.style.display = 'none'; resolve(true); }; modal.style.display = 'flex'; }); }
 
   async function checkSession() {
     const { data: { session }, error } = await supabase.auth.getSession();
@@ -666,7 +666,7 @@
     };
     const solved = document.getElementById('ticketSolved');
     if (solved) solved.onclick = async () => {
-      if (!await confirmDialog({ title: L('إغلاق التذكرة'), message: L('متأكد إن مشكلتك انحلت؟ ما تقدر ترد على التذكرة بعد ما تنغلق.') })) return;
+      if (!await confirmDialog({ title: L('إغلاق التذكرة'), message: L('متأكد إن مشكلتك انحلت؟ ما تقدر ترد على التذكرة بعد ما تنغلق.'), danger: true })) return;
       const { error: ce } = await supabase.rpc('merchant_close_ticket', { p_ticket: tk.id });
       if (ce) return toast(ce.message, true);
       toast(L('انغلقت التذكرة. شكراً لك'));
