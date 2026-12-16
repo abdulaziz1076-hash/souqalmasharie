@@ -55,8 +55,7 @@
   </div>
 
   <script type="module">
-  import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
-  import { APP_CONFIG } from '../config.js';
+  import { supabase } from '../js/supabase-client.js';
   import { setupPage } from '../js/page-i18n.js';
 
   const t = setupPage({
@@ -68,7 +67,6 @@
           errTitle: '⚠️ Something went wrong', errDefault: "We couldn't confirm your email. Please try again.", login: 'Log in', register: 'Register' }
   }, { switcher: false });
 
-  const supabase = createClient(APP_CONFIG.supabaseUrl, APP_CONFIG.supabaseAnonKey);
   const card = document.getElementById('statusCard');
 
   const delay = ms => new Promise(resolve => setTimeout(resolve, ms));

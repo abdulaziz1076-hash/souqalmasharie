@@ -1,10 +1,8 @@
 // main.js - كامل مع نظام السلة وديناميكية Meta Tags (نسخة 2026-06-26)
-import { APP_CONFIG } from './config.js';
 import { translations, setLanguage, getCurrentLang } from './i18n.js';
-import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+import { supabase } from './supabase-client.js';
 import { sanitizeDeep, safeText } from './safe-text.js';
 
-const supabase = createClient(APP_CONFIG.supabaseUrl, APP_CONFIG.supabaseAnonKey);
 let projectsData = [];
 let contactsData = {};
 let currentVariants = [];

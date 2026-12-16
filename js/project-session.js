@@ -1,8 +1,6 @@
 // js/project-session.js
-import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
-import { APP_CONFIG } from './config.js';
+import { supabase } from './supabase-client.js';
 
-const supabase = createClient(APP_CONFIG.supabaseUrl, APP_CONFIG.supabaseAnonKey);
 
 let currentUser = null;
 let currentProject = null;

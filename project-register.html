@@ -158,11 +158,9 @@
 <div id="toastMsg" class="toast-message"></div>
 
 <script type="module">
-    import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
-    import { APP_CONFIG } from './config.js';
+    import { supabase } from './js/supabase-client.js';
     import { setupPage, OPTIONS_EN } from './js/page-i18n.js';
 
-    const supabase = createClient(APP_CONFIG.supabaseUrl, APP_CONFIG.supabaseAnonKey);
 
     const t = setupPage({
         options: OPTIONS_EN,

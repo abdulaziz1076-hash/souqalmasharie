@@ -363,11 +363,9 @@
 <div id="confirmModal" class="confirm-modal"><div class="confirm-card"><h3 id="confirmTitle">تأكيد</h3><p id="confirmMsg"></p><div style="display:flex; gap:10px; justify-content:flex-end; margin-top:15px;"><button id="confirmCancel" class="btn-secondary">إلغاء</button><button id="confirmOk" class="btn-save" style="background:#C41E3A;">تأكيد</button></div></div></div>
 
 <script type="module">
-  import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
-  import { APP_CONFIG } from './config.js';
+  import { supabase } from './js/supabase-client.js';
   import { uploadFile, validateFileSize } from './js/project-session.js';
   import { sanitizeDeep } from './js/safe-text.js';
-  const supabase = createClient(APP_CONFIG.supabaseUrl, APP_CONFIG.supabaseAnonKey);
   let projectId = null;
 
   function toast(msg, isErr = false) { const el = document.getElementById('toast'); el.textContent = msg; el.style.background = isErr ? '#C41E3A' : '#0F3D2E'; el.classList.add('show'); setTimeout(() => el.classList.remove('show'), 3000); }

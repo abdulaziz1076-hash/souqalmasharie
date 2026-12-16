@@ -1,46 +1,16 @@
+// js/supabase-client.js
+// الاتصال الوحيد بقاعدة البيانات (Supabase) لكل صفحات الموقع.
+// أي صفحة أو ملف يحتاج قاعدة البيانات يستورده من هنا:
+//   import { supabase } from './js/supabase-client.js';
+// المتصفح يحمّل الملف مرة وحدة بس في كل صفحة، فيكون فيه اتصال واحد مشترك.
+
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
-import { APP_CONFIG } from './config.js';
+import { APP_CONFIG } from '../config.js';
 
-export const supabase = createClient(APP_CONFIG.supabaseUrl, APP_CONFIG.supabaseAnonKey);
-
-// دوال مساعدة للتعامل مع الجداول
-export const db = {
-  async getProjects(filters = {}) {
-    let query = supabase.from('projects').select('*');
-    if (filters.emirate && filters.emirate !== 'all') 
-      query = query.eq('emirate', filters.emirate);
-    if (filters.category && filters.category !== 'all') 
-      query = query.eq('category_ar', filters.category);
-    const { data, error } = await query;
-    if (error) throw error;
-    return data;
-  },
-
-  async getProducts(projectId) {
-    const { data, error } = await supabase
-      .from('products')
-      .select('*')
-      .eq('project_id', projectId);
-    if (error) throw error;
-    return data;
-  },
-
-  async getDeals(projectId) {
-    const { data, error } = await supabase
-      .from('deals')
-      .select('*')
-      .eq('project_id', projectId);
-    if (error) throw error;
-    return data;
-  },
-
-  async getContacts(projectId) {
-    const { data, error } = await supabase
-      .from('contacts')
-      .select('*')
-      .eq('project_id', projectId)
-      .single();
-    if (error && error.code !== 'PGRST116') throw error;
-    return data || {};
+export const supabase = createClient(APP_CONFIG.supabaseUrl, APP_CONFIG.supabaseAnonKey, {
+  auth: {
+    persistSession: true,      // يبقى المستخدم مسجل دخول بعد تحديث الصفحة
+    autoRefreshToken: true,
+    detectSessionInUrl: true   // لروابط تأكيد الإيميل واستعادة كلمة المرور
   }
-};
+});

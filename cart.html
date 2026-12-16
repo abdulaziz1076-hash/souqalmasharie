@@ -295,10 +295,8 @@
 </div>
 
 <script type="module">
-    import { APP_CONFIG } from './config.js';
-    import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+    import { supabase } from './js/supabase-client.js';
     import { sanitizeDeep, safeText } from './js/safe-text.js';
-    const supabase = createClient(APP_CONFIG.supabaseUrl, APP_CONFIG.supabaseAnonKey);
 
     // -------------------- الترجمات --------------------
     const translations = {
