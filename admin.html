@@ -1864,7 +1864,7 @@
                             <button class="action-btn toggle ${p.status === 'active' ? '' : 'active'}" onclick="window.toggleProject(${p.id})" title="${p.status === 'active' ? 'تعطيل' : 'تفعيل'}">
                                 <i class="fas ${p.status === 'active' ? 'fa-pause' : 'fa-play'}"></i>
                             </button>
-                            <button class="action-btn delete" onclick="window.deleteProject(${p.id})" title="حذف نهائي"><i class="fas fa-trash"></i></button>
+                            <button class="action-btn delete" onclick="window.deleteProject(${p.id})" title="${p.status === 'deleted' ? 'حذف نهائي' : 'حذف من الموقع (بياناته تبقى)'}"><i class="fas ${p.status === 'deleted' ? 'fa-skull-crossbones' : 'fa-trash'}"></i></button>
                         </td>
                     </tr>`;
                 });
@@ -1985,11 +1985,28 @@
         };
 
         // ===== DELETE PROJECT =====
+        // الحذف على مرحلتين:
+        //  1) حذف: يختفي من الموقع وبياناته تبقى، وصاحبه يشوف السبب ويقدر يراسل الدعم. يرجع بزر التفعيل.
+        //  2) حذف نهائي (للمحذوف بس): يمسح كل شي، وصاحبه ما يقدر يفتح متجر جديد بنفس الحساب إلا إذا سمحت له.
         window.deleteProject = async (id) => {
-            if (!confirm('⚠️ هل أنت متأكد من حذف هذا المشروع نهائياً؟ لا يمكن التراجع.')) return;
-            const { error } = await supabase.from('projects').delete().eq('id', id);
-            if (error) { showToast(error.message, true); return; }
-            showToast('✅ تم حذف المشروع');
+            const { data: cur } = await supabase.from('projects').select('status, status_reason, name_ar').eq('id', id).single();
+            if (!cur) return;
+            if (cur.status !== 'deleted') {
+                const reason = prompt(`حذف "${cur.name_ar}" من الموقع.\nبياناته تبقى محفوظة، وتقدر ترجعه بزر التفعيل.\n\nسبب الحذف (يظهر لصاحب المشروع في لوحته):`);
+                if (reason === null) return;
+                const { error } = await supabase.from('projects')
+                    .update({ status: 'deleted', status_reason: reason.trim() || null }).eq('id', id);
+                if (error) { showToast(error.message, true); return; }
+                showToast('✅ انحذف من الموقع، وبياناته محفوظة');
+            } else {
+                if (!confirm(`⚠️ حذف نهائي لـ "${cur.name_ar}"\n\nبينمسح المشروع ومنتجاته وعروضه وطلباته، وما يمكن التراجع.\nوصاحبه ما يقدر يفتح متجر جديد بنفس الحساب إلا إذا سمحت له من لوحة المعلومات.`)) return;
+                const reason = prompt('سبب الحذف النهائي (يظهر لصاحبه لو حاول يدخل):', cur.status_reason || '');
+                if (reason === null) return;
+                const { error } = await supabase.rpc('admin_delete_project', { p_id: id, p_reason: reason.trim() || null });
+                if (error) { showToast(error.message, true); return; }
+                showToast('✅ انحذف نهائياً');
+                loadTrials();
+            }
             loadProjects(state.projectsPage);
             loadStats();
         };
@@ -3438,11 +3455,12 @@
                 + '</tbody></table></div>';
 
             const { data: log } = await supabase.from('expired_projects_log')
-                .select('id, name_ar, owner_email, deleted_at').order('deleted_at', { ascending: false }).limit(10);
+                .select('id, name_ar, owner_email, deleted_at, reason').order('deleted_at', { ascending: false }).limit(10);
             if (!log || !log.length) { logBox.innerHTML = ''; return; }
-            logBox.innerHTML = '<p style="margin:8px 0 6px;color:#5f7f9a;"><i class="fas fa-trash-alt"></i> آخر المشاريع اللي انحذفت تلقائياً (أصحابها ما يقدرون يسجلون نفس الحساب إلا إذا سمحت لهم):</p>'
+            const why = r => r === 'trial_expired' ? 'انتهت الفترة التجريبية' : (r === 'removed_by_admin' || !r ? 'حذفه المشرف' : r);
+            logBox.innerHTML = '<p style="margin:8px 0 6px;color:#5f7f9a;"><i class="fas fa-trash-alt"></i> آخر المشاريع المحذوفة نهائياً (أصحابها ما يقدرون يسجلون نفس الحساب إلا إذا سمحت لهم):</p>'
                 + log.map(l => `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-top:1px solid #eef2f6;">
-                    <span>${escapeHtml(l.name_ar || '-')} · ${escapeHtml(l.owner_email || '')} · ${new Date(l.deleted_at).toLocaleDateString('ar-AE')}</span>
+                    <span>${escapeHtml(l.name_ar || '-')} · ${escapeHtml(l.owner_email || '')} · ${new Date(l.deleted_at).toLocaleDateString('ar-AE')} · ${escapeHtml(why(l.reason))}</span>
                     <button class="btn btn-outline" style="padding:4px 10px;font-size:12px;" onclick="window.allowReRegister(${l.id})">سماح يسجل من جديد</button>
                   </div>`).join('');
         }

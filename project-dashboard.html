@@ -686,8 +686,8 @@
       text = L('أنت عطلت متجرك. تقدر ترجّعه في أي وقت.');
       action = { label: L('إعادة التفعيل'), reactivate: true };
     } else if (proj.status === 'deleted') {
-      tone = 'off'; icon = 'fa-trash'; title = L('متجرك محذوف ومخفي عن الزوار');
-      text = L('لو تبي ترجعه، تواصل مع الإدارة.');
+      tone = 'bad'; icon = 'fa-trash'; title = L('متجرك محذوف ومخفي عن الزوار');
+      text = (proj.status_reason ? L('السبب: ') + esc(proj.status_reason) + '. ' : '') + L('بياناتك محفوظة. لو تبي ترجعه، راسل الدعم الفني.');
       action = { label: L('تواصل مع الدعم'), section: 'support' };
     } else if (proj.status === 'pending') {
       tone = 'warn'; icon = 'fa-hourglass-half'; title = L('متجرك قيد المراجعة');

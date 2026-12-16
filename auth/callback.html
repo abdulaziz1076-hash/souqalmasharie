@@ -61,10 +61,10 @@
   const t = setupPage({
     ar: { pageTitle: 'تأكيد البريد الإلكتروني | سوق المشاريع', confirming: 'جاري تأكيد البريد…', wait: 'يرجى الانتظار...',
           doneTitle: '✅ تم إنشاء مشروعك بنجاح', doneText: 'مرحباً بك في سوق المشاريع. سيتم تحويلك إلى لوحة التحكم خلال لحظات...',
-          errTitle: '⚠️ حدث خطأ', errDefault: 'تعذر تأكيد البريد. يرجى المحاولة مرة أخرى.', expired: 'انتهت الفترة التجريبية (7 أيام) وانحذف متجرك لأنه ما انعتمد من الإدارة. تواصل معنا إذا تبي تفتحه من جديد.', login: 'تسجيل الدخول', register: 'تسجيل جديد' },
+          errTitle: '⚠️ حدث خطأ', errDefault: 'تعذر تأكيد البريد. يرجى المحاولة مرة أخرى.', removed: 'انحذف متجرك من الإدارة.', reasonLabel: 'السبب:', contactUs: 'تواصل معنا إذا تبي تفتحه من جديد.', expired: 'انتهت الفترة التجريبية (7 أيام) وانحذف متجرك لأنه ما انعتمد من الإدارة. تواصل معنا إذا تبي تفتحه من جديد.', login: 'تسجيل الدخول', register: 'تسجيل جديد' },
     en: { pageTitle: 'Confirm email | Souq Almasharie', confirming: 'Confirming your email…', wait: 'Please wait...',
           doneTitle: '✅ Your project is ready', doneText: 'Welcome to Souq Almasharie. Taking you to your dashboard...',
-          errTitle: '⚠️ Something went wrong', errDefault: "We couldn't confirm your email. Please try again.", expired: "Your 7-day trial ended and your store was removed because it wasn't approved by the admin. Contact us if you'd like to reopen it.", login: 'Log in', register: 'Register' }
+          errTitle: '⚠️ Something went wrong', errDefault: "We couldn't confirm your email. Please try again.", removed: 'Your store was removed by the admin.', reasonLabel: 'Reason:', contactUs: "Contact us if you'd like to reopen it.", expired: "Your 7-day trial ended and your store was removed because it wasn't approved by the admin. Contact us if you'd like to reopen it.", login: 'Log in', register: 'Register' }
   }, { switcher: false });
 
   const card = document.getElementById('statusCard');
@@ -107,9 +107,10 @@
       // 3) المشروع ينشأ تلقائياً في قاعدة البيانات لحظة تأكيد الإيميل.
       //    هنا نتأكد إنه موجود بس (مع كم محاولة احتياطاً).
       const { data: projectId, error: projectError } = await supabase.rpc('complete_my_project');
-      if (projectError && /trial_expired/.test(projectError.message)) {
+      if (projectError && /trial_expired|project_removed/.test(projectError.message)) {
         await supabase.auth.signOut();
-        throw new Error(t('expired'));
+        if (/trial_expired/.test(projectError.message)) throw new Error(t('expired'));
+        throw new Error([t('removed'), projectError.details ? t('reasonLabel') + ' ' + projectError.details + '.' : '', t('contactUs')].filter(Boolean).join(' '));
       }
       if (projectError || !projectId) {
         console.warn('complete_my_project:', projectError?.message);

@@ -160,7 +160,7 @@
 
 <script type="module">
     import { supabase } from './js/supabase-client.js';
-    import { setupPage, OPTIONS_EN } from './js/page-i18n.js';
+    import { setupPage, OPTIONS_EN, lang } from './js/page-i18n.js';
 
 
     const t = setupPage({
@@ -246,7 +246,16 @@
         };
         // قاعدة البيانات تنشئ المشروع تلقائياً أول ما تنحفظ هالبيانات مع الحساب
         const { error } = await supabase.rpc('complete_my_project', { p: project });
-        if (error) { showError(/trial_expired/.test(error.message) ? t('expired') : error.message); return; }
+        if (error) {
+            if (/project_removed/.test(error.message)) {
+                showError((lang === 'en' ? 'Your store was removed by the admin. ' : 'انحذف متجرك من الإدارة. ')
+                    + (error.details ? (lang === 'en' ? 'Reason: ' : 'السبب: ') + error.details + '. ' : '')
+                    + (lang === 'en' ? "Contact us if you'd like to reopen it." : 'تواصل معنا إذا تبي تفتحه من جديد.'));
+                return;
+            }
+            showError(/trial_expired/.test(error.message) ? t('expired') : error.message);
+            return;
+        }
         showToast(t('saved'));
         setTimeout(() => { window.location.href = 'project-dashboard.html'; }, 1500);
     }

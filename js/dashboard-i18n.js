@@ -193,6 +193,7 @@ export const EN = {
   'إعادة التفعيل': 'Reactivate',
   'متجرك محذوف ومخفي عن الزوار': 'Your store is deleted and hidden from visitors',
   'لو تبي ترجعه، تواصل مع الإدارة.': 'To bring it back, contact the admin.',
+  'بياناتك محفوظة. لو تبي ترجعه، راسل الدعم الفني.': 'Your data is kept. To bring it back, message support.',
   'متجرك قيد المراجعة': 'Your store is under review',
   'بيظهر للزوار بعد ما توافق عليه الإدارة.': 'It will be shown to visitors once the admin approves it.',
   'متجرك فعّال وظاهر للزوار': 'Your store is live and visible to visitors',

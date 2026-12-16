@@ -142,6 +142,9 @@
             errorGeneric: "حدث خطأ، يرجى المحاولة لاحقاً",
             loading: "جاري...",
             errorNotConfirmed: "بريدك الإلكتروني ما تأكد بعد. افتح رسالة التأكيد في بريدك.",
+            errorRemoved: "انحذف متجرك من الإدارة.",
+            reasonLabel: "السبب:",
+            contactUs: "تواصل معنا إذا تبي تفتحه من جديد.",
             errorExpired: "انتهت الفترة التجريبية (7 أيام) وانحذف متجرك لأنه ما انعتمد من الإدارة. تواصل معنا إذا تبي تفتحه من جديد.",
             pageTitle: "دخول أصحاب المشاريع | سوق المشاريع"
         },
@@ -159,6 +162,9 @@
             errorGeneric: "An error occurred, please try again",
             loading: "Signing in...",
             errorNotConfirmed: "Your email isn't confirmed yet. Open the confirmation email we sent you.",
+            errorRemoved: "Your store was removed by the admin.",
+            reasonLabel: "Reason:",
+            contactUs: "Contact us if you'd like to reopen it.",
             errorExpired: "Your 7-day trial ended and your store was removed because it wasn't approved by the admin. Contact us if you'd like to reopen it.",
             pageTitle: "Project owners login | Souq Almasharie"
         }
@@ -211,9 +217,10 @@
                         if (projError || !project) {
                 // حساب بدون مشروع: نحاول ننشئه من البيانات المحفوظة وقت التسجيل
                 const { data: newId, error: rpcError } = await supabase.rpc('complete_my_project');
-                if (rpcError && /trial_expired/.test(rpcError.message)) {
+                if (rpcError && /trial_expired|project_removed/.test(rpcError.message)) {
                     await supabase.auth.signOut();
-                    throw new Error(t('errorExpired'));
+                    if (/trial_expired/.test(rpcError.message)) throw new Error(t('errorExpired'));
+                    throw new Error([t('errorRemoved'), rpcError.details ? t('reasonLabel') + ' ' + rpcError.details + '.' : '', t('contactUs')].filter(Boolean).join(' '));
                 }
                 if (rpcError || !newId) {
                     window.location.href = 'project-register.html?complete=1';
