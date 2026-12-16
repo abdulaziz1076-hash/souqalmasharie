@@ -159,6 +159,46 @@
     import { APP_CONFIG } from './config.js';
 
     const supabase = createClient(APP_CONFIG.supabaseUrl, APP_CONFIG.supabaseAnonKey);
+    // وضع "أكمل بيانات مشروعك": لحساب مسجل دخول بس ما عنده مشروع
+    let completeSession = null;
+    if (new URLSearchParams(location.search).get('complete') === '1') {
+        const { data: { session } } = await supabase.auth.getSession();
+        completeSession = session;
+        if (session) {
+            ['email', 'password', 'confirmPassword'].forEach(id => {
+                const el = document.getElementById(id);
+                el.required = false;
+                el.closest('.form-group, .row-2cols').style.display = 'none';
+            });
+            document.querySelector('.register-card h2').textContent = 'أكمل بيانات مشروعك';
+        }
+    }
+
+    async function saveForExistingAccount() {
+        const whatsappDigits = document.getElementById('whatsapp').value.replace(/\D/g, '');
+        if (whatsappDigits.length < 9 || whatsappDigits.length > 15) { showError('رقم واتساب غير صالح (مثال: 971501234567)'); return; }
+        if (!document.getElementById('consent').checked) { showError('يجب الموافقة على الشروط'); return; }
+        const category = document.getElementById('category').value;
+        const project = {
+            name_ar: document.getElementById('nameAr').value.trim(),
+            name_en: document.getElementById('nameEn').value.trim(),
+            emirate: document.getElementById('emirate').value,
+            description_ar: document.getElementById('descAr').value.trim(),
+            description_en: document.getElementById('descEn').value.trim(),
+            long_description_ar: document.getElementById('longDescAr').value.trim(),
+            long_description_en: document.getElementById('longDescEn').value.trim(),
+            coverage: document.getElementById('coverage').value,
+            category_ar: category,
+            category_en: category,
+            whatsapp: whatsappDigits,
+            instagram: document.getElementById('instagram').value.trim() || null
+        };
+        // قاعدة البيانات تنشئ المشروع تلقائياً أول ما تنحفظ هالبيانات مع الحساب
+        const { error } = await supabase.auth.updateUser({ data: { project } });
+        if (error) { showError(error.message); return; }
+        showToast('✅ تم حفظ بيانات مشروعك، جاري فتح لوحة التحكم...');
+        setTimeout(() => { window.location.href = 'project-dashboard.html'; }, 1500);
+    }
 
     function showError(msg) {
         const errorDiv = document.getElementById('formError');
@@ -200,6 +240,7 @@
         e.preventDefault();
         if (window._registerLock) return;
         window._registerLock = true;
+        if (completeSession) { await saveForExistingAccount(); window._registerLock = false; return; }
 
         const email = document.getElementById('email').value.trim();
         const password = document.getElementById('password').value;

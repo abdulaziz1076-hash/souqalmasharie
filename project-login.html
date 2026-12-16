@@ -197,7 +197,9 @@
                 .single();
 
             if (projError || !project) {
-                throw new Error(t('errorNoProject'));
+                // حساب بدون مشروع: نوديه يكمل بيانات مشروعه
+                window.location.href = 'project-register.html?complete=1';
+                return;
             }
 
             // حفظ معلومات الجلسة محلياً
