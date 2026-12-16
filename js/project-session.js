@@ -112,10 +112,16 @@ export function updateCartCount() {
 }
 
 // ==================== التحقق من حجم الملف قبل الرفع ====================
+function isEn() {
+    try { return localStorage.getItem('projectSouqLang') === 'en'; } catch (e) { return false; }
+}
+
 export function validateFileSize(file, maxMB = 2) {
     const maxBytes = maxMB * 1024 * 1024;
     if (file.size > maxBytes) {
-        alert(`⚠️ حجم الملف يتجاوز ${maxMB} ميجابايت. الرجاء ضغطه أو اختيار ملف أصغر.`);
+        alert(isEn()
+            ? `⚠️ The file is larger than ${maxMB} MB. Please compress it or choose a smaller file.`
+            : `⚠️ حجم الملف يتجاوز ${maxMB} ميجابايت. الرجاء ضغطه أو اختيار ملف أصغر.`);
         return false;
     }
     return true;
@@ -127,7 +133,7 @@ export async function uploadFile(bucket, path, file, maxMB = 2) {
     const { error } = await supabase.storage.from(bucket).upload(path, file, { upsert: true });
     if (error) {
         console.error(error);
-        alert("فشل رفع الملف: " + error.message);
+        alert((isEn() ? 'Upload failed: ' : 'فشل رفع الملف: ') + error.message);
         return null;
     }
     const { data: urlData } = supabase.storage.from(bucket).getPublicUrl(path);

@@ -196,7 +196,8 @@ async function loadProjectsFromSupabase() {
             id: project.id,
             name: project.name_ar,
             nameEn: project.name_en,
-            is_paid: project.is_paid,
+            // مميز = اللي يحدده المشرف (is_featured) أو المدفوع: يطلع أول ومعه شارة (مميز)
+            is_paid: !!(project.is_featured || project.is_paid),
             emirate: project.emirate,
             description: project.description_ar,
             descriptionEn: project.description_en,

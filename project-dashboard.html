@@ -217,6 +217,25 @@
     /* ===== بطاقة حالة المتجر ===== */
     .store-status { display: flex; align-items: center; gap: 14px; padding: 16px 18px; border-radius: 16px; margin-bottom: 18px; border: 1px solid; }
     .store-status > i { font-size: 26px; }
+    /* الجوال: المحتوى ما يطلع أعرض من الشاشة، والإحصائيات تنسحب بالعرض */
+    .main-content { min-width: 0; }
+    .stats-scroll { max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    /* ===== English (LTR) ===== */
+    html[dir="ltr"] body { direction: ltr; }
+    html[dir="ltr"] .main-content { margin-right: 0; margin-left: 280px; transition: margin-left 0.3s; }
+    html[dir="ltr"] .data-table th, html[dir="ltr"] .data-table td, html[dir="ltr"] .user-dropdown a, html[dir="ltr"] .user-dropdown button { text-align: left; }
+    html[dir="ltr"] .remove-extra-img { right: auto; left: 4px; }
+    html[dir="ltr"] .warning-banner { border-right: none; border-left: 4px solid #F59E0B; }
+    @media (max-width: 768px) { html[dir="ltr"] .main-content { margin-left: 0; } }
+    .ticket-item { border: 1px solid #E2E8F0; border-radius: 16px; padding: 14px 16px; margin-bottom: 12px; background: #fff; }
+    .ticket-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+    .ticket-status { font-size: 12px; padding: 3px 10px; border-radius: 20px; background: #FEF3C7; color: #92400E; white-space: nowrap; }
+    .ticket-status.in_progress { background: #DBEAFE; color: #1E40AF; }
+    .ticket-status.closed { background: #DCFCE7; color: #166534; }
+    .ticket-date { font-size: 12px; color: #64748B; margin: 4px 0 8px; }
+    .ticket-item p { white-space: pre-wrap; margin: 0; }
+    .ticket-reply { margin-top: 10px; background: #F0FDF4; border-radius: 12px; padding: 10px 12px; white-space: pre-wrap; }
+    .ticket-wait { margin-top: 10px; font-size: 12px; color: #64748B; }
     .store-status-text { flex: 1; display: flex; flex-direction: column; gap: 4px; }
     .store-status-text strong { font-size: 15px; }
     .store-status-text span { font-size: 13px; opacity: 0.9; line-height: 1.6; }
@@ -250,6 +269,8 @@
         <span id="userName">مرحباً</span>
         <div class="avatar" id="userAvatar">م</div>
         <div class="user-dropdown" id="userDropdown">
+          <button id="dropdownLangBtn" data-no-i18n><i class="fas fa-globe"></i> <span id="langBtnText">English</span></button>
+          <hr>
           <button id="dropdownReactivateAccountBtn" style="display:none;"><i class="fas fa-play-circle"></i> إعادة تنشيط الحساب</button>
           <button id="dropdownDisableAccountBtn"><i class="fas fa-pause-circle"></i> تعطيل الحساب</button>
           <button id="dropdownDeleteAccountBtn"><i class="fas fa-user-slash"></i> حذف الحساب</button>
@@ -366,7 +387,11 @@
 <script type="module">
   import { supabase } from './js/supabase-client.js';
   import { uploadFile, validateFileSize } from './js/project-session.js';
-  import { sanitizeDeep } from './js/safe-text.js';
+  import { sanitizeDeep, safeText } from './js/safe-text.js';
+  import { L, EN, lang, startDashboardI18n, toggleLanguage } from './js/dashboard-i18n.js';
+  startDashboardI18n();  // الإنجليزي إذا الزائر مختاره
+  const isEn = lang === 'en';
+  const pickName = (row, base) => (isEn ? (row[base + '_en'] || row[base + '_ar']) : (row[base + '_ar'] || row[base + '_en'])) || '';
   let projectId = null;
 
   function toast(msg, isErr = false) { const el = document.getElementById('toast'); el.textContent = msg; el.style.background = isErr ? '#C41E3A' : '#0F3D2E'; el.classList.add('show'); setTimeout(() => el.classList.remove('show'), 3000); }
@@ -411,20 +436,20 @@
     const userId = session.user.id;
     const { data: project, error } = await supabase
       .from('projects')
-      .select('id, name_ar, status, is_email_verified, trial_end_date')
+      .select('id, name_ar, name_en, status, is_email_verified, trial_end_date')
       .eq('owner_user_id', userId)
       .maybeSingle();
     if (!project && !error) {
       await new Promise(resolve => setTimeout(resolve, 1500));
       const { data: retryProject } = await supabase
         .from('projects')
-        .select('id, name_ar, status, is_email_verified, trial_end_date')
+        .select('id, name_ar, name_en, status, is_email_verified, trial_end_date')
         .eq('owner_user_id', userId)
         .maybeSingle();
       if (retryProject) {
         projectId = retryProject.id;
-        document.getElementById('userName').innerHTML = `مرحباً، ${retryProject.name_ar || ''}`;
-        document.getElementById('userAvatar').innerText = (retryProject.name_ar?.[0] || 'م');
+        document.getElementById('userName').textContent = L('مرحباً، ') + pickName(retryProject, 'name');
+        document.getElementById('userAvatar').innerText = (pickName(retryProject, 'name')[0] || (isEn ? 'S' : 'م'));
         return { session, project: retryProject };
       }
     }
@@ -439,8 +464,8 @@
       return null;
     }
     projectId = project.id;
-    document.getElementById('userName').innerHTML = `مرحباً، ${project.name_ar || ''}`;
-    document.getElementById('userAvatar').innerText = (project.name_ar?.[0] || 'م');
+    document.getElementById('userName').textContent = L('مرحباً، ') + pickName(project, 'name');
+    document.getElementById('userAvatar').innerText = (pickName(project, 'name')[0] || (isEn ? 'S' : 'م'));
     localStorage.removeItem('newProjectId');
     const urlParams = new URLSearchParams(window.location.search);
     const isPending = urlParams.get('pending') === 'true';
@@ -471,8 +496,8 @@
     if (!data.length) { container.innerHTML = '<p>لا توجد منتجات. أضف منتجك الأول.</p>'; return; } 
     let html = ''; 
     for (const p of data) { 
-      let price = p.price_ar || p.price_en || 'السعر عند الطلب'; 
-      html += `<div class="product-item"><img class="product-img-thumb" src="${p.main_image || 'https://placehold.co/60x60/0F3D2E/white?text=No+Image'}"><div class="product-info"><strong>${p.name_ar}</strong><br>${price}</div><div class="product-actions"><button class="btn-secondary" onclick="window.moveProduct('${p.id}', 'up')"><i class="fas fa-arrow-up"></i></button><button class="btn-secondary" onclick="window.moveProduct('${p.id}', 'down')"><i class="fas fa-arrow-down"></i></button><button class="btn-secondary" onclick="window.editProduct('${p.id}')"><i class="fas fa-edit"></i></button><button class="btn-danger" onclick="window.deleteProduct('${p.id}')"><i class="fas fa-trash"></i></button></div></div>`; 
+      const price = pickName(p, 'price');
+      html += `<div class="product-item"><img class="product-img-thumb" src="${safeText(p.main_image || 'https://placehold.co/60x60/0F3D2E/white?text=No+Image')}"><div class="product-info"><strong data-no-i18n>${safeText(pickName(p, 'name'))}</strong><br>${price ? `<span data-no-i18n>${safeText(price)}</span>` : L('السعر عند الطلب')}</div><div class="product-actions"><button class="btn-secondary" onclick="window.moveProduct('${p.id}', 'up')"><i class="fas fa-arrow-up"></i></button><button class="btn-secondary" onclick="window.moveProduct('${p.id}', 'down')"><i class="fas fa-arrow-down"></i></button><button class="btn-secondary" onclick="window.editProduct('${p.id}')"><i class="fas fa-edit"></i></button><button class="btn-danger" onclick="window.deleteProduct('${p.id}')"><i class="fas fa-trash"></i></button></div></div>`; 
     } 
     container.innerHTML = html; 
   }
@@ -501,7 +526,7 @@
     const container = document.getElementById('dealsListContainer'); 
     if (!data?.length) { container.innerHTML = '<p>لا توجد عروض.</p>'; return; } 
     let html = ''; 
-    for (const d of data) html += `<div class="product-item"><div><strong>${d.title_ar}</strong><br>${d.expiry_date||''}</div><div class="product-actions"><button class="btn-secondary" onclick="editDeal('${d.id}')"><i class="fas fa-edit"></i></button><button class="btn-danger" onclick="deleteDeal('${d.id}')"><i class="fas fa-trash"></i></button></div></div>`; 
+    for (const d of data) html += `<div class="product-item"><div><strong data-no-i18n>${safeText(pickName(d, 'title'))}</strong><br>${safeText(d.expiry_date||'')}</div><div class="product-actions"><button class="btn-secondary" onclick="editDeal('${d.id}')"><i class="fas fa-edit"></i></button><button class="btn-danger" onclick="deleteDeal('${d.id}')"><i class="fas fa-trash"></i></button></div></div>`; 
     container.innerHTML = html; 
   }
   window.editDeal = async (id) => { clearFileInputs('dealImageFile'); const { data } = await supabase.from('deals').select('*').eq('id', id).single(); if(data){ document.getElementById('dealId').value=data.id; document.getElementById('dealTitleAr').value=data.title_ar; document.getElementById('dealTitleEn').value=data.title_en; document.getElementById('dealDescAr').value=data.description_ar; document.getElementById('dealDescEn').value=data.description_en; document.getElementById('dealBadgeAr').value=data.badge_ar; document.getElementById('dealBadgeEn').value=data.badge_en; document.getElementById('dealExpiry').value=data.expiry_date; document.getElementById('dealModal').classList.add('active'); } };
@@ -550,7 +575,19 @@
             document.getElementById('ticketsListContainer').innerHTML = `<p>⚠️ خطأ في تحميل التذاكر: ${error.message}</p>`;
             return;
         }
-        // ... عرض البيانات
+        const box = document.getElementById('ticketsListContainer');
+        if (!data || !data.length) { box.innerHTML = `<p>${L('لا توجد تذاكر بعد.')}</p>`; return; }
+        const stText = { open: L('مفتوحة'), in_progress: L('قيد المعالجة'), closed: L('مغلقة') };
+        box.innerHTML = data.map(tk => `
+          <div class="ticket-item">
+            <div class="ticket-head"><strong data-no-i18n>${safeText(tk.subject)}</strong>
+              <span class="ticket-status ${safeText(tk.status)}">${stText[tk.status] || safeText(tk.status)}</span></div>
+            <div class="ticket-date">${new Date(tk.created_at).toLocaleString(isEn ? 'en-GB' : 'ar-AE')}</div>
+            <p data-no-i18n>${safeText(tk.message)}</p>
+            ${tk.admin_reply
+              ? `<div class="ticket-reply"><strong>${L('رد الإدارة:')}</strong> <span data-no-i18n>${safeText(tk.admin_reply)}</span></div>`
+              : `<div class="ticket-wait">${L('بانتظار رد الإدارة')}</div>`}
+          </div>`).join('');
     } catch (err) {
         console.error('Unexpected error in loadTickets:', err);
         document.getElementById('ticketsListContainer').innerHTML = '<p>⚠️ حدث خطأ غير متوقع في تحميل التذاكر</p>';
@@ -609,10 +646,10 @@
         else if (status === 'ملغي') orderClass = 'order-number-cancelled';
         html += `<tr>
           <td><span class="${orderClass}">${order.order_number}</span></td>
-          <td>${order.customer_whatsapp || '-'}</td>
+          <td data-no-i18n>${order.customer_whatsapp || '-'}</td>
           <td>${order.total_price}</td>
           <td><select class="order-status-select" data-order-id="${order.id}" onchange="updateOrderStatus('${order.id}', this.value)"><option value="جديد" ${status === 'جديد' ? 'selected' : ''}>جديد</option><option value="قيد التجهيز" ${status === 'قيد التجهيز' ? 'selected' : ''}>قيد التجهيز</option><option value="تم التسليم" ${status === 'تم التسليم' ? 'selected' : ''}>تم التسليم</option><option value="ملغي" ${status === 'ملغي' ? 'selected' : ''}>ملغي</option></select></td>
-          <td>${new Date(order.created_at).toLocaleString()}</td>
+          <td>${new Date(order.created_at).toLocaleString(isEn ? 'en-GB' : 'ar-AE')}</td>
         </tr>`;
       }
       html += `</tbody></table></div>`;
@@ -641,34 +678,34 @@
     let tone, icon, title, text, action = null;
 
     if (proj.status === 'suspended') {
-      tone = 'bad'; icon = 'fa-ban'; title = 'متجرك موقوف من الإدارة ومخفي عن الزوار';
-      text = proj.status_reason ? 'السبب: ' + esc(proj.status_reason) : 'تواصل مع الإدارة لمعرفة السبب وطريقة إعادة التفعيل.';
-      action = { label: 'تواصل مع الدعم', section: 'support' };
+      tone = 'bad'; icon = 'fa-ban'; title = L('متجرك موقوف من الإدارة ومخفي عن الزوار');
+      text = proj.status_reason ? L('السبب: ') + esc(proj.status_reason) : L('تواصل مع الإدارة لمعرفة السبب وطريقة إعادة التفعيل.');
+      action = { label: L('تواصل مع الدعم'), section: 'support' };
     } else if (proj.status === 'disabled') {
-      tone = 'off'; icon = 'fa-pause-circle'; title = 'متجرك معطل ومخفي عن الزوار';
-      text = 'أنت عطلت متجرك. تقدر ترجّعه في أي وقت.';
-      action = { label: 'إعادة التفعيل', reactivate: true };
+      tone = 'off'; icon = 'fa-pause-circle'; title = L('متجرك معطل ومخفي عن الزوار');
+      text = L('أنت عطلت متجرك. تقدر ترجّعه في أي وقت.');
+      action = { label: L('إعادة التفعيل'), reactivate: true };
     } else if (proj.status === 'deleted') {
-      tone = 'off'; icon = 'fa-trash'; title = 'متجرك محذوف ومخفي عن الزوار';
-      text = 'لو تبي ترجعه، تواصل مع الإدارة.';
-      action = { label: 'تواصل مع الدعم', section: 'support' };
+      tone = 'off'; icon = 'fa-trash'; title = L('متجرك محذوف ومخفي عن الزوار');
+      text = L('لو تبي ترجعه، تواصل مع الإدارة.');
+      action = { label: L('تواصل مع الدعم'), section: 'support' };
     } else if (proj.status === 'pending') {
-      tone = 'warn'; icon = 'fa-hourglass-half'; title = 'متجرك قيد المراجعة';
-      text = 'بيظهر للزوار بعد ما توافق عليه الإدارة.';
+      tone = 'warn'; icon = 'fa-hourglass-half'; title = L('متجرك قيد المراجعة');
+      text = L('بيظهر للزوار بعد ما توافق عليه الإدارة.');
     } else if (lic === 'license_approved') {
-      tone = 'ok'; icon = 'fa-check-circle'; title = 'متجرك فعّال وظاهر للزوار';
-      text = 'رخصتك معتمدة، وتظهر شارة (مرخص) على متجرك.';
+      tone = 'ok'; icon = 'fa-check-circle'; title = L('متجرك فعّال وظاهر للزوار');
+      text = L('رخصتك معتمدة، وتظهر شارة (مرخص) على متجرك.');
     } else if (lic === 'license_uploaded') {
-      tone = 'ok'; icon = 'fa-check-circle'; title = 'متجرك فعّال وظاهر للزوار';
-      text = 'رخصتك وصلت وهي قيد المراجعة. بتشوف النتيجة هنا أول ما تنراجع.';
+      tone = 'ok'; icon = 'fa-check-circle'; title = L('متجرك فعّال وظاهر للزوار');
+      text = L('رخصتك وصلت وهي قيد المراجعة. بتشوف النتيجة هنا أول ما تنراجع.');
     } else if (lic === 'license_rejected') {
-      tone = 'warn'; icon = 'fa-exclamation-triangle'; title = 'متجرك ظاهر للزوار، لكن رخصتك مرفوضة';
-      text = (proj.rejection_reason ? 'السبب: ' + esc(proj.rejection_reason) + '. ' : '') + 'ارفع رخصة صحيحة عشان تحصل على شارة (مرخص).';
-      action = { label: 'رفع الرخصة', section: 'license' };
+      tone = 'warn'; icon = 'fa-exclamation-triangle'; title = L('متجرك ظاهر للزوار، لكن رخصتك مرفوضة');
+      text = (proj.rejection_reason ? L('السبب: ') + esc(proj.rejection_reason) + '. ' : '') + L('ارفع رخصة صحيحة عشان تحصل على شارة (مرخص).');
+      action = { label: L('رفع الرخصة'), section: 'license' };
     } else {
-      tone = 'warn'; icon = 'fa-id-card'; title = 'متجرك فعّال وظاهر للزوار';
-      text = 'ارفع رخصتك عشان تحصل على شارة (مرخص) وتزيد ثقة الزبائن.';
-      action = { label: 'رفع الرخصة', section: 'license' };
+      tone = 'warn'; icon = 'fa-id-card'; title = L('متجرك فعّال وظاهر للزوار');
+      text = L('ارفع رخصتك عشان تحصل على شارة (مرخص) وتزيد ثقة الزبائن.');
+      action = { label: L('رفع الرخصة'), section: 'license' };
     }
 
     // الفترة التجريبية: إذا ما وافقت الإدارة قبل نهايتها، المتجر ينحذف
@@ -676,17 +713,18 @@
     if (activeStore && !proj.approved_at && proj.trial_end_date) {
       const msLeft = new Date(proj.trial_end_date) - Date.now();
       const daysLeft = Math.max(0, Math.ceil(msLeft / 86400000));
-      const endDay = new Date(proj.trial_end_date).toLocaleDateString('ar-AE', { weekday: 'long', day: 'numeric', month: 'long' });
-      const left = daysLeft <= 1 ? 'آخر يوم' : (daysLeft === 2 ? 'باقي يومين' : `باقي ${daysLeft} أيام`);
+      const endDay = new Date(proj.trial_end_date).toLocaleDateString(isEn ? 'en-GB' : 'ar-AE', { weekday: 'long', day: 'numeric', month: 'long' });
+      const left = daysLeft <= 1 ? L('آخر يوم') : (daysLeft === 2 ? L('باقي يومين') : (isEn ? `${daysLeft} days left` : `باقي ${daysLeft} أيام`));
       tone = daysLeft <= 2 ? 'bad' : 'warn';
       icon = 'fa-hourglass-half';
-      title = `فترة تجريبية: ${left}`;
-      text = `متجرك ظاهر للزوار، لكنه ينحذف يوم ${endDay} إذا ما وافقت عليه الإدارة. `
+      title = isEn ? `Trial period: ${left}` : `فترة تجريبية: ${left}`;
+      text = (isEn ? `Your store is visible, but it will be deleted on ${endDay} unless the admin approves it. `
+                   : `متجرك ظاهر للزوار، لكنه ينحذف يوم ${endDay} إذا ما وافقت عليه الإدارة. `)
         + (lic === 'license_uploaded'
-            ? 'رخصتك وصلت وهي قيد المراجعة.'
-            : (lic === 'license_rejected' && proj.rejection_reason ? 'رخصتك مرفوضة: ' + esc(proj.rejection_reason) + '. ' : '')
-              + 'ارفع رخصتك عشان تنراجع ويتعتمد متجرك.');
-      action = lic === 'license_uploaded' ? null : { label: 'رفع الرخصة', section: 'license' };
+            ? L('رخصتك وصلت وهي قيد المراجعة.')
+            : (lic === 'license_rejected' && proj.rejection_reason ? L('رخصتك مرفوضة: ') + esc(proj.rejection_reason) + '. ' : '')
+              + L('ارفع رخصتك عشان تنراجع ويتعتمد متجرك.'));
+      action = lic === 'license_uploaded' ? null : { label: L('رفع الرخصة'), section: 'license' };
     }
 
     box.className = 'store-status ' + tone;
@@ -776,7 +814,7 @@
           if (lastSendCheck && (nowCheck - parseInt(lastSendCheck)) < cooldownMs) {
             const remaining = Math.ceil((cooldownMs - (nowCheck - parseInt(lastSendCheck))) / 60000);
             statusSpan.className = 'resend-status error';
-            statusSpan.textContent = `⏳ انتظر ${remaining} دقيقة قبل إعادة الإرسال.`;
+            statusSpan.textContent = isEn ? `⏳ Wait ${remaining} minutes before resending.` : `⏳ انتظر ${remaining} دقيقة قبل إعادة الإرسال.`;
             return;
           }
 
@@ -860,7 +898,8 @@
       long_description_en: document.getElementById('profileLongEn').value,
       emirate: document.getElementById('profileEmirate').value,
       coverage: document.getElementById('profileCoverage').value,
-      category_ar: document.getElementById('profileCategory').value
+      category_ar: document.getElementById('profileCategory').value,
+      category_en: EN[document.getElementById('profileCategory').value] || document.getElementById('profileCategory').value
     };
     if (logoUrl) updates.image = logoUrl;
     try {
@@ -942,6 +981,8 @@
       location.reload();
     }
   };
+  document.getElementById('langBtnText').textContent = isEn ? 'عربي' : 'English';
+  document.getElementById('dropdownLangBtn').onclick = toggleLanguage;
   document.getElementById('dropdownLogoutBtn').onclick = async () => {
     await supabase.auth.signOut();
     window.location.href = 'index.html';
