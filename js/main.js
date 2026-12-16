@@ -325,23 +325,7 @@ async function loadProjectsFromSupabase() {
     }
 }
 
-// ============================================================
-// Keep-Alive: منع إيقاف المشروع بسبب عدم النشاط
-// ============================================================
-function keepAlive() {
-    // إرسال طلب بسيط لقراءة عدد المشاريع (يُحدث النشاط)
-    supabase.from('projects').select('id', { count: 'exact', head: true })
-        .then(({ count }) => {
-            console.log(`💓 Keep-alive ping: ${count} projects active.`);
-        })
-        .catch(err => console.warn('Keep-alive failed:', err.message));
-}
-
-// تشغيل الـ ping كل 6 ساعات (21600000 مللي)
-setInterval(keepAlive, 6 * 60 * 60 * 1000);
-
-// تنفيذ أول ping بعد 5 دقائق من تحميل الصفحة
-setTimeout(keepAlive, 5 * 60 * 1000);
+// (منع توقف قاعدة البيانات صار من GitHub Actions: .github/workflows/supabase-keepalive.yml)
 
 // ==================== Scroll Position ====================
 function saveScrollPosition() {
@@ -542,7 +526,7 @@ function parseSellPoints(sellPoints) {
                 break;
             case 'twitter':
                 url = `https://x.com/${cleanValue}`;
-                icon = 'fa-x';
+                icon = 'fa-x-twitter';
                 bg = 'x-bg';
                 break;
             case 'telegram':
@@ -1476,7 +1460,7 @@ function showSharePopup(event, familyId, productId) {
                 <i class="fab fa-facebook-f facebook-bg"></i><span>Facebook</span>
             </div>
             <div class="share-option" onclick="window.open('https://twitter.com/intent/tweet?text=${text}&url=${encAttr(url)}', '_blank'); closeSharePopup();">
-                <i class="fa-x x-bg"></i><span>X</span>
+                <i class="fa-brands fa-x-twitter x-bg"></i><span>X</span>
             </div>
             <div class="share-option" onclick="window.open('https://t.me/share/url?url=${encAttr(url)}&text=${text}', '_blank'); closeSharePopup();">
                 <i class="fab fa-telegram-plane telegram-bg"></i><span>Telegram</span>
@@ -1510,7 +1494,7 @@ function showProfileSharePopup(event, familyId) {
                 <i class="fab fa-facebook-f facebook-bg"></i><span>Facebook</span>
             </div>
             <div class="share-option" onclick="window.open('https://twitter.com/intent/tweet?text=${text}&url=${encAttr(url)}', '_blank'); closeShareProfilePopup();">
-                <i class="fa-x x-bg"></i><span>X</span>
+                <i class="fa-brands fa-x-twitter x-bg"></i><span>X</span>
             </div>
             <div class="share-option" onclick="window.open('https://t.me/share/url?url=${encAttr(url)}&text=${text}', '_blank'); closeShareProfilePopup();">
                 <i class="fab fa-telegram-plane telegram-bg"></i><span>Telegram</span>
@@ -1624,7 +1608,7 @@ function showSocialContact() {
         </div>
         <div class="steps" style="margin-bottom: 15px;">
             <div class="step">
-                <div class="step-icon"><i class="fab fa-x-twitter"></i></div>
+                <div class="step-icon"><i class="fa-brands fa-x-twitter"></i></div>
                 <span>${t.registerViaX || (currentLang === 'ar' ? 'راسلنا على منصة X' : 'Message us on X')}</span>
             </div>
             <div class="step">
@@ -1638,10 +1622,10 @@ function showSocialContact() {
         </div>
         <div class="contact-buttons" style="display: flex; gap: 20px; justify-content: center; margin: 20px 0;">
             <a href="https://x.com/souqalmasharie" target="_blank" class="social-contact-btn" style="background: #000000; color: white; width: 55px; height: 55px; border-radius: 50%; display: flex; align-items: center; justify-content: center; text-decoration: none; transition: all 0.3s ease; font-size: 24px; box-shadow: 0 4px 12px rgba(0,0,0,0.15);">
-                <i class="fa-x"></i>
+                <i class="fa-brands fa-x-twitter"></i>
             </a>
             <a href="https://instagram.com/souqalmasharie" target="_blank" class="social-contact-btn" style="background: linear-gradient(45deg, #405DE6, #5851DB, #833AB4, #C13584, #E1306C, #FD1D1D); color: white; width: 55px; height: 55px; border-radius: 50%; display: flex; align-items: center; justify-content: center; text-decoration: none; transition: all 0.3s ease; font-size: 24px; box-shadow: 0 4px 12px rgba(0,0,0,0.15);">
-                <i class="fab fa-instagram</i>
+                <i class="fab fa-instagram"></i>
             </a>
             <a href="https://tiktok.com/@souqalmsharie" target="_blank" class="social-contact-btn" style="background: #000000; color: white; width: 55px; height: 55px; border-radius: 50%; display: flex; align-items: center; justify-content: center; text-decoration: none; transition: all 0.3s ease; font-size: 24px; box-shadow: 0 4px 12px rgba(0,0,0,0.15);">
                 <i class="fab fa-tiktok"></i>

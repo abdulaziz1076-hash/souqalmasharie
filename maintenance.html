@@ -1,12 +1,26 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
+    <script src="site-status.js"></script>
+    <script>
+      // ?preview=on  : تشوف الموقع العادي وهو في الصيانة (على جهازك بس)
+      // ?preview=off : ترجع تشوف صفحة الصيانة
+      (function () {
+        var q = new URLSearchParams(location.search).get('preview');
+        try {
+          if (q === 'on')  { localStorage.setItem('maintenancePreview', '1'); location.replace('/'); return; }
+          if (q === 'off') { localStorage.removeItem('maintenancePreview'); }
+        } catch (e) { /* ignore */ }
+        // لو الصيانة مقفلة، اللي يفتح هالصفحة يروح للرئيسية
+        if (!window.SITE_MAINTENANCE && q !== 'off') location.replace('/');
+      })();
+    </script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>الصيانة - سوق المشاريع</title>
     <!-- Google Fonts & Font Awesome -->
     <link href="https://fonts.googleapis.com/css2?family=Almarai:wght@300;400;700;800&family=El+Messiri:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
     <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -51,7 +65,7 @@
         <!-- قنوات التواصل (اختيارية، يمكنك تعديل الروابط) -->
         <div class="social-links">
             <a href="https://instagram.com/souqalmasharie" class="social-link" target="_blank" rel="noopener noreferrer"><i class="fab fa-instagram"></i></a>
-            <a href="https://x.com/souqalmasharie" class="social-link" target="_blank" rel="noopener noreferrer"><i class="fab fa-x"></i></a>
+            <a href="https://x.com/souqalmasharie" class="social-link" target="_blank" rel="noopener noreferrer"><i class="fa-brands fa-x-twitter"></i></a>
             <a href="mailto:abdulaziz1076@gmail.com" class="social-link" target="_blank" rel="noopener noreferrer"><i class="fas fa-envelope"></i></a>
         </div>
         <div class="contact-email">
@@ -59,7 +73,7 @@
         </div>
 
         <footer>
-            <i class=></i> سوق المشاريع – المشاريع المنزلية في الإمارات
+            <i class="fas fa-store"></i> سوق المشاريع – المشاريع المنزلية في الإمارات
         </footer>
     </div>
 </body>
