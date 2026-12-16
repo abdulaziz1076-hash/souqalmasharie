@@ -221,6 +221,10 @@ export const EN = {
   'اكتب ردك هنا': 'Write your reply here',
   'رسالتك وصلت. تقدر ترد مرة ثانية بعد ما ترد الإدارة.': 'Your message was sent. You can reply again once the admin answers.',
   'اكتب الرد أول': 'Write your reply first',
+  'متابعة لتذكرة سابقة (اختياري)': 'Follow-up to an earlier ticket (optional)',
+  'لا، موضوع جديد': 'No, a new topic',
+  'رقم التذكرة': 'Ticket no.',
+  'متابعة للتذكرة': 'Follow-up to ticket',
   'آخر يوم': 'last day',
   'باقي يومين': '2 days left',
 };

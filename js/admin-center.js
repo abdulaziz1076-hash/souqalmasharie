@@ -202,7 +202,7 @@ export function initAdminCenter({ supabase, showToast, escapeHtml: esc, navigate
         return row('bad', 'تجربة', `${name(x.id, x.name)}<div class="detail" style="color:#8a1c12">${leftText(x.trial_end)} · ${esc(licenseInfo(x.license)[1])} · ${x.products} منتج</div>`,
           `${open(x.id)}<button type="button" class="ac-btn main" data-approve="${x.id}">موافقة</button>`, true);
       case 'ticket':
-        return row('info', 'دعم', `${name(x.project_id, x.name)} · <span>${esc(x.subject)}</span><div class="detail">${x.messages > 1 ? 'ردّ التاجر' : 'تذكرة جديدة'} ${ago(x.at)}: «${esc(x.preview || '')}»</div>`,
+        return row('info', 'دعم', `${name(x.project_id, x.name)} · <span dir="ltr" class="ac-muted">#${x.id}</span> <span>${esc(x.subject)}</span><div class="detail">${x.messages > 1 ? 'ردّ التاجر' : 'تذكرة جديدة'} ${ago(x.at)}: «${esc(x.preview || '')}»</div>`,
           `<button type="button" class="ac-btn main" data-ticket="${x.id}">${x.messages > 1 ? 'فتح المحادثة' : 'ردّ'}</button>`);
       case 'feedback':
         return row('purple', x.type === 'complaint' ? 'شكوى' : (x.type === 'report' ? 'بلاغ' : 'اقتراح'),
@@ -428,7 +428,7 @@ export function initAdminCenter({ supabase, showToast, escapeHtml: esc, navigate
       body.innerHTML = `<div class="ac-cols" style="gap:16px">
           <div class="ac-tickets" style="flex:1 1 220px;min-width:0">${P.tickets.map(tk => `
             <button type="button" class="ac-ticket ${tk.id === S.ticketId ? 'on' : ''}" data-tk="${tk.id}">
-              <div class="ac-row ac-between" style="gap:6px"><span class="s">${esc(tk.subject)}</span>${tk.status !== 'closed' && tk.last_sender === 'merchant' ? chip('info', 'ينتظر ردك') : ''}</div>
+              <div class="ac-row ac-between" style="gap:6px"><span class="s"><span class="ac-muted" dir="ltr">#${tk.id}</span> ${esc(tk.subject)}</span>${tk.status !== 'closed' && tk.last_sender === 'merchant' ? chip('info', 'ينتظر ردك') : ''}</div>
               <div class="ac-muted">${ticketStatusText(tk.status)} · ${ago(tk.last_message_at || tk.created_at)}</div></button>`).join('')}</div>
           <div id="acConv" style="flex:999 1 380px;min-width:0"></div></div>`;
       body.querySelectorAll('[data-tk]').forEach(b => b.onclick = () => { S.ticketId = Number(b.dataset.tk); renderTab(); });
@@ -486,7 +486,7 @@ export function initAdminCenter({ supabase, showToast, escapeHtml: esc, navigate
     const waiting = t.status !== 'closed' && t.last_sender === 'merchant';
     box.innerHTML = `
       <div class="ac-row ac-between" style="margin-bottom:10px">
-        <div><h3 style="font-size:16px">${esc(t.subject)}</h3><div class="ac-muted">تذكرة #${t.id} · ${ticketStatusText(t.status)}${waiting ? ' · التاجر ينتظر ردك' : (t.status !== 'closed' ? ' · بانتظار رد التاجر' : '')}</div></div>
+        <div><h3 style="font-size:16px">${esc(t.subject)}</h3><div class="ac-muted">تذكرة <span dir="ltr">#${t.id}</span>${t.related_ticket_id ? ` · متابعة للتذكرة <button type="button" class="ac-btn" style="min-height:28px;padding:0 8px" data-related="${t.related_ticket_id}" dir="ltr">#${t.related_ticket_id}</button>` : ''} · ${ticketStatusText(t.status)}${waiting ? ' · التاجر ينتظر ردك' : (t.status !== 'closed' ? ' · بانتظار رد التاجر' : '')}</div></div>
         ${S.profileId !== t.project_id || !$('projectProfileTab')?.classList.contains('active') ? `<button type="button" class="ac-btn" data-open="${t.project_id}">ملف المشروع</button>` : ''}
       </div>
       <div class="ac-chat">${list.map(m => `<div class="ac-msg ${m.sender === 'admin' ? 'admin' : 'merchant'}"><div class="b">${esc(m.body)}</div><div class="m">${m.sender === 'admin' ? 'أنت' : 'التاجر'} · ${fmtDateTime(m.created_at)}</div></div>`).join('')}</div>
@@ -499,6 +499,10 @@ export function initAdminCenter({ supabase, showToast, escapeHtml: esc, navigate
         </div>
       </div>`;
     const chat = box.querySelector('.ac-chat'); chat.scrollTop = chat.scrollHeight;
+    box.querySelectorAll('[data-related]').forEach(b => b.onclick = () => {
+      const rid = Number(b.dataset.related);
+      if (box.id === 'acConv') { S.ticketId = rid; renderTab(); } else openTicketModal(rid);
+    });
     bindCommon(box);
     box.querySelectorAll('[data-send]').forEach(b => b.onclick = async () => {
       const mode = b.dataset.send, text = $('acReply').value.trim();

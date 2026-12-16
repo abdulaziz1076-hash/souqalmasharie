@@ -236,6 +236,9 @@
     .ticket-item p { white-space: pre-wrap; margin: 0; }
     .ticket-reply { margin-top: 10px; background: #F0FDF4; border-radius: 12px; padding: 10px 12px; white-space: pre-wrap; }
     .ticket-wait { margin-top: 10px; font-size: 12px; color: #64748B; }
+    .ticket-no { color: #64748B; font-weight: 700; }
+    .ticket-ref { font-size: 13px; color: #475569; }
+    .ticket-link { background: none; border: 0; padding: 0; font: inherit; font-weight: 700; color: #1E40AF; text-decoration: underline; cursor: pointer; }
     .ticket-toggle { width: 100%; background: none; border: 0; padding: 0; font: inherit; color: inherit; cursor: pointer; text-align: inherit; }
     .ticket-item.open { border-color: #BFD9CB; }
     .ticket-status.new-reply { background: #DBEAFE; color: #1E40AF; }
@@ -393,7 +396,7 @@
 
 <div id="dealModal" class="modal"><div class="modal-content"><h3>إضافة عرض</h3><input type="hidden" id="dealId"><div class="form-row"><label>العنوان (عربي)</label><input id="dealTitleAr"></div><div class="form-row"><label>العنوان (إنجليزي)</label><input id="dealTitleEn"></div><div class="form-row"><label>الصورة</label><input type="file" id="dealImageFile" accept="image/*"></div><div class="form-row"><label>الوصف (عربي)</label><textarea id="dealDescAr" rows="2"></textarea></div><div class="form-row"><label>الوصف (إنجليزي)</label><textarea id="dealDescEn" rows="2"></textarea></div><div class="form-row"><label>الشارة (عربي)</label><input id="dealBadgeAr"></div><div class="form-row"><label>Badge (En)</label><input id="dealBadgeEn"></div><div class="form-row"><label>تاريخ الانتهاء</label><input type="date" id="dealExpiry"></div><div style="display:flex; gap:10px;"><button id="saveDealModalBtn" class="btn-save">حفظ</button><button id="closeDealModalBtn" class="btn-secondary">إلغاء</button></div></div></div>
 
-<div id="ticketModal" class="modal"><div class="modal-content"><h3>تذكرة دعم جديدة</h3><div class="form-row"><label>الموضوع</label><input id="ticketSubject"></div><div class="form-row"><label>الرسالة</label><textarea id="ticketMessage" rows="4"></textarea></div><div style="display:flex; gap:10px;"><button id="saveTicketModalBtn" class="btn-save">إرسال</button><button id="closeTicketModalBtn" class="btn-secondary">إلغاء</button></div></div></div>
+<div id="ticketModal" class="modal"><div class="modal-content"><h3>تذكرة دعم جديدة</h3><div class="form-row" id="ticketRelatedRow" style="display:none"><label for="ticketRelated">متابعة لتذكرة سابقة (اختياري)</label><select id="ticketRelated"><option value="">لا، موضوع جديد</option></select></div><div class="form-row"><label>الموضوع</label><input id="ticketSubject"></div><div class="form-row"><label>الرسالة</label><textarea id="ticketMessage" rows="4"></textarea></div><div style="display:flex; gap:10px;"><button id="saveTicketModalBtn" class="btn-save">إرسال</button><button id="closeTicketModalBtn" class="btn-secondary">إلغاء</button></div></div></div>
 
 <div id="toast" class="toast"></div>
 <div id="confirmModal" class="confirm-modal"><div class="confirm-card"><h3 id="confirmTitle">تأكيد</h3><p id="confirmMsg"></p><div style="display:flex; gap:10px; justify-content:flex-end; margin-top:15px;"><button id="confirmCancel" class="btn-secondary">إلغاء</button><button id="confirmOk" class="btn-save" style="background:#C41E3A;">تأكيد</button></div></div></div>
@@ -593,13 +596,14 @@
         if (!data || !data.length) { box.innerHTML = `<p>${L('لا توجد تذاكر بعد.')}</p>`; return; }
         data.sort((a, b) => new Date(b.last_message_at || b.created_at) - new Date(a.last_message_at || a.created_at));
         const stText = { open: L('مفتوحة'), in_progress: L('قيد المعالجة'), closed: L('مغلقة') };
+        ticketsCache = data;
         if (!openTicketId || !data.some(t => t.id === openTicketId)) openTicketId = data[0].id;
         box.innerHTML = data.map(tk => {
           const adminTurn = tk.status !== 'closed' && tk.last_sender === 'admin';
           return `
           <div class="ticket-item ${tk.id === openTicketId ? 'open' : ''}">
             <button type="button" class="ticket-head ticket-toggle" data-ticket="${tk.id}" aria-expanded="${tk.id === openTicketId}">
-              <strong data-no-i18n>${safeText(tk.subject)}</strong>
+              <strong><span class="ticket-no" dir="ltr">#${tk.id}</span> <span data-no-i18n>${safeText(tk.subject)}</span></strong>
               <span style="display:flex;gap:6px;flex-wrap:wrap">${adminTurn ? `<span class="ticket-status new-reply">${L('رد جديد من الإدارة')}</span>` : ''}<span class="ticket-status ${safeText(tk.status)}">${stText[tk.status] || safeText(tk.status)}</span></span>
             </button>
             <div class="ticket-date">${new Date(tk.last_message_at || tk.created_at).toLocaleString(isEn ? 'en-GB' : 'ar-AE')}</div>
@@ -614,6 +618,7 @@
 }
 
   let openTicketId = null;
+  let ticketsCache = [];
   async function renderThread(tk) {
     const box = document.getElementById('ticketThread');
     if (!box || !tk) return;
@@ -626,7 +631,9 @@
     }
     const myTurn = tk.status !== 'closed' && tk.last_sender === 'admin';
     const when = (v) => new Date(v).toLocaleString(isEn ? 'en-GB' : 'ar-AE');
-    box.innerHTML = list.map(m => `
+    box.innerHTML = `<div class="ticket-ref">${L('رقم التذكرة')} <strong dir="ltr">#${tk.id}</strong>${tk.related_ticket_id
+        ? ` · ${L('متابعة للتذكرة')} <button type="button" class="ticket-link" data-goto-ticket="${tk.related_ticket_id}" dir="ltr">#${tk.related_ticket_id}</button>` : ''}</div>`
+      + list.map(m => `
       <div class="msg ${m.sender === 'admin' ? 'from-admin' : 'from-me'}">
         <div class="msg-body" data-no-i18n>${safeText(m.body)}</div>
         <div class="msg-meta">${m.sender === 'admin' ? L('الإدارة') : L('أنت')} · ${when(m.created_at)}</div>
@@ -638,6 +645,7 @@
                <textarea id="ticketReplyText" rows="3" placeholder="${L('اكتب ردك هنا')}"></textarea>
                <button type="button" class="btn-save" id="ticketReplySend">${L('إرسال')}</button></div>`
           : `<div class="ticket-wait">${L('رسالتك وصلت. تقدر ترد مرة ثانية بعد ما ترد الإدارة.')}</div>`));
+    box.querySelectorAll('[data-goto-ticket]').forEach(b => b.onclick = () => { openTicketId = Number(b.dataset.gotoTicket); loadTickets(); });
     const send = document.getElementById('ticketReplySend');
     if (send) send.onclick = async () => {
       const text = document.getElementById('ticketReplyText').value.trim();
@@ -655,20 +663,35 @@
     };
   }
 
-  document.getElementById('newTicketBtn').onclick = () => document.getElementById('ticketModal').classList.add('active');
+  document.getElementById('newTicketBtn').onclick = () => {
+    const sel = document.getElementById('ticketRelated');
+    sel.innerHTML = `<option value="">${L('لا، موضوع جديد')}</option>` + ticketsCache.map(t =>
+      `<option value="${t.id}">#${t.id} · ${safeText(t.subject)}</option>`).join('');
+    sel.value = '';
+    document.getElementById('ticketRelatedRow').style.display = ticketsCache.length ? '' : 'none';
+    document.getElementById('ticketModal').classList.add('active');
+  };
   document.getElementById('saveTicketModalBtn').onclick = async () => { 
     const subject = document.getElementById('ticketSubject').value.trim(); 
     const msg = document.getElementById('ticketMessage').value.trim(); 
     if (!subject || !msg) return toast('املأ الحقول', true);
     try {
-      const { error } = await supabase
-        .from('support_tickets')
-        .insert({ project_id: projectId, subject, message: msg, status: 'open' });
+      const related = Number(document.getElementById('ticketRelated').value) || null;
+      const row = { project_id: projectId, subject, message: msg, status: 'open' };
+      if (related) row.related_ticket_id = related;
+      let { data: created, error } = await supabase.from('support_tickets').insert(row).select('id').single();
+      if (error && related && /related_ticket_id/.test(error.message)) {   // قبل تحديث قاعدة البيانات
+        delete row.related_ticket_id;
+        row.message = `${L('متابعة للتذكرة')} #${related}\n` + msg;
+        ({ data: created, error } = await supabase.from('support_tickets').insert(row).select('id').single());
+      }
       if (error) {
         toast('فشل الإرسال: ' + error.message, true);
         return;
       }
-      toast('تم الإرسال'); 
+      toast(created?.id ? (isEn ? `Sent. Your ticket number is #${created.id}` : `تم الإرسال. رقم تذكرتك #${created.id}`) : L('تم الإرسال'));
+      document.getElementById('ticketSubject').value = ''; document.getElementById('ticketMessage').value = '';
+      if (created?.id) openTicketId = created.id;
       document.getElementById('ticketModal').classList.remove('active'); 
       loadTickets(); 
     } catch (err) {
