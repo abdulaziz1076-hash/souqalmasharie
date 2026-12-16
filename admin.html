@@ -1424,8 +1424,8 @@
                 <div class="filter-bar">
                     <select id="supportStatusFilter">
                         <option value="all">كل الحالات</option>
-                        <option value="open">مفتوحة</option>
-                        <option value="in_progress">قيد المعالجة</option>
+                        <option value="open">تنتظر ردك</option>
+                        <option value="in_progress">بانتظار رد التاجر</option>
                         <option value="closed">مغلقة</option>
                     </select>
                     <div class="filter-group">
@@ -2911,18 +2911,19 @@
                 const projectMap = {};
                 if (projectsData) projectsData.forEach(p => { projectMap[p.id] = p.name_ar; });
 
-                let html = `<div class="table-wrapper"><table class="data-table"><thead><tr><th>#</th><th>المشروع</th><th>الموضوع</th><th>الحالة</th><th>التاريخ</th><th></th></tr></thead><tbody>`;
+                let html = `<div class="table-wrapper"><table class="data-table"><thead><tr><th>#</th><th>المشروع</th><th>الموضوع</th><th>الحالة</th><th>آخر رسالة</th><th></th></tr></thead><tbody>`;
                 for (const ticket of data) {
                     const projectName = projectMap[ticket.project_id] || 'غير معروف';
-                    const statusClass = ticket.status === 'open' ? 'badge-pending' : (ticket.status === 'in_progress' ? 'badge-in_progress' : 'badge-closed');
-                    const statusText = ticket.status === 'open' ? 'مفتوحة' : (ticket.status === 'in_progress' ? 'قيد المعالجة' : 'مغلقة');
+                    // الحالة تتحدد تلقائياً: مين كتب آخر رسالة
+                    const statusClass = ticket.status === 'closed' ? 'badge-closed' : (ticket.last_sender === 'admin' ? 'badge-pending' : 'badge-in_progress');
+                    const statusText = ticket.status === 'closed' ? 'مغلقة' : (ticket.last_sender === 'admin' ? 'بانتظار رد التاجر' : 'تنتظر ردك');
 
                     html += `<tr>
                         <td>${escapeHtml(ticket.id)}</td>
                         <td><a href="#project-${ticket.project_id}" onclick="window.openProject(${ticket.project_id}); return false;">${escapeHtml(projectName)}</a></td>
                         <td>${escapeHtml(ticket.subject)}</td>
-                        <td><span class="badge ${statusClass}">${statusText}</span>${ticket.status !== 'closed' && ticket.last_sender === 'merchant' ? ' <span class="badge badge-in_progress">ينتظر ردك</span>' : ''}</td>
-                        <td>${ticket.created_at ? new Date(ticket.created_at).toLocaleString() : '-'}</td>
+                        <td><span class="badge ${statusClass}">${statusText}</span></td>
+                        <td>${(ticket.last_message_at || ticket.created_at) ? new Date(ticket.last_message_at || ticket.created_at).toLocaleString('ar-AE') : '-'}</td>
                         <td><button class="action-btn view" onclick="window.viewTicket('${escapeHtml(ticket.id)}')" title="رد/عرض"><i class="fas fa-reply"></i></button></td>
                     </tr>`;
                 }

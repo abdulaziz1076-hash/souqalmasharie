@@ -428,8 +428,8 @@ export function initAdminCenter({ supabase, showToast, escapeHtml: esc, navigate
       body.innerHTML = `<div class="ac-cols" style="gap:16px">
           <div class="ac-tickets" style="flex:1 1 220px;min-width:0">${P.tickets.map(tk => `
             <button type="button" class="ac-ticket ${tk.id === S.ticketId ? 'on' : ''}" data-tk="${tk.id}">
-              <div class="ac-row ac-between" style="gap:6px"><span class="s"><span class="ac-muted" dir="ltr">#${tk.id}</span> ${esc(tk.subject)}</span>${tk.status !== 'closed' && tk.last_sender === 'merchant' ? chip('info', 'ينتظر ردك') : ''}</div>
-              <div class="ac-muted">${ticketStatusText(tk.status)} · ${ago(tk.last_message_at || tk.created_at)}</div></button>`).join('')}</div>
+              <div class="ac-row ac-between" style="gap:6px"><span class="s"><span class="ac-muted" dir="ltr">#${tk.id}</span> ${esc(tk.subject)}</span>${chip(...ticketState(tk))}</div>
+              <div class="ac-muted">آخر رسالة ${ago(tk.last_message_at || tk.created_at)}</div></button>`).join('')}</div>
           <div id="acConv" style="flex:999 1 380px;min-width:0"></div></div>`;
       body.querySelectorAll('[data-tk]').forEach(b => b.onclick = () => { S.ticketId = Number(b.dataset.tk); renderTab(); });
       renderConversation($('acConv'), S.ticketId, async () => { await renderProfile(p.id); await loadOverview(true); });
@@ -467,10 +467,28 @@ export function initAdminCenter({ supabase, showToast, escapeHtml: esc, navigate
   // ============================================================
   // محادثة الدعم (للمشرف)
   // ============================================================
-  const ticketStatusText = (s) => ({ open: 'مفتوحة', in_progress: 'قيد المعالجة', closed: 'مغلقة' }[s] || s);
+  // حالة التذكرة من جهة المشرف
+  function ticketState(t) {
+    if (t.status === 'closed') return ['ok', 'مغلقة'];
+    if (t.last_sender === 'admin') return ['warn', 'بانتظار رد التاجر'];
+    return ['info', 'تنتظر ردك'];
+  }
+
+  // ردود جاهزة (تقدر تعدلها هنا)
+  const QUICK_REPLIES = [
+    'أهلاً بك، وصلتنا رسالتك ونراجعها الحين، وبنرد عليك بأقرب وقت.',
+    'ممكن ترسل لنا صورة للشاشة أو توضح الخطوات اللي سويتها عشان نساعدك أسرع؟',
+    'تم حل المشكلة من جهتنا. جرّب الحين وطمّنا، وإذا زبطت تقدر تقفل التذكرة.',
+    'شكراً لتواصلك. إذا احتجت أي شي ثاني افتح تذكرة جديدة واختر أنها متابعة لهذي.'
+  ];
+  const SYSTEM_TEXT = {
+    closed_by_admin: 'أغلقت التذكرة', closed_by_merchant: 'التاجر أغلق التذكرة (انحلت مشكلته)',
+    reopened_by_admin: 'أعدت فتح التذكرة', closed_no_reply: 'انغلقت تلقائياً: ما رد التاجر خلال 7 أيام من ردك'
+  };
 
   async function renderConversation(box, ticketId, onDone) {
     if (!box) return;
+    box.classList.add('ac');  // ألوان وأزرار اللوحة الجديدة داخل النافذة بعد
     box.innerHTML = '<div class="ac-muted">جاري تحميل المحادثة…</div>';
     const [tk, msgs] = await Promise.all([
       supabase.from('support_tickets').select('*').eq('id', ticketId).single(),
@@ -483,35 +501,57 @@ export function initAdminCenter({ supabase, showToast, escapeHtml: esc, navigate
       list = [{ sender: 'merchant', body: t.message, created_at: t.created_at }];
       if (t.admin_reply) list.push({ sender: 'admin', body: t.admin_reply, created_at: t.updated_at });
     }
-    const waiting = t.status !== 'closed' && t.last_sender === 'merchant';
+    const closed = t.status === 'closed';
+    const [tone, label] = ticketState(t);
+    const waitingLong = !closed && t.last_sender === 'merchant' && (Date.now() - d(t.last_message_at || t.created_at)) > 86400000;
+    const msgHtml = (m) => m.sender === 'system'
+      ? `<div class="ac-sys">${esc(SYSTEM_TEXT[m.body] || m.body)} · ${fmtDateTime(m.created_at)}</div>`
+      : `<div class="ac-msg ${m.sender === 'admin' ? 'admin' : 'merchant'}"><div class="b">${esc(m.body)}</div><div class="m">${m.sender === 'admin' ? 'الدعم (أنت)' : 'التاجر'} · ${fmtDateTime(m.created_at)}</div></div>`;
+
     box.innerHTML = `
-      <div class="ac-row ac-between" style="margin-bottom:10px">
-        <div><h3 style="font-size:16px">${esc(t.subject)}</h3><div class="ac-muted">تذكرة <span dir="ltr">#${t.id}</span>${t.related_ticket_id ? ` · متابعة للتذكرة <button type="button" class="ac-btn" style="min-height:28px;padding:0 8px" data-related="${t.related_ticket_id}" dir="ltr">#${t.related_ticket_id}</button>` : ''} · ${ticketStatusText(t.status)}${waiting ? ' · التاجر ينتظر ردك' : (t.status !== 'closed' ? ' · بانتظار رد التاجر' : '')}</div></div>
+      <div class="ac-row ac-between" style="margin-bottom:10px;align-items:flex-start">
+        <div style="min-width:0">
+          <h3 style="font-size:16px">${esc(t.subject)}</h3>
+          <div class="ac-row" style="gap:6px;margin-top:6px">
+            <span class="ac-chip" dir="ltr">#${t.id}</span>${chip(tone, label)}
+            ${!closed && t.last_sender === 'merchant' ? `<span class="ac-chip ${waitingLong ? 'bad' : ''}">ينتظر من ${ago(t.last_message_at || t.created_at).replace('قبل ', '')}</span>` : ''}
+            ${t.related_ticket_id ? `<span class="ac-muted">متابعة للتذكرة <button type="button" class="ac-link" data-related="${t.related_ticket_id}" dir="ltr">#${t.related_ticket_id}</button></span>` : ''}
+          </div>
+        </div>
         ${S.profileId !== t.project_id || !$('projectProfileTab')?.classList.contains('active') ? `<button type="button" class="ac-btn" data-open="${t.project_id}">ملف المشروع</button>` : ''}
       </div>
-      <div class="ac-chat">${list.map(m => `<div class="ac-msg ${m.sender === 'admin' ? 'admin' : 'merchant'}"><div class="b">${esc(m.body)}</div><div class="m">${m.sender === 'admin' ? 'أنت' : 'التاجر'} · ${fmtDateTime(m.created_at)}</div></div>`).join('')}</div>
+      <div class="ac-chat">${list.map(msgHtml).join('')}</div>
       <div class="ac-reply">
-        <label for="acReply" class="ac-muted">ردّك (يوصل للتاجر في لوحته${t.status === 'closed' ? '، ويرجع يفتح التذكرة' : ''})</label>
+        ${closed ? '<div class="ac-note">التذكرة مغلقة. لو أرسلت رد، ترجع تنفتح والتاجر يقدر يرد عليك.</div>' : ''}
+        <div class="ac-row ac-between">
+          <label for="acReply" class="ac-muted">ردّك يوصل للتاجر في لوحته، وبعدها يقدر يرد عليك مرة وحدة.</label>
+          <select id="acQuick" class="ac-select" aria-label="ردود جاهزة"><option value="">ردود جاهزة…</option>${QUICK_REPLIES.map((q, i) => `<option value="${i}">${esc(q.slice(0, 45))}…</option>`).join('')}</select>
+        </div>
         <textarea id="acReply" placeholder="اكتب ردك هنا"></textarea>
-        <div class="ac-row" style="justify-content:flex-end;gap:6px">
-          ${t.status !== 'closed' ? '<button type="button" class="ac-btn" data-send="close-only">إغلاق بدون رد</button><button type="button" class="ac-btn" data-send="close">إرسال وإغلاق</button>' : '<button type="button" class="ac-btn" data-send="reopen">إعادة فتح بدون رد</button>'}
-          <button type="button" class="ac-btn main" data-send="send">إرسال</button>
+        <div class="ac-row ac-between">
+          ${closed
+            ? '<button type="button" class="ac-btn" data-act="reopen">إعادة فتح بدون رد</button>'
+            : '<button type="button" class="ac-btn bad" data-act="close">إغلاق التذكرة</button>'}
+          <button type="button" class="ac-btn main" data-act="reply">${closed ? 'إرسال وإعادة فتح' : 'إرسال الرد'}</button>
         </div>
       </div>`;
     const chat = box.querySelector('.ac-chat'); chat.scrollTop = chat.scrollHeight;
+    $('acQuick').onchange = (e) => { const q = QUICK_REPLIES[e.target.value]; if (q) { const ta = $('acReply'); ta.value = ta.value ? ta.value + '\n' + q : q; ta.focus(); } e.target.value = ''; };
     box.querySelectorAll('[data-related]').forEach(b => b.onclick = () => {
       const rid = Number(b.dataset.related);
       if (box.id === 'acConv') { S.ticketId = rid; renderTab(); } else openTicketModal(rid);
     });
     bindCommon(box);
-    box.querySelectorAll('[data-send]').forEach(b => b.onclick = async () => {
-      const mode = b.dataset.send, text = $('acReply').value.trim();
-      if ((mode === 'send' || mode === 'close') && !text) { showToast('اكتب الرد أول', true); return; }
-      const status = mode === 'close' || mode === 'close-only' ? 'closed' : (mode === 'reopen' ? 'open' : 'in_progress');
-      box.querySelectorAll('button').forEach(x => x.disabled = true);
-      const { error } = await supabase.rpc('admin_reply_ticket', { p_ticket: t.id, p_body: mode === 'close-only' || mode === 'reopen' ? null : text, p_status: status });
-      if (error) { showToast(error.message, true); box.querySelectorAll('button').forEach(x => x.disabled = false); return; }
-      showToast(mode === 'send' ? '✅ انرسل الرد' : (status === 'closed' ? '✅ انغلقت التذكرة' : '✅ انفتحت التذكرة'));
+    box.querySelectorAll('[data-act]').forEach(b => b.onclick = async () => {
+      const act = b.dataset.act, text = $('acReply').value.trim();
+      if (act === 'reply' && !text) { showToast('اكتب الرد أول', true); $('acReply').focus(); return; }
+      if (act === 'close' && !confirm(text
+          ? 'بينرسل ردك وتنغلق التذكرة. التاجر ما يقدر يرد بعدها، ويقدر يفتح تذكرة متابعة. متأكد؟'
+          : 'إغلاق التذكرة؟ التاجر ما يقدر يرد بعدها، ويقدر يفتح تذكرة متابعة.')) return;
+      box.querySelectorAll('button, textarea, select').forEach(x => x.disabled = true);
+      const { error } = await supabase.rpc('admin_reply_ticket', { p_ticket: t.id, p_body: act === 'reopen' ? null : (text || null), p_action: act });
+      if (error) { showToast(error.message, true); box.querySelectorAll('button, textarea, select').forEach(x => x.disabled = false); return; }
+      showToast(act === 'reply' ? '✅ انرسل ردك، والتذكرة الحين بانتظار رد التاجر' : (act === 'close' ? '✅ انغلقت التذكرة' : '✅ انفتحت التذكرة'));
       if (onDone) await onDone(); else await renderConversation(box, t.id);
     });
   }
