@@ -442,7 +442,7 @@ html {
    6.  HERO SECTION (homepage)
    =============================== */
 .hero-section {
-    background: linear-gradient(rgba(15, 61, 46, 0.95), rgba(26, 95, 68, 0.9)), url('images/الرئيسية.jpg');
+    background: linear-gradient(rgba(15, 61, 46, 0.95), rgba(26, 95, 68, 0.9));  /* الصورة القديمة كان مسارها غلط وما كانت تظهر */
     background-size: cover;
     background-position: center;
     background-repeat: no-repeat;

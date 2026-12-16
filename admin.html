@@ -1199,7 +1199,7 @@
                     <span class="badge-side" id="orderBadgeSide">0</span>
                 </button>
                 <button class="nav-item" data-tab="licenses">
-                    <i class="fas fa-file-certificate"></i> التراخيص
+                    <i class="fas fa-file-contract"></i> التراخيص
                 </button>
                 <button class="nav-item" data-tab="support">
                     <i class="fas fa-headset"></i> الدعم الفني
@@ -1250,6 +1250,16 @@
                     <i class="fas fa-chart-line" style="font-size:2.8rem; color:#D4AF37; margin-bottom:16px;"></i>
                     <h3 style="font-weight:700; margin-bottom:8px;">مرحباً بك في لوحة التحكم الخارقة</h3>
                     <p style="color:#5f7f9a;">استخدم القائمة الجانبية للتنقل وإدارة جميع جوانب المنصة.</p>
+                </div>
+
+                <!-- تنظيف ملفات التخزين -->
+                <div class="filter-bar" style="margin-top:20px; flex-direction:column; align-items:stretch; gap:10px;">
+                    <div>
+                        <strong><i class="fas fa-broom" style="color:#D4AF37;"></i> تنظيف ملفات التخزين</strong>
+                        <p style="color:#5f7f9a; margin:6px 0 0; font-size:13px;">يلقى الصور والملفات المرفوعة اللي ما لها أي استخدام (صور قديمة، محاولات رفع فاشلة، رخص قديمة). ما يلمس أي صورة ظاهرة في الموقع، ولا ملفات آخر 24 ساعة.</p>
+                    </div>
+                    <div><button class="btn btn-gold" id="storageScanBtn" type="button"><i class="fas fa-search"></i> افحص الملفات</button></div>
+                    <div id="storageScanResult" style="font-size:13px;"></div>
                 </div>
             </div>
 
@@ -1766,7 +1776,7 @@
                     <div class="stat-card"><div class="stat-icon"><i class="fas fa-box"></i></div><div class="stat-number">${products.count||0}</div><div class="stat-label">المنتجات</div><span class="stat-badge">معروضة</span></div>
                     <div class="stat-card"><div class="stat-icon"><i class="fas fa-comment-dots"></i></div><div class="stat-number">${feedbacks.count||0}</div><div class="stat-label">الشكاوى</div><span class="stat-badge">وارد</span></div>
                     <div class="stat-card"><div class="stat-icon"><i class="fas fa-truck"></i></div><div class="stat-number">${orders.count||0}</div><div class="stat-label">الطلبات</div><span class="stat-badge">مطلوب</span></div>
-                    <div class="stat-card"><div class="stat-icon"><i class="fas fa-file-certificate"></i></div><div class="stat-number">${pendingLicenses.count||0}</div><div class="stat-label">التراخيص</div><span class="stat-badge">قيد المراجعة</span></div>
+                    <div class="stat-card"><div class="stat-icon"><i class="fas fa-file-contract"></i></div><div class="stat-number">${pendingLicenses.count||0}</div><div class="stat-label">التراخيص</div><span class="stat-badge">قيد المراجعة</span></div>
                 `;
             } catch (e) {
                 console.error('Stats error:', e);
@@ -3360,6 +3370,46 @@
     await loadLicenses(1);
     await loadSupportTickets(1);
 }
+
+        // ============================================================
+        // تنظيف ملفات التخزين اللي ما لها استخدام
+        // ============================================================
+        async function scanUnusedFiles() {
+            const out = document.getElementById('storageScanResult');
+            out.textContent = 'جاري الفحص...';
+            const { data, error } = await supabase.rpc('admin_unused_storage_files');
+            if (error) { out.textContent = 'خطأ: ' + error.message; return; }
+            if (!data || data.length === 0) { out.textContent = '✅ ما في ملفات غير مستخدمة.'; return; }
+            const totalMb = (data.reduce((sum, f) => sum + Number(f.size_bytes || 0), 0) / 1048576).toFixed(1);
+            out.innerHTML = '';
+            const info = document.createElement('p');
+            info.style.margin = '0 0 8px';
+            info.textContent = `لقيت ${data.length} ملف غير مستخدم، حجمها ${totalMb} ميجا.`;
+            const delBtn = document.createElement('button');
+            delBtn.type = 'button';
+            delBtn.className = 'btn btn-outline';
+            delBtn.innerHTML = '<i class="fas fa-trash"></i> احذفها نهائياً';
+            delBtn.onclick = () => deleteUnusedFiles(data, out);
+            out.append(info, delBtn);
+        }
+
+        async function deleteUnusedFiles(files, out) {
+            if (!confirm(`حذف ${files.length} ملف نهائياً؟ ما يمكن التراجع عن الحذف.`)) return;
+            const byBucket = {};
+            files.forEach(f => { (byBucket[f.bucket] = byBucket[f.bucket] || []).push(f.path); });
+            let done = 0;
+            for (const [bucket, paths] of Object.entries(byBucket)) {
+                for (let i = 0; i < paths.length; i += 100) {
+                    const { data, error } = await supabase.storage.from(bucket).remove(paths.slice(i, i + 100));
+                    if (!error && data) done += data.length;
+                    out.textContent = `جاري الحذف... ${done} / ${files.length}`;
+                }
+            }
+            const failed = files.length - done;
+            out.textContent = failed > 0 ? `تم حذف ${done} ملف، وما انحذف ${failed}.` : `✅ تم حذف ${done} ملف.`;
+        }
+
+        document.getElementById('storageScanBtn').addEventListener('click', scanUnusedFiles);
 
         // ============================================================
         // GLOBAL EXPOSURE
