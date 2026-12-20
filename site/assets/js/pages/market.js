@@ -1,0 +1,82 @@
+import { sb, $, $$, esc, ic, chrome, loadCats, skel, prodCard, storeCard, bindAdds, CAT_ICONS, EMIRATES, qs, toast, setTitle, CONFIGURED } from '../core.js?v=21';
+
+const F = { today: 'جاهز اليوم', preorder: 'طلب مسبق', offers: 'العروض', licensed: 'مرخص فقط', pickup: 'استلام من التاجر' };
+const st = {
+  view: qs('v') === 'stores' ? 'stores' : 'products', q: qs('q') || '', cat: qs('cat') || '', em: qs('em') || '',
+  f: F[qs('f')] ? qs('f') : '', sort: qs('sort') || 'top', page: 0, done: false, loading: false
+};
+chrome({ active: st.f === 'offers' ? 'offers' : 'market', tab: 'market', ad: true });
+const PER = 24;
+const app = $('#app');
+let CATS = [], ITEMS = [];
+
+app.innerHTML = `<div class="wrap" style="padding-top:16px">
+<div class="row between wrapx" style="gap:10px;margin-bottom:12px">
+  <h1 class="h2" id="title">السوق</h1>
+  <div class="tabs" role="tablist" aria-label="اعرض" style="min-width:220px"><button role="tab" data-v="products">المنتجات</button><button role="tab" data-v="stores">المتاجر</button></div>
+</div>
+<nav class="catrow" id="cats" aria-label="الأقسام" style="margin-bottom:12px">${skel(6, 80)}</nav>
+<div class="row wrapx" style="gap:8px;margin-bottom:10px">
+  <label class="sr" for="em">الإمارة</label><select class="select" id="em" style="width:auto;min-height:40px;font-size:13.5px;padding-block:4px"><option value="">كل الإمارات</option>${EMIRATES.map(e => `<option>${e}</option>`).join('')}</select>
+  <label class="sr" for="so">الترتيب</label><select class="select" id="so" style="width:auto;min-height:40px;font-size:13.5px;padding-block:4px"></select>
+  <div class="scroll-x grow" id="fl" style="min-width:0">${Object.entries(F).map(([k, l]) => `<button class="chip" data-f="${k}">${l}</button>`).join('')}</div>
+</div>
+${st.q ? `<div class="row small" style="gap:8px;margin-bottom:8px">نتائج البحث عن: <b>${esc(st.q)}</b> <a href="market.html" class="small">مسح</a></div>` : ''}
+<p class="small muted" id="count" style="margin:0 0 10px" aria-live="polite"></p>
+<div class="g sm-2 md-3 lg-5" id="grid">${skel(8, 260)}</div>
+<div style="text-align:center;padding:18px 0"><button class="btn btn-l" id="more" hidden>اعرض أكثر</button></div>
+</div>`;
+
+const sorts = () => st.view === 'stores' ? [['top', 'الأنسب'], ['new', 'الأحدث']] : [['top', 'الأنسب'], ['new', 'الأحدث'], ['price_asc', 'السعر: الأقل'], ['price_desc', 'السعر: الأعلى']];
+function syncUi() {
+  $$('[data-v]').forEach(b => b.setAttribute('aria-selected', b.dataset.v === st.view));
+  $('#so').innerHTML = sorts().map(([k, l]) => `<option value="${k}" ${k === st.sort ? 'selected' : ''}>${l}</option>`).join('');
+  if (!sorts().some(x => x[0] === st.sort)) st.sort = sorts()[0][0];
+  $('#em').value = st.em;
+  $$('[data-f]').forEach(b => { b.classList.toggle('on', b.dataset.f === st.f); b.hidden = st.view === 'stores' && ['preorder', 'offers'].includes(b.dataset.f); });
+  $$('#cats .cat').forEach(a => a.classList.toggle('on', a.dataset.cat === st.cat));
+  const cn = CATS.find(c => c.slug === st.cat)?.name;
+  const t = st.f === 'offers' ? 'العروض' : cn || 'السوق';
+  $('#title').textContent = t; setTitle(t);
+  const p = new URLSearchParams();
+  if (st.view === 'stores') p.set('v', 'stores'); if (st.q) p.set('q', st.q); if (st.cat) p.set('cat', st.cat); if (st.em) p.set('em', st.em); if (st.f) p.set('f', st.f);
+  if (st.sort !== sorts()[0][0]) p.set('sort', st.sort);
+  history.replaceState(null, '', 'market.html' + (p.toString() ? '?' + p : ''));
+}
+function reset() { st.page = 0; st.done = false; ITEMS = []; syncUi(); load(true); }
+
+async function load(first = false) {
+  if (!CONFIGURED || st.loading || st.done) return;
+  st.loading = true; $('#more').hidden = true;
+  if (first) $('#grid').innerHTML = skel(8, 260);
+  const args = { p_q: st.q || null, p_cat: st.cat || null, p_emirate: st.em || null, p_filter: st.f || null, p_sort: st.sort, p_limit: PER, p_offset: st.page * PER };
+  const { data, error } = await sb.rpc(st.view === 'stores' ? 'browse_stores' : 'browse_products', args);
+  st.loading = false;
+  if (error) { toast('ما قدرنا نحمل السوق، جرب مرة ثانية', true); return; }
+  const list = data || [];
+  ITEMS = ITEMS.concat(list);
+  const html = list.map(x => st.view === 'stores' ? storeCard(x) : prodCard(x)).join('');
+  if (first) $('#grid').innerHTML = '';
+  $('#grid').insertAdjacentHTML('beforeend', html);
+  if (first && !list.length) $('#grid').innerHTML = `<div class="card empty" style="grid-column:1/-1"><b>ما لقينا نتائج</b>${st.q || st.cat || st.em || st.f ? 'جرّب كلمة ثانية أو شيل الفلاتر.<div style="margin-top:12px"><a class="btn btn-l" href="market.html">شيل الفلاتر</a></div>' : 'السوق في بدايته، المتاجر الأولى قريب.'}</div>`;
+  if (st.view === 'products') bindAdds($('#grid'), ITEMS);
+  st.page++; st.done = list.length < PER;
+  $('#more').hidden = st.done;
+  $('#count').textContent = ITEMS.length ? `${ITEMS.length}${st.done ? '' : '+'} ${st.view === 'stores' ? 'متجر' : 'منتج'}` : '';
+}
+
+$$('[data-v]').forEach(b => b.onclick = () => { if (st.view === b.dataset.v) return; st.view = b.dataset.v; st.sort = sorts()[0][0]; if (st.view === 'stores' && ['preorder', 'offers'].includes(st.f)) st.f = ''; reset(); });
+$('#em').onchange = e => { st.em = e.target.value; reset(); };
+$('#so').onchange = e => { st.sort = e.target.value; reset(); };
+$$('[data-f]').forEach(b => b.onclick = () => { st.f = st.f === b.dataset.f ? '' : b.dataset.f; reset(); });
+$('#more').onclick = () => load();
+new IntersectionObserver(es => es.forEach(e => e.isIntersecting && !st.done && ITEMS.length && load()), { rootMargin: '400px' }).observe($('#more').parentElement);
+
+(async () => {
+  CATS = await loadCats();
+  $('#cats').innerHTML = `<a class="cat" href="#" data-cat=""><i>${ic('grid', 24)}</i>الكل</a>` + CATS.map(c => `<a class="cat" href="#" data-cat="${c.slug}"><i>${ic(CAT_ICONS[c.slug] || 'grid', 24)}</i>${esc(c.name)}</a>`).join('');
+  $$('#cats .cat').forEach(a => a.onclick = e => { e.preventDefault(); st.cat = a.dataset.cat; reset(); });
+  syncUi();
+  const on = $('#cats .cat.on'); on && on.scrollIntoView({ block: 'nearest', inline: 'center' });
+  load(true);
+})();

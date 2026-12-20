@@ -1,0 +1,140 @@
+import { sb, $, $$, esc, ic, chrome, qs, money, toast, sheet, errMsg, busy, waLink, normPhone, myOrders, me, ORDER_STATUS, FULFILL, CASE_KINDS, whenAr, dayAr, ago, stars, trackUrl, copy, confirmBox, setTitle, CONFIGURED } from '../core.js?v=21';
+import { gmaps } from '../map.js?v=21';
+
+chrome({ tab: 'orders', search: false });
+const app = $('#app');
+let token = qs('t'), O = null, timer;
+
+function lookup(msg = '') {
+  setTitle('تابع طلبك');
+  const m = me.get();
+  app.innerHTML = `<div class="wrap" style="max-width:520px;padding-block:22px"><div class="card pad col" style="gap:14px;padding:20px">
+<div><h1 class="h2">تابع طلبك</h1><p class="small muted" style="margin:4px 0 0">اكتب رقم الطلب والجوال اللي طلبت فيه.</p></div>
+${msg ? `<div class="note n-bad small">${esc(msg)}</div>` : ''}
+<form class="col" id="lf" novalidate>
+<div class="field"><label class="label" for="on">رقم الطلب</label><input class="input" id="on" placeholder="SQ-1024" dir="ltr" style="text-align:right" required></div>
+<div class="field"><label class="label" for="op">الجوال</label><input class="input" id="op" inputmode="tel" dir="ltr" style="text-align:right" placeholder="05xxxxxxxx" value="${esc(m.phone)}" required></div>
+<button class="btn btn-p">اعرض الطلب</button></form>
+<a href="orders.html" class="small" style="text-align:center">طلباتي على هذا الجهاز</a></div></div>`;
+  $('#lf').onsubmit = async e => {
+    e.preventDefault(); const b = e.submitter; busy(b, true);
+    const { data, error } = await sb.rpc('find_order', { p_number: $('#on').value, p_phone: normPhone($('#op').value) });
+    busy(b, false);
+    if (error) return toast(errMsg(error), true);
+    token = data; history.replaceState(null, '', 'track.html?t=' + encodeURIComponent(token)); load();
+  };
+}
+
+async function load(quiet = false) {
+  if (!quiet) app.innerHTML = `<div class="wrap" style="max-width:720px;padding-top:18px"><div class="sk" style="height:110px;margin-bottom:12px"></div><div class="sk" style="height:300px"></div></div>`;
+  const { data, error } = await sb.rpc('track_order', { p_token: token });
+  if (error) return lookup(errMsg(error));
+  O = data;
+  myOrders.add({ token, number: O.number, store_name: O.store.name, at: O.created_at, status: O.status });
+  setTitle('طلب ' + O.number);
+  render();
+  clearTimeout(timer);
+  if (['new', 'confirmed', 'preparing', 'ready', 'out'].includes(O.status) || O.case?.status === 'open') timer = setTimeout(() => load(true), 60000);
+}
+
+function stages() {
+  const pick = O.fulfillment === 'pickup';
+  const list = [
+    ['new', 'طلب جديد', `وصل للتاجر ${ago(O.created_at)}`],
+    ['confirmed', 'مؤكد', O.due_at ? `الموعد: ${whenAr(O.due_at)}` : 'التاجر يأكد ويحدد الموعد'],
+    ['preparing', 'قيد التحضير', 'التاجر يجهز طلبك'],
+    ['ready', pick ? 'جاهز للاستلام' : 'جاهز', pick ? 'تقدر تستلمه من الموقع تحت' : 'نجهزه للتوصيل'],
+    ...(pick ? [] : [['out', 'في الطريق', O.fulfillment === 'courier' ? 'مع مندوبك' : 'مع التاجر أو المندوب']]),
+    ['delivered', 'تم التسليم', O.delivered_at ? whenAr(O.delivered_at) : 'تأكد إن كل شي تمام']
+  ];
+  const order = list.map(x => x[0]);
+  const bad = ['cancelled', 'declined', 'expired', 'no_show'].includes(O.status);
+  const reached = O.status === 'out' && pick ? order.indexOf('ready') : order.indexOf(O.status);
+  const lastOk = bad ? (O.status === 'no_show' ? order.indexOf('ready') : O.confirmed_at ? order.indexOf('confirmed') : 0) : reached;
+  const rows = list.map(([k, t, d], i) => {
+    const cls = i < lastOk || (i === lastOk && (O.status === 'delivered' || bad)) ? 'done' : i === lastOk ? 'now' : 'next';
+    return `<li class="${cls}"><span class="dot">${cls === 'done' ? ic('check', 14) : ''}</span><div><b>${t}</b><span>${esc(d)}</span></div></li>`;
+  });
+  if (bad) rows.splice(lastOk + 1, rows.length, `<li class="bad"><span class="dot">${ic('x', 14)}</span><div><b style="color:var(--bad)">${ORDER_STATUS[O.status][0]}</b><span>${esc(O.reason || '')}</span></div></li>`);
+  return `<ol class="journey">${rows.join('')}</ol>`;
+}
+
+function render() {
+  const st = ORDER_STATUS[O.status];
+  const bad = ['cancelled', 'declined', 'expired', 'no_show'].includes(O.status);
+  const total = Number(O.subtotal) + Number(O.fee || 0);
+  const pend = O.proposal_status === 'pending' && O.proposal;
+  const ask = `السلام عليكم، بخصوص طلبي رقم ${O.number} من سوق المشاريع`;
+  const head = bad ? 'bad' : O.status === 'delivered' ? 'ok' : '';
+  app.innerHTML = `<div class="wrap col" style="max-width:720px;padding-block:18px;gap:14px">
+<div class="statusband ${head}">
+  <span class="small" style="color:#CFE0D6">طلب ${esc(O.number)} · ${esc(O.store.name)}</span>
+  <strong style="font-size:22px">${st[0]}</strong>
+  <span class="small" style="color:#E3EEE8;line-height:1.7">${O.status === 'new' ? 'ينتظر تأكيد التاجر. إذا ما رد خلال 24 ساعة ينلغي تلقائياً.' : O.due_at && !bad && O.status !== 'delivered' ? 'الموعد المتفق عليه: ' + whenAr(O.due_at) : O.status === 'delivered' ? 'نتمنى إن الطلب عجبك' : esc(O.reason || '')}${O.earliest_date && O.status === 'new' ? `<br>أقرب موعد ممكن: ${dayAr(O.earliest_date)}` : ''}</span>
+</div>
+
+${pend ? `<div class="card pad col" style="gap:10px;border:2px solid var(--gold)"><b class="h3">${ic('alert', 18)} التاجر يقترح تعديل</b><p style="margin:0;line-height:1.8">${esc(O.proposal.note)}</p>${O.proposal.total != null ? `<div class="kv"><span>المجموع الجديد</span><b class="num">${money(O.proposal.total)}</b></div>` : ''}
+<div class="g sm-2" style="gap:8px"><button class="btn btn-p" id="pAcc">أوافق</button><button class="btn btn-bad" id="pRej">ما أوافق، ألغِ الطلب</button></div></div>` : ''}
+
+<div class="card pad">${stages()}</div>
+
+${O.pickup_location ? `<div class="card pad col" style="gap:8px"><b class="h3">${ic('pin', 18)} موقع الاستلام</b>${O.pickup_location.note ? `<span class="small muted">${esc(O.pickup_location.note)}</span>` : ''}<a class="btn btn-o btn-sm" href="${gmaps(O.pickup_location.lat, O.pickup_location.lng)}" target="_blank" rel="noopener">افتح في الخرائط</a></div>` : ''}
+
+<div class="g sm-2" style="gap:8px">
+  ${O.store.whatsapp ? `<a class="btn btn-wa" href="${waLink(O.store.whatsapp, ask)}" target="_blank" rel="noopener">${ic('wa', 18)} كلّم التاجر</a>` : O.store.phone ? `<a class="btn btn-o" href="tel:${esc(O.store.phone)}">${ic('phone', 18)} اتصل بالتاجر</a>` : ''}
+  ${O.can_cancel ? '<button class="btn btn-l" id="cancel">ألغِ الطلب</button>' : ''}
+  ${O.can_case ? `<button class="btn btn-l" id="caseBtn">${ic('flag', 18)} عندي مشكلة</button>` : ''}
+  <button class="btn btn-l" id="cpLink">${ic('link', 18)} انسخ رابط الطلب</button>
+</div>
+${!O.can_case && !O.case && !bad && O.status !== 'delivered' ? '<p class="tiny muted" style="margin:-4px 0 0">زر "عندي مشكلة" يطلع بعد التسليم لمدة 48 ساعة، أو إذا عدى الموعد وما وصل الطلب.</p>' : ''}
+
+${O.case ? `<div class="card pad col" style="gap:10px;border-color:#E9C98F"><div class="row between"><b class="h3">المشكلة: ${CASE_KINDS[O.case.kind]}</b><span class="badge ${O.case.status === 'resolved' || O.case.status === 'closed' ? 'b-ok' : O.case.status === 'escalated' ? 'b-bad' : 'b-gold'}">${{ open: 'تنتظر رد التاجر', replied: 'رد التاجر', escalated: 'عند الإدارة', resolved: 'انحلت', closed: 'مغلقة' }[O.case.status]}</span></div>
+<p class="small" style="margin:0;white-space:pre-line">${esc(O.case.details)}</p>
+${O.case.merchant_reply ? `<div class="note n-info small"><b>رد التاجر:</b> ${esc(O.case.merchant_reply)}</div>` : ''}
+${O.case.outcome ? `<div class="note n-ok small"><b>النتيجة:</b> ${esc(O.case.outcome)}</div>` : ''}
+${['open', 'replied'].includes(O.case.status) ? `<div class="row wrapx" style="gap:8px"><button class="btn btn-p btn-sm" id="cRes">انحلت، شكراً</button>${O.case.can_escalate ? '<button class="btn btn-l btn-sm" id="cEsc">ما انحلت، حولها للإدارة</button>' : '<span class="tiny muted">تقدر تحولها للإدارة بعد رد التاجر أو بعد 48 ساعة.</span>'}</div>` : ''}
+<span class="tiny muted">الدفع يكون مع التاجر مباشرة، فأي استرجاع يكون منه. الإدارة تتابع وتوصي، ونوقف المتجر اللي تتكرر عليه المشاكل.</span></div>` : ''}
+
+${O.can_review ? `<form class="card pad col" id="rvf" style="gap:10px"><b class="h3">قيّم طلبك</b><div class="row" role="radiogroup" aria-label="التقييم" style="gap:4px">${[1, 2, 3, 4, 5].map(i => `<button type="button" class="ibtn" data-r="${i}" role="radio" aria-checked="false" aria-label="${i} من 5" style="border:0;color:#C99A12">${ic('star', 28)}</button>`).join('')}</div>
+<label class="sr" for="rvc">تعليقك</label><textarea class="textarea" id="rvc" maxlength="500" placeholder="وش عجبك؟ وش ممكن يتحسن؟ (اختياري)" style="min-height:80px"></textarea>
+<button class="btn btn-p">أرسل التقييم</button><span class="tiny muted">يطلع باسمك الأول بس.</span></form>` : ''}
+${O.review ? `<div class="card pad col" style="gap:6px"><b class="h3">تقييمك</b>${stars(O.review.rating, 18)}${O.review.comment ? `<p class="small" style="margin:0">${esc(O.review.comment)}</p>` : ''}${O.review.reply ? `<div class="note n-info small"><b>رد المتجر:</b> ${esc(O.review.reply)}</div>` : ''}</div>` : ''}
+
+<div class="card pad col" style="gap:4px"><b class="h3" style="margin-bottom:6px">ملخص الطلب</b>
+${O.items.map(i => `<div class="kv"><span>${esc(i.name)}${i.opt ? ` (${esc(i.opt)})` : ''} × ${i.qty}</span><span class="num">${i.price != null ? money(i.price * i.qty) : 'حسب الاتفاق'}</span></div>`).join('')}
+<div class="kv"><span>${FULFILL[O.fulfillment]}</span><span class="num">${O.fulfillment === 'delivery' ? (O.fee == null ? 'حسب الاتفاق' : O.fee > 0 ? money(O.fee) : 'مجاني') : ''}</span></div>
+<div class="kv tot"><span>الإجمالي</span><span class="num">${money(total)}${O.fee == null && O.fulfillment === 'delivery' ? ' + التوصيل' : ''}</span></div>
+${O.proposal_status === 'accepted' ? '<span class="tiny muted">المجموع بعد التعديل اللي وافقت عليه.</span>' : ''}
+<span class="tiny muted row" style="gap:4px">${ic('lock', 12)} السعر مقفول من وقت الطلب ${ago(O.created_at)}. الدفع مع التاجر مباشرة.</span></div>
+${O.store.policy_cancel || O.store.policy_return ? `<details class="card pad"><summary class="h3" style="cursor:pointer">سياسة المتجر</summary>${O.store.policy_cancel ? `<p class="small" style="margin:8px 0 0"><b>الإلغاء:</b> ${esc(O.store.policy_cancel)}</p>` : ''}${O.store.policy_return ? `<p class="small" style="margin:6px 0 0"><b>المشاكل:</b> ${esc(O.store.policy_return)}</p>` : ''}</details>` : ''}
+<a href="store.html?s=${encodeURIComponent(O.store.slug)}" class="small" style="text-align:center">اطلب مرة ثانية من ${esc(O.store.name)}</a>
+</div>`;
+
+  const act = async (fn, args, ok) => { const { error } = await sb.rpc(fn, { p_token: token, ...args }); if (error) return toast(errMsg(error), true); toast(ok); load(true); };
+  $('#cpLink').onclick = () => copy(trackUrl(token), 'نسخنا رابط الطلب');
+  const pa = $('#pAcc'); if (pa) pa.onclick = () => act('respond_proposal', { p_accept: true }, 'وافقت على التعديل');
+  const pr = $('#pRej'); if (pr) pr.onclick = async () => { if (await confirmBox('يعني الطلب بينلغي. متأكد؟', 'ألغِ الطلب', true)) act('respond_proposal', { p_accept: false }, 'انلغى الطلب'); };
+  const c = $('#cancel'); if (c) c.onclick = () => {
+    const s = sheet('إلغاء الطلب', `<form class="col" id="cf"><div class="field"><label class="label" for="cr">السبب (اختياري)</label><input class="input" id="cr" maxlength="200"></div><button class="btn btn-bad">ألغِ الطلب</button></form>`);
+    $('#cf', s.body).onsubmit = e => { e.preventDefault(); s.close(); act('customer_cancel', { p_reason: $('#cr', s.body).value.trim() || null }, 'انلغى الطلب'); };
+  };
+  const cb = $('#caseBtn'); if (cb) cb.onclick = () => {
+    const late = O.status !== 'delivered';
+    const s = sheet('عندي مشكلة في الطلب', `<form class="col" id="kf">
+<p class="small muted" style="margin:0">المشكلة توصل التاجر أول، وعنده 48 ساعة يرد. إذا ما انحلت تقدر تحولها للإدارة.</p>
+<div class="field"><label class="label" for="kk">نوع المشكلة</label><select class="select" id="kk">${Object.entries(CASE_KINDS).filter(([k]) => late ? ['late', 'not_received', 'other'].includes(k) : k !== 'late').map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}</select></div>
+<div class="field"><label class="label" for="kd">وش صار؟</label><textarea class="textarea" id="kd" maxlength="1000" required placeholder="اكتب التفاصيل بوضوح"></textarea><span class="hint">عندك صور؟ أرسلها للتاجر على واتساب واذكرها هني.</span></div>
+<button class="btn btn-p">أرسل</button></form>`);
+    $('#kf', s.body).onsubmit = async e => { e.preventDefault(); const b = e.submitter; busy(b, true); const { error } = await sb.rpc('open_case', { p_token: token, p_kind: $('#kk', s.body).value, p_details: $('#kd', s.body).value }); busy(b, false); if (error) return toast(errMsg(error), true); s.close(); toast('وصلت مشكلتك للتاجر'); load(true); };
+  };
+  const cr = $('#cRes'); if (cr) cr.onclick = () => act('case_customer', { p_action: 'resolved' }, 'الحمدلله، انحلت');
+  const ce = $('#cEsc'); if (ce) ce.onclick = () => act('case_customer', { p_action: 'escalate' }, 'حولناها للإدارة');
+  const rf = $('#rvf'); if (rf) {
+    let rating = 0;
+    $$('[data-r]', rf).forEach(b => b.onclick = () => { rating = +b.dataset.r; $$('[data-r]', rf).forEach(x => { const on = +x.dataset.r <= rating; x.setAttribute('aria-checked', +x.dataset.r === rating); x.querySelector('svg').setAttribute('fill', on ? 'currentColor' : 'none'); }); });
+    rf.onsubmit = async e => { e.preventDefault(); if (!rating) return toast('اختر عدد النجوم', true); const b = e.submitter; busy(b, true); const { error } = await sb.rpc('submit_review', { p_token: token, p_rating: rating, p_comment: $('#rvc').value.trim() || null }); busy(b, false); if (error) return toast(errMsg(error), true); toast('شكراً على تقييمك'); load(true); };
+  }
+}
+
+if (!CONFIGURED) lookup('الموقع غير مربوط بقاعدة البيانات');
+else if (token) load(); else lookup();

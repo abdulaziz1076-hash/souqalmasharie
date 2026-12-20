@@ -1,0 +1,104 @@
+import { sb, $, $$, esc, ic, chrome, money, ago, myRole, logout, fav, me, normPhone, localPhone, toast, sheet, busy, errMsg, confirmBox, waLink, SUPPORT_WHATSAPP, ORDER_STATUS, LEVELS, prodCard, storeCard, bindAdds, bindFavs, loadCats, withRating, STORE_PUBLIC, skel, setTitle, CONFIGURED } from '../core.js?v=21';
+
+chrome({ tab: 'acct', search: false });
+setTitle('حسابي');
+const app = $('#app');
+const L = (i, t, h, ext = false, color = '') => `<a href="${h}"${ext ? ' target="_blank" rel="noopener"' : ''}${color ? ` style="color:${color}"` : ''}>${ic(i)}<span class="grow">${t}</span>${ic('fwd', 16)}</a>`;
+const general = `<div class="card" style="padding:4px 16px"><div class="menu-list">
+${L('heart', 'المفضلة', 'favorites.html')}${L('orders', 'طلباتي', 'orders.html')}${L('help', 'كيف تطلب؟', 'guide.html#order')}${L('users', 'دليل الشركاء', 'partners.html')}
+${L('store', 'عندك مشروع؟ افتح متجرك', 'merchants.html')}${L('wa', 'تواصل معنا', waLink(SUPPORT_WHATSAPP, 'السلام عليكم، عندي استفسار عن سوق المشاريع'), true)}${L('shield', 'الشروط', 'terms.html')}${L('lock', 'الخصوصية', 'privacy.html')}</div></div>`;
+
+async function boot() {
+  app.innerHTML = `<div class="wrap" style="max-width:720px;padding-top:18px">${skel(3, 120)}</div>`;
+  const r = CONFIGURED ? await myRole(true).catch(() => null) : null;
+  if (!r) return guest();
+  let prof = r.profile;
+  if (!prof) { const { data } = await sb.rpc('ensure_profile', { p_name: me.get().name || null, p_phone: me.get().phone ? normPhone(me.get().phone) : null }); prof = data; }
+  await fav.sync(r.uid);
+  const lv = prof.level || 'new';
+  const next = lv === 'new' ? ['موثوق', 3] : lv === 'trusted' ? ['نجم', 15] : null;
+  const pct = next ? Math.min(100, Math.round(prof.orders_done / next[1] * 100)) : 100;
+  app.innerHTML = `<div class="wrap col" style="max-width:720px;padding-block:18px;gap:14px">
+${r.admin ? `<a class="lvlcard" href="admin.html">${ic('shield', 22)}<span class="grow"><b>لوحة الإدارة</b><span class="small" style="display:block">أنت مشرف في سوق المشاريع</span></span>${ic('fwd', 18)}</a>` : ''}
+${r.store ? `<a class="lvlcard" href="dashboard.html" style="background:#EAF2EE;border-color:#CFE3D7;color:var(--g)">${ic('store', 22)}<span class="grow"><b>لوحة متجري: ${esc(r.store.name)}</b><span class="small" style="display:block">الطلبات والمنتجات والإعدادات</span></span>${ic('fwd', 18)}</a>` : ''}
+<div class="card pad col" style="gap:12px">
+  <div class="row" style="gap:12px"><span class="ring" style="width:54px;height:54px;background:#EAF2EE">${ic('user', 26)}</span>
+  <div class="grow col" style="gap:4px"><b style="font-size:17px">${esc(prof.name || 'بدون اسم')}</b><span class="tiny muted" dir="ltr" style="text-align:right">${esc(r.email || '')}</span></div><span class="badge ${LEVELS[lv][1]}">${LEVELS[lv][0]}</span></div>
+  <div class="col" style="gap:6px"><div class="row between small"><b>${prof.points} نقطة · ${prof.orders_done} طلب مكتمل</b>${next ? `<span class="muted">باقي ${Math.max(0, next[1] - prof.orders_done)} طلب لمستوى "${next[0]}"</span>` : '<span class="muted">أعلى مستوى</span>'}</div>
+  <div class="bar"><span style="width:${pct}%"></span></div>
+  <span class="tiny muted" style="line-height:1.7">10 نقاط لكل طلب يكتمل، و5 إذا قيّمت. التاجر يشوف مستواك مع طلبك ويطمئن لك، خصوصاً في الطلبات الكبيرة.</span></div>
+</div>
+
+<section class="col" style="gap:10px"><div class="row between"><h2 class="h3">المفضلة</h2><a href="favorites.html" class="small">الكل</a></div>
+<div class="tabs" role="tablist"><button role="tab" aria-selected="true" data-t="product">المنتجات (${fav.all('product').length})</button><button role="tab" aria-selected="false" data-t="store">المتاجر (${fav.all('store').length})</button></div>
+<div class="g sm-2 md-3" id="favs"></div></section>
+
+<section class="card" style="padding:12px 16px 4px"><div class="row between"><h2 class="h3">آخر طلباتي</h2><a href="orders.html" class="small">الكل</a></div><div id="ords" class="menu-list">${skel(2, 50)}</div></section>
+
+<section class="card" style="padding:4px 16px"><div class="menu-list">
+<button id="edit">${ic('edit')}<span class="grow">اسمي ورقم جوالي</span>${ic('fwd', 16)}</button>
+${general.match(/<div class="menu-list">([\s\S]*)<\/div><\/div>$/)[1]}
+<button id="del" style="color:var(--bad)">${ic('trash')}<span class="grow">احذف حسابي وبياناتي</span>${ic('fwd', 16)}</button>
+<button id="out">${ic('logout')}<span class="grow">تسجيل الخروج</span></button></div></section>
+</div>`;
+
+  const favTab = async k => {
+    $$('[data-t]').forEach(b => b.setAttribute('aria-selected', b.dataset.t === k));
+    const ids = fav.all(k);
+    if (!ids.length) { $('#favs').innerHTML = `<div class="card empty" style="grid-column:1/-1"><b>ما فيه ${k === 'product' ? 'منتجات' : 'متاجر'} مفضلة</b>اضغط القلب على أي ${k === 'product' ? 'منتج' : 'متجر'} عشان ترجع له بسرعة.</div>`; return; }
+    $('#favs').innerHTML = skel(2, 200);
+    if (k === 'product') {
+      const { data: ps } = await sb.from('products').select('id,name,price,old_price,images,prep_days,stock,is_available,option_values,store_id').in('id', ids.slice(0, 12));
+      const sids = [...new Set((ps || []).map(p => p.store_id))];
+      const { data: ss } = sids.length ? await sb.from('stores').select('id,slug,name,emirate,mode,level,license_status').in('id', sids) : { data: [] };
+      const list = (ps || []).map(p => ({ ...p, img: p.images?.[0], available: p.is_available, store: (ss || []).find(s => s.id === p.store_id) })).filter(p => p.store);
+      $('#favs').innerHTML = list.map(p => prodCard(p)).join('') || '<div class="card empty" style="grid-column:1/-1"><b>المنتجات المفضلة ما عادت متوفرة</b></div>';
+      bindAdds($('#favs'), list);
+    } else {
+      await loadCats();
+      const { data } = await sb.from('stores').select(STORE_PUBLIC).in('id', ids.map(Number).filter(Boolean));
+      $('#favs').innerHTML = (data || []).map(s => storeCard(withRating(s))).join('') || '<div class="card empty" style="grid-column:1/-1"><b>المتاجر المفضلة ما عادت متاحة</b></div>';
+    }
+  };
+  $$('[data-t]').forEach(b => b.onclick = () => favTab(b.dataset.t));
+  favTab('product');
+
+  sb.rpc('my_orders').then(({ data }) => {
+    const list = (data || []).slice(0, 3);
+    $('#ords').innerHTML = list.length ? list.map(o => `<a href="track.html?t=${encodeURIComponent(o.token)}"><span class="grow col" style="gap:2px"><b class="small">${esc(o.number)} · ${esc(o.store_name)}</b><span class="tiny muted">${ago(o.created_at)}</span></span><span class="badge ${ORDER_STATUS[o.status][1]}">${ORDER_STATUS[o.status][0]}</span></a>`).join('') : '<p class="small muted" style="padding:8px 0;margin:0">ما فيه طلبات على حسابك للحين.</p>';
+  });
+
+  $('#out').onclick = () => logout();
+  $('#edit').onclick = () => {
+    const s = sheet('بياناتي', `<form class="col" id="pf"><div class="field"><label class="label" for="pn">الاسم</label><input class="input" id="pn" maxlength="60" value="${esc(prof.name || '')}"></div>
+<div class="field"><label class="label" for="pp">الجوال</label><input class="input" id="pp" inputmode="tel" dir="ltr" style="text-align:right" value="${esc(localPhone(prof.phone))}" placeholder="05xxxxxxxx"><span class="hint">يطلع تلقائياً في السلة.</span></div><button class="btn btn-p">احفظ</button></form>`);
+    $('#pf', s.body).onsubmit = async e => {
+      e.preventDefault(); const b = e.submitter; busy(b, true);
+      const name = $('#pn', s.body).value.trim(), phone = normPhone($('#pp', s.body).value);
+      const { error } = await sb.rpc('ensure_profile', { p_name: name || null, p_phone: phone || null }); busy(b, false);
+      if (error) return toast(errMsg(error), true);
+      me.set('name', name); me.set('phone', localPhone(phone)); sessionStorage.removeItem('sq_role'); s.close(); toast('انحفظ'); boot();
+    };
+  };
+  $('#del').onclick = async () => {
+    if (r.store) return toast('حسابك مربوط بمتجر. تواصل مع الدعم من لوحة متجرك لحذفه.', true);
+    if (!await confirmBox('بنحذف بياناتك (الاسم، الجوال، النقاط، المفضلة) ونفصل طلباتك عن حسابك، وبعدها الإدارة تحذف الحساب نهائياً. متأكد؟', 'احذف بياناتي', true)) return;
+    const { error } = await sb.rpc('delete_my_data'); if (error) return toast(errMsg(error), true);
+    ['sq_name', 'sq_me', 'sq_area', 'sq_fav_v3'].forEach(k => localStorage.removeItem(k));
+    toast('انحذفت بياناتك'); setTimeout(() => logout(), 900);
+  };
+}
+
+function guest() {
+  app.innerHTML = `<div class="wrap col" style="max-width:720px;padding-block:18px;gap:14px">
+<div class="card pad col" style="gap:12px;text-align:center;align-items:center;padding:22px">
+  <span class="ring" style="background:#EAF2EE">${ic('user', 30)}</span>
+  <h1 class="h2">حسابك في سوق المشاريع</h1>
+  <p class="lead" style="margin:0">تقدر تطلب بدون حساب. الحساب يخلي طلباتك ومفضلتك معك في أي جهاز، وتجمع نقاط ويطلع مستواك للتجار.</p>
+  <div class="g sm-2" style="gap:8px;width:100%;max-width:420px"><a class="btn btn-p" href="login.html?next=account.html">دخول</a><a class="btn btn-l" href="login.html?mode=signup&next=account.html">حساب جديد</a></div>
+  <span class="tiny muted">التجار والمشرفين يدخلون من نفس المكان، ونوديهم للوحتهم.</span>
+</div>
+${general}</div>`;
+}
+
+boot();

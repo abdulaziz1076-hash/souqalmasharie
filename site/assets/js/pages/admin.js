@@ -1,0 +1,372 @@
+import { sb, $, $$, esc, ic, md, money, n, ago, dateAr, toast, sheet, confirmBox, busy, errMsg, waLink, siteUrl, storeUrl, trackUrl, debounce, brand, logout, myRole, stars, EMIRATES, ORDER_STATUS, PLANS, LEVELS, CASE_KINDS, setTitle, CONFIGURED } from '../core.js?v=21';
+import { uploadImage } from '../image.js?v=21';
+
+const app = $('#app');
+const TABS = [['home', 'نظرة عامة', 'chart'], ['stores', 'المتاجر', 'store'], ['licenses', 'الرخص', 'shield'], ['orders', 'الطلبات', 'orders'], ['cases', 'المشاكل', 'alert'], ['reviews', 'التقييمات', 'star'], ['partners', 'الشركاء', 'users'], ['blog', 'المدونة', 'edit'], ['tickets', 'التذاكر', 'help'], ['reports', 'البلاغات', 'flag'], ['log', 'سجل الإدارة', 'lock'], ['deletions', 'حذف الحسابات', 'trash']];
+const STATUS = { active: ['ظاهر', 'b-ok'], disabled: ['مخفي من التاجر', 'b-warn'], suspended: ['موقوف', 'b-bad'], expired: ['انتهت التجربة', 'b-bad'], deleted: ['محذوف', 'b-bad'] };
+let OV = {};
+
+async function boot() {
+  setTitle('الإدارة');
+  if (!CONFIGURED) { app.innerHTML = '<div class="wrap sec"><div class="note n-warn">الموقع غير مربوط بقاعدة البيانات.</div></div>'; return; }
+  const { data: { session } } = await sb.auth.getSession();
+  if (!session) { location.replace('login.html?next=admin.html'); return; }
+  const { data: me } = await sb.from('admin_users').select('user_id').eq('user_id', session.user.id).maybeSingle();
+  if (!me) { app.innerHTML = `<div class="wrap sec" style="max-width:560px"><div class="card empty"><b>هذي الصفحة للإدارة بس</b>حسابك (${esc(session.user.email)}) ما عنده صلاحية إدارة.<div style="margin-top:12px"><a class="btn btn-p" href="dashboard.html">لوحة متجري</a></div></div></div>`; return; }
+  document.body.insertAdjacentHTML('afterbegin', `<header class="hdr"><div class="wrap"><div class="hdr-in">${brand('الإدارة')}<span class="grow"></span><button class="acct" id="lo">${ic('logout', 16)}<span>خروج</span></button></div></div></header>`);
+  $('#lo').onclick = () => logout();
+  if (!await mfaGate()) return;
+  app.innerHTML = `<div class="wrap dash"><nav class="dnav">${TABS.map(([k, l, i]) => `<a href="#${k}" data-nav="${k}">${ic(i, 19)}<span>${l}</span><span class="dot" data-b="${k}"></span></a>`).join('')}</nav>
+  <div><nav class="scroll-x lt-lg" style="margin-bottom:14px">${TABS.map(([k, l]) => `<a class="chip" href="#${k}" data-nav="${k}">${l} <span class="cnt" style="position:static" data-b="${k}"></span></a>`).join('')}</nav><section id="view"></section></div></div>`;
+  addEventListener('hashchange', route); await badges(); route();
+}
+async function badges() {
+  const { data } = await sb.rpc('admin_overview'); OV = data || {};
+  const m = { licenses: OV.licenses_pending, tickets: OV.tickets_open, reports: OV.reports_new, partners: OV.partners_new, cases: OV.cases_escalated, deletions: OV.deletions };
+  $$('[data-b]').forEach(e => e.textContent = m[e.dataset.b] || '');
+}
+function route() {
+  $$('.ovl').forEach(o => o.remove()); document.body.style.overflow = '';
+  const k = (location.hash || '#home').slice(1); const v = V[k] ? k : 'home';
+  $$('[data-nav]').forEach(a => a.classList.toggle('on', a.dataset.nav === v));
+  $('#view').innerHTML = '<div class="sk" style="height:200px"></div>';
+  V[v]().catch(e => $('#view').innerHTML = `<div class="card empty"><b>صار خطأ</b>${esc(errMsg(e))}</div>`);
+}
+const H = (t, s = '') => `<div style="margin-bottom:14px"><h1 class="h2">${t}</h1>${s ? `<p class="small muted" style="margin:2px 0 0">${s}</p>` : ''}</div>`;
+
+async function vHome() {
+  await badges();
+  const c = (v, l, h, warn) => `<a class="card kpi" href="${h}" style="text-decoration:none;${warn && v ? 'border-color:#E9C98F;background:#FFFBF2' : ''}"><span>${l}</span><b class="num">${n(v)}</b></a>`;
+  $('#view').innerHTML = `${H('نظرة عامة')}
+<div class="g sm-2 lg-4" style="gap:12px">
+${c(OV.stores_active, 'متاجر ظاهرة', '#stores')}${c(OV.stores_trial, 'في فترة التجربة', '#stores')}${c(OV.stores_total, 'كل المتاجر', '#stores')}
+${c(OV.licenses_pending, 'رخص تنتظر المراجعة', '#licenses', 1)}${c(OV.tickets_open, 'تذاكر تنتظر رد', '#tickets', 1)}${c(OV.reports_new, 'بلاغات جديدة', '#reports', 1)}${c(OV.partners_new, 'طلبات شراكة جديدة', '#partners', 1)}
+${c(OV.cases_escalated, 'مشاكل محولة للإدارة', '#cases', 1)}${c(OV.deletions, 'طلبات حذف حساب', '#deletions', 1)}${c(OV.stores_unclaimed, 'متاجر بدون صاحب', '#stores', 1)}${c(OV.partners_active, 'شركاء في الدليل', '#partners')}
+${c(OV.orders_7d, 'طلبات آخر 7 أيام', '#orders')}${c(OV.delivered_7d, 'انسلمت آخر 7 أيام', '#orders')}${c(OV.views_7d, 'زيارات متاجر آخر 7 أيام', '#stores')}${c(OV.cases_open, 'مشاكل مفتوحة', '#cases')}
+</div>
+<div class="note n-info small" style="margin-top:14px">المتاجر اللي ما لها صاحب (المنقولة من النسخة الأولى) تلقاها في <a href="#stores">المتاجر</a> بعلامة "بدون صاحب". افتح المتجر واضغط "رابط التسليم" وأرسله لصاحبه.</div>`;
+}
+
+let sf = { q: '', st: '' };
+async function vStores() {
+  $('#view').innerHTML = `${H('المتاجر')}
+<div class="row wrapx" style="gap:8px;margin-bottom:12px"><div class="hsearch card grow" style="min-width:200px;border-color:var(--line2)">${ic('search', 18)}<label class="sr" for="aq">بحث</label><input id="aq" placeholder="اسم المتجر أو الرابط" value="${esc(sf.q)}"></div>
+<label class="sr" for="ast">الحالة</label><select class="select" id="ast" style="width:auto;min-height:44px"><option value="">كل الحالات</option><option value="noowner">بدون صاحب</option><option value="trial">في التجربة</option>${Object.entries(STATUS).map(([k, [l]]) => `<option value="${k}">${l}</option>`).join('')}</select></div>
+<div id="slist" class="col" style="gap:8px"></div>`;
+  $('#ast').value = sf.st;
+  const load = async () => {
+    let q = sb.from('stores').select('*').order('created_at', { ascending: false }).limit(200);
+    const t = sf.q.replace(/[,()*%]/g, ' ').trim(); if (t) q = q.or(`name.ilike.*${t}*,slug.ilike.*${t}*`);
+    if (sf.st === 'noowner') q = q.is('owner_id', null); else if (sf.st === 'trial') q = q.is('approved_at', null).eq('status', 'active'); else if (sf.st) q = q.eq('status', sf.st);
+    const { data, error } = await q; if (error) throw error;
+    window.__st = data;
+    $('#slist').innerHTML = data.length ? data.map(s => `<button class="card row" data-s="${s.id}" style="padding:10px 12px;gap:12px;text-align:right;cursor:pointer;width:100%">
+<span style="width:44px;height:44px;border-radius:50%;background:var(--g);color:var(--gold);overflow:hidden;flex:none;display:flex;align-items:center;justify-content:center;font-weight:800">${s.logo_url ? `<img src="${esc(s.logo_url)}" alt="" style="width:100%;height:100%;object-fit:cover">` : esc(s.name[0])}</span>
+<span class="grow col" style="gap:2px;min-width:0"><b class="clamp1">${esc(s.name)}</b><span class="tiny muted">${esc(s.emirate)} · ${n(s.orders_done)} طلب مكتمل · ${ago(s.created_at)}</span></span>
+<span class="col" style="gap:4px;align-items:flex-end">${s.owner_id ? '' : '<span class="badge b-warn">بدون صاحب</span>'}<span class="badge ${STATUS[s.status][1]}">${STATUS[s.status][0]}</span>${s.is_featured ? '<span class="badge b-feat">مميز</span>' : ''}${s.license_status === 'approved' ? '<span class="badge b-lic">مرخص</span>' : !s.approved_at && s.status === 'active' ? `<span class="badge b-new">تجربة: ${Math.max(0, Math.ceil((new Date(s.trial_ends_at) - Date.now()) / 864e5))} يوم</span>` : ''}</span></button>`).join('') : '<div class="card empty"><b>ما فيه نتائج</b></div>';
+    $$('[data-s]').forEach(b => b.onclick = () => storeSheet(window.__st.find(x => x.id == b.dataset.s), load));
+  };
+  $('#aq').oninput = debounce(e => { sf.q = e.target.value; load(); }, 350);
+  $('#ast').onchange = e => { sf.st = e.target.value; load(); };
+  await load();
+}
+function storeSheet(s, reload) {
+  const sh = sheet(s.name, `<div class="col" style="gap:14px">
+<div class="row wrapx" style="gap:8px"><a class="btn btn-l btn-sm" href="${storeUrl(s.slug)}" target="_blank" rel="noopener">${ic('eye', 16)} صفحة المتجر</a>${s.whatsapp ? `<a class="btn btn-wa btn-sm" href="${waLink(s.whatsapp)}" target="_blank" rel="noopener">${ic('wa', 16)} واتساب المتجر</a>` : ''}</div>
+${s.owner_id ? '' : `<div class="card pad col" style="gap:8px;background:var(--licb);border-color:#EBDDB8"><b>المتجر بدون صاحب حساب</b><span class="small">سوّ رابط تسليم وأرسله لصاحب المتجر. يسجل فيه ويستلم المتجر بكل منتجاته.</span><div id="claimBox"><button class="btn btn-p btn-sm" id="mkClaim">${ic('lock', 16)} سوّ رابط التسليم</button></div></div>`}
+<div class="g sm-2" style="gap:10px">
+<div class="field"><label class="label" for="xs">الحالة</label><select class="select" id="xs">${Object.entries(STATUS).map(([k, [l]]) => `<option value="${k}" ${k === s.status ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
+
+<div class="field" style="justify-content:flex-end"><label class="switch" style="min-height:48px"><input type="checkbox" id="xf" ${s.is_featured ? 'checked' : ''}><span class="tr"></span><span>متجر مميز</span></label></div></div>
+<div class="field"><label class="label" for="xr">سبب الحالة (يشوفه التاجر)</label><input class="input" id="xr" value="${esc(s.status_reason || '')}" maxlength="200"></div>
+${!s.approved_at ? `<div class="row between small"><span>التجربة تنتهي: <b>${dateAr(s.trial_ends_at)}</b></span><button class="btn btn-l btn-sm" id="ext">+7 أيام</button></div>` : `<span class="small muted">معتمد منذ ${dateAr(s.approved_at)}</span>`}
+<div class="row wrapx small muted" style="gap:12px"><span>المستوى: <b>${LEVELS[s.level][0]}</b></span><span>مكتملة: ${n(s.orders_done)}</span><span>اعتذار: ${n(s.orders_declined)}</span><span>تقييم: ${s.rating_count ? (s.rating_sum / s.rating_count).toFixed(1) + ' (' + s.rating_count + ')' : '—'}</span>${s.license_expires ? `<span>الرخصة تنتهي: ${dateAr(s.license_expires)}</span>` : ''}</div>
+<button class="btn btn-p" id="xsave">احفظ</button></div>`);
+  const mk = $('#mkClaim', sh.body);
+  if (mk) mk.onclick = async () => {
+    busy(mk, true); const { data: code, error } = await sb.rpc('admin_claim_code', { p_store: s.id }); busy(mk, false);
+    if (error) return toast(errMsg(error), true);
+    const link = siteUrl() + 'signup.html?claim=' + code;
+    const msg = `السلام عليكم، معك إدارة سوق المشاريع 🌿\nنقلنا متجركم "${s.name}" للنسخة الجديدة من الموقع بكل منتجاته.\nاستلموا متجركم وتحكموا فيه من هذا الرابط:\n${link}`;
+    $('#claimBox', sh.body).innerHTML = `<div class="col" style="gap:8px"><div class="card small" dir="ltr" style="padding:8px 10px;word-break:break-all;text-align:left">${esc(link)}</div><div class="row wrapx" style="gap:8px">${s.whatsapp ? `<a class="btn btn-wa btn-sm" href="${waLink(s.whatsapp, msg)}" target="_blank" rel="noopener">${ic('wa', 16)} أرسله لصاحب المتجر</a>` : ''}<button class="btn btn-l btn-sm" id="cpc">${ic('copy', 16)} نسخ</button></div><span class="tiny muted">الرابط يشتغل مرة وحدة. إذا سويت رابط جديد، القديم يبطل.</span></div>`;
+    $('#cpc', sh.body).onclick = async () => { try { await navigator.clipboard.writeText(link); toast('نسخنا الرابط'); } catch { prompt('انسخ', link); } };
+  };
+  const ext = $('#ext', sh.body);
+  if (ext) ext.onclick = async () => { const d = new Date(Math.max(Date.now(), new Date(s.trial_ends_at))); d.setDate(d.getDate() + 7); const { error } = await sb.from('stores').update({ trial_ends_at: d.toISOString(), status: s.status === 'expired' ? 'active' : s.status }).eq('id', s.id); if (error) return toast(errMsg(error), true); toast('تمددت التجربة'); sh.close(); reload(); };
+  $('#xsave', sh.body).onclick = async e => {
+    busy(e.target, true);
+    const { error } = await sb.from('stores').update({ status: $('#xs', sh.body).value, is_featured: $('#xf', sh.body).checked, status_reason: $('#xr', sh.body).value.trim() || null }).eq('id', s.id);
+    busy(e.target, false); if (error) return toast(errMsg(error), true);
+    toast('انحفظ'); sh.close(); reload(); badges();
+  };
+}
+
+async function vLicenses() {
+  const { data } = await sb.from('license_requests').select('*').order('created_at', { ascending: false }).limit(100);
+  const ids = [...new Set(data.map(r => r.store_id))];
+  const { data: st } = ids.length ? await sb.from('stores').select('id,name,slug,emirate').in('id', ids) : { data: [] };
+  const sm = Object.fromEntries(st.map(s => [s.id, s]));
+  $('#view').innerHTML = `${H('الرخص', 'راجع الملف وتأكد إنه رخصة سارية باسم صاحب المشروع')}
+<div class="col" style="gap:8px">${data.length ? data.map(r => `<div class="card pad row wrapx" style="gap:10px"><div class="grow"><b>${esc(sm[r.store_id]?.name || '#' + r.store_id)}</b><div class="tiny muted">${esc(sm[r.store_id]?.emirate || '')} · ${ago(r.created_at)}${r.note ? ' · ' + esc(r.note) : ''}</div></div>
+<span class="badge ${{ pending: 'b-new', approved: 'b-ok', rejected: 'b-bad' }[r.status]}">${{ pending: 'تنتظر', approved: 'معتمدة', rejected: 'مرفوضة' }[r.status]}</span>
+<button class="btn btn-l btn-sm" data-view="${esc(r.file_path)}">${ic('eye', 16)} الملف</button>
+${r.status === 'pending' ? `<button class="btn btn-p btn-sm" data-ap="${r.id}">اعتمد</button><button class="btn btn-bad btn-sm" data-rj="${r.id}">ارفض</button>` : ''}</div>`).join('') : '<div class="card empty"><b>ما فيه رخص</b></div>'}</div>`;
+  $$('[data-view]').forEach(b => b.onclick = async () => { const { data: u, error } = await sb.storage.from('licenses').createSignedUrl(b.dataset.view, 600); if (error) return toast(errMsg(error), true); open(u.signedUrl, '_blank', 'noopener'); });
+  $$('[data-ap]').forEach(b => b.onclick = async () => { if (!await confirmBox('تعتمد الرخصة؟ المتجر بياخذ شارة مرخص ويبقى ظاهر بشكل دائم.', 'اعتمد')) return; const { error } = await sb.rpc('review_license', { p_request: +b.dataset.ap, p_approve: true }); if (error) return toast(errMsg(error), true); toast('اعتمدت'); badges(); vLicenses(); });
+  $$('[data-rj]').forEach(b => b.onclick = () => {
+    const s = sheet('سبب الرفض', `<form class="col" id="rf"><label class="sr" for="rn">السبب</label><textarea class="textarea" id="rn" required placeholder="مثال: الرخصة منتهية، أو الصورة غير واضحة"></textarea><button class="btn btn-bad">ارفض</button></form>`);
+    $('#rf', s.body).onsubmit = async e => { e.preventDefault(); const { error } = await sb.rpc('review_license', { p_request: +b.dataset.rj, p_approve: false, p_note: $('#rn', s.body).value.trim() }); if (error) return toast(errMsg(error), true); s.close(); toast('انرفضت'); badges(); vLicenses(); };
+  });
+}
+
+async function vOrders() {
+  const { data } = await sb.from('orders').select('*').order('created_at', { ascending: false }).limit(100);
+  const ids = [...new Set(data.map(o => o.store_id))];
+  const { data: st } = ids.length ? await sb.from('stores').select('id,name').in('id', ids) : { data: [] };
+  const sm = Object.fromEntries(st.map(s => [s.id, s.name]));
+  $('#view').innerHTML = `${H('الطلبات', 'آخر 100 طلب في المنصة')}
+<div class="card tscroll"><table class="tbl"><thead><tr><th>الرقم</th><th>المتجر</th><th>المنتجات</th><th>المجموع</th><th>الحالة</th><th>الوقت</th><th></th></tr></thead><tbody>
+${data.length ? data.map(o => `<tr><td class="num">${esc(o.number)}</td><td>${esc(sm[o.store_id] || '')}</td><td class="small">${o.items.map(i => `${i.qty}× ${esc(i.name)}`).join('، ')}</td><td class="num">${o.subtotal > 0 ? money(o.subtotal) : '—'}</td><td><span class="badge ${ORDER_STATUS[o.status][1]}">${ORDER_STATUS[o.status][0]}</span></td><td class="small muted nowrap">${ago(o.created_at)}</td><td><a class="small" href="${trackUrl(o.token)}" target="_blank" rel="noopener">عرض</a></td></tr>`).join('') : '<tr><td colspan="7" class="muted" style="text-align:center">ما فيه طلبات بعد</td></tr>'}
+</tbody></table></div>`;
+}
+
+async function vTickets() {
+  const { data } = await sb.from('tickets').select('*').order('updated_at', { ascending: false }).limit(100);
+  const ids = [...new Set(data.map(t => t.store_id))];
+  const { data: st } = ids.length ? await sb.from('stores').select('id,name').in('id', ids) : { data: [] };
+  const sm = Object.fromEntries(st.map(s => [s.id, s.name]));
+  const L = { open: ['تنتظر ردك', 'b-warn'], answered: ['رديت', 'b-new'], closed: ['مغلقة', 'b-ok'] };
+  $('#view').innerHTML = `${H('التذاكر')}<div class="col" style="gap:8px">${data.length ? data.map(t => `<button class="card pad row" data-t="${t.id}" style="gap:10px;text-align:right;cursor:pointer;width:100%"><span class="grow col" style="gap:2px"><b>${esc(t.subject)}</b><span class="tiny muted">#${t.id} · ${esc(sm[t.store_id] || '')} · ${ago(t.updated_at)}</span></span><span class="badge ${L[t.status][1]}">${L[t.status][0]}</span></button>`).join('') : '<div class="card empty"><b>ما فيه تذاكر</b></div>'}</div>`;
+  $$('[data-t]').forEach(b => b.onclick = async () => {
+    const t = data.find(x => x.id == b.dataset.t);
+    const { data: m } = await sb.from('ticket_messages').select('*').eq('ticket_id', t.id).order('created_at');
+    const s = sheet(t.subject, `<div class="small muted" style="margin-bottom:10px">${esc(sm[t.store_id] || '')}</div><div class="col" style="gap:8px;margin-bottom:12px">${m.map(x => x.sender === 'system' ? `<div class="tiny muted" style="text-align:center">${esc(x.body)}</div>` : `<div style="max-width:85%;align-self:${x.sender === 'admin' ? 'flex-start' : 'flex-end'};background:${x.sender === 'admin' ? 'var(--okb)' : 'var(--cream)'};border-radius:14px;padding:10px 12px"><div class="tiny" style="font-weight:800;color:var(--g)">${x.sender === 'admin' ? 'الدعم' : 'التاجر'}</div><div style="white-space:pre-line;font-size:14px">${esc(x.body)}</div><div class="tiny muted">${ago(x.created_at)}</div></div>`).join('')}</div>
+${t.status !== 'closed' ? `<form class="col" id="rf"><label class="sr" for="rb">الرد</label><textarea class="textarea" id="rb" maxlength="2000" placeholder="اكتب ردك"></textarea><div class="row" style="gap:8px"><button class="btn btn-p grow">أرسل</button><button type="button" class="btn btn-l" id="rc">رد وأغلق</button></div></form>` : '<div class="note n-ok small">مغلقة</div>'}`);
+    const f = $('#rf', s.body); if (!f) return;
+    const send = async close => { const body = $('#rb', s.body).value.trim(); if (!body && !close) return; const { error } = await sb.rpc('reply_ticket', { p_ticket: t.id, p_body: body || null, p_close: close }); if (error) return toast(errMsg(error), true); s.close(); toast('انرسل'); badges(); vTickets(); };
+    f.onsubmit = e => { e.preventDefault(); send(false); };
+    $('#rc', s.body).onclick = () => send(true);
+  });
+}
+
+async function vReports() {
+  const { data } = await sb.from('reports').select('*').order('created_at', { ascending: false }).limit(100);
+  const ids = [...new Set(data.map(r => r.store_id).filter(Boolean))];
+  const { data: st } = ids.length ? await sb.from('stores').select('id,name,slug').in('id', ids) : { data: [] };
+  const sm = Object.fromEntries(st.map(s => [s.id, s]));
+  const R = { quality: 'الجودة', no_reply: 'ما يرد', wrong_info: 'معلومات غلط', unlicensed: 'غير مرخص', other: 'أخرى', suggestion: 'اقتراح' };
+  $('#view').innerHTML = `${H('البلاغات')}<div class="col" style="gap:8px">${data.length ? data.map(r => `<div class="card pad col" style="gap:6px"><div class="row between wrapx"><b>${sm[r.store_id] ? `<a href="${storeUrl(sm[r.store_id].slug)}" target="_blank" rel="noopener">${esc(sm[r.store_id].name)}</a>` : 'عام'} · ${R[r.reason]}</b><span class="tiny muted">${ago(r.created_at)}</span></div>
+<p class="small" style="margin:0;white-space:pre-line">${esc(r.details || '')}</p>${r.contact ? `<span class="tiny muted">للتواصل: ${esc(r.contact)}</span>` : ''}
+<div class="row wrapx" style="gap:8px"><label class="sr" for="rs${r.id}">الحالة</label><select class="select" id="rs${r.id}" data-r="${r.id}" style="width:auto;min-height:38px;font-size:13.5px"><option value="new" ${r.status === 'new' ? 'selected' : ''}>جديد</option><option value="reviewed" ${r.status === 'reviewed' ? 'selected' : ''}>تمت المراجعة</option><option value="closed" ${r.status === 'closed' ? 'selected' : ''}>مغلق</option></select></div></div>`).join('') : '<div class="card empty"><b>ما فيه بلاغات</b></div>'}</div>`;
+  $$('[data-r]').forEach(s => s.onchange = async () => { const { error } = await sb.from('reports').update({ status: s.value }).eq('id', s.dataset.r); if (error) return toast(errMsg(error), true); toast('انحفظ'); badges(); });
+}
+
+// ---------- التحقق بخطوتين للمشرف ----------
+async function mfaGate() {
+  const r = await myRole(true);
+  if (!r?.mfa_required || r.aal === 'aal2') return true;
+  const { data: f } = await sb.auth.mfa.listFactors();
+  const verified = (f?.totp || []).find(x => x.status === 'verified');
+  const box = inner => app.innerHTML = `<div class="wrap" style="max-width:480px;padding-block:24px"><div class="card col" style="gap:14px;padding:22px">${inner}</div></div>`;
+  return new Promise(resolve => {
+    const ask = async factorId => {
+      box(`<div class="row" style="gap:10px">${ic('shield', 26, 'style="color:var(--g)"')}<h1 class="h2">رمز التحقق</h1></div>
+<p class="small muted" style="margin:0">افتح تطبيق المصادقة في جوالك (مثل Google Authenticator) واكتب الرمز اللي فيه لسوق المشاريع.</p>
+<form id="mf" class="col"><label class="sr" for="mc">الرمز</label><input class="input num" id="mc" inputmode="numeric" autocomplete="one-time-code" maxlength="6" dir="ltr" style="text-align:center;font-size:22px;letter-spacing:6px" required><div class="err" id="me" role="alert"></div><button class="btn btn-p">تحقق</button></form>`);
+      $('#mc').focus();
+      $('#mf').onsubmit = async e => {
+        e.preventDefault(); const b = e.submitter; busy(b, true);
+        const { error } = await sb.auth.mfa.challengeAndVerify({ factorId, code: $('#mc').value.trim() });
+        busy(b, false);
+        if (error) return $('#me').textContent = errMsg(error);
+        sessionStorage.removeItem('sq_role'); resolve(true);
+      };
+    };
+    if (verified) return ask(verified.id);
+    (async () => {
+      for (const x of (f?.all || []).filter(x => x.status === 'unverified')) await sb.auth.mfa.unenroll({ factorId: x.id });
+      const { data, error } = await sb.auth.mfa.enroll({ factorType: 'totp', friendlyName: 'سوق المشاريع ' + Date.now().toString(36) });
+      if (error) { box(`<div class="note n-bad">${esc(errMsg(error))}</div>`); return resolve(false); }
+      box(`<div class="row" style="gap:10px">${ic('shield', 26, 'style="color:var(--g)"')}<h1 class="h2">فعّل التحقق بخطوتين</h1></div>
+<p class="small" style="margin:0;line-height:1.8">لوحة الإدارة محمية برمز من جوالك، عشان لو أحد عرف كلمة المرور ما يقدر يدخل.</p>
+<ol class="small" style="margin:0;padding-inline-start:20px;line-height:2"><li>نزّل تطبيق Google Authenticator أو Microsoft Authenticator.</li><li>امسح الرمز هذا من التطبيق.</li><li>اكتب الرقم اللي يطلع لك.</li></ol>
+<img src="${esc(data.totp.qr_code)}" alt="رمز QR للتطبيق" style="width:200px;height:200px;margin:auto;background:#fff;border-radius:12px;padding:8px;border:1px solid var(--line)">
+<details class="small"><summary>ما تقدر تمسح؟ اكتب المفتاح يدوي</summary><div class="card num" dir="ltr" style="padding:8px;margin-top:6px;word-break:break-all;text-align:left">${esc(data.totp.secret)}</div></details>
+<span class="tiny muted">احتفظ بالتطبيق. إذا ضاع جوالك، تقدر تفتح القفل من ملف التحديث (السطر الأول فيه).</span>
+<button class="btn btn-p" id="nx">مسحته، كمّل</button>`);
+      $('#nx').onclick = () => ask(data.id);
+    })();
+  });
+}
+
+// ---------- المشاكل على الطلبات ----------
+let caseF = 'escalated';
+async function vCases() {
+  let q = sb.from('order_cases').select('*').order('updated_at', { ascending: false }).limit(150);
+  if (caseF === 'escalated') q = q.eq('status', 'escalated'); else if (caseF === 'open') q = q.in('status', ['open', 'replied']); else if (caseF === 'closed') q = q.in('status', ['resolved', 'closed']);
+  const { data, error } = await q; if (error) throw error;
+  const oids = data.map(c => c.order_id), sids = [...new Set(data.map(c => c.store_id))];
+  const [{ data: ords }, { data: sts }] = await Promise.all([
+    oids.length ? sb.from('orders').select('id,number,token,customer_name,customer_whatsapp,subtotal,status').in('id', oids) : { data: [] },
+    sids.length ? sb.from('stores').select('id,name,slug,whatsapp').in('id', sids) : { data: [] }]);
+  const om = Object.fromEntries(ords.map(o => [o.id, o])), sm = Object.fromEntries(sts.map(s => [s.id, s]));
+  const CS = { open: ['تنتظر التاجر', 'b-warn'], replied: ['رد التاجر', 'b-new'], escalated: ['عند الإدارة', 'b-bad'], resolved: ['انحلت', 'b-ok'], closed: ['مغلقة', 'b-ok'] };
+  $('#view').innerHTML = `${H('المشاكل على الطلبات', 'المحولة للإدارة أول. الدفع خارج المنصة، فدورنا نسمع الطرفين ونوصي ونوقف المتجر اللي تتكرر عليه المشاكل')}
+<div class="tabs" style="max-width:520px;margin-bottom:12px">${[['escalated', 'عند الإدارة'], ['open', 'مفتوحة'], ['closed', 'منتهية'], ['all', 'الكل']].map(([k, l]) => `<button data-cf="${k}" aria-selected="${k === caseF}">${l}</button>`).join('')}</div>
+<div class="col" style="gap:10px">${data.length ? data.map(c => { const o = om[c.order_id] || {}, s = sm[c.store_id] || {}; return `<article class="card ocard"><div class="oh"><b>${esc(o.number || '')}</b><span class="badge ${CS[c.status][1]}">${CS[c.status][0]}</span><span class="grow"></span><span class="tiny muted">${ago(c.created_at)}</span></div>
+<div class="ob"><span class="small"><b>${CASE_KINDS[c.kind]}</b> · المتجر: <a href="${storeUrl(s.slug)}" target="_blank" rel="noopener">${esc(s.name || '')}</a> · العميل: ${esc(o.customer_name || '')}</span>
+<p class="small" style="margin:0;white-space:pre-line"><b>العميل:</b> ${esc(c.details)}</p>
+${c.merchant_reply ? `<p class="small" style="margin:0;white-space:pre-line"><b>التاجر:</b> ${esc(c.merchant_reply)}</p>` : '<span class="small err">التاجر ما رد</span>'}
+${c.admin_note ? `<div class="note n-gold small"><b>ملاحظة الإدارة:</b> ${esc(c.admin_note)}</div>` : ''}${c.outcome ? `<div class="note n-ok small"><b>النتيجة:</b> ${esc(c.outcome)}</div>` : ''}
+<div class="row wrapx" style="gap:8px"><a class="btn btn-l btn-sm" href="${trackUrl(o.token)}" target="_blank" rel="noopener">${ic('eye', 16)} الطلب</a>${o.customer_whatsapp ? `<a class="btn btn-wa btn-sm" href="${waLink(o.customer_whatsapp, `السلام عليكم، معك إدارة سوق المشاريع بخصوص المشكلة على طلبك ${o.number}`)}" target="_blank" rel="noopener">${ic('wa', 16)} العميل</a>` : ''}${s.whatsapp ? `<a class="btn btn-wa btn-sm" href="${waLink(s.whatsapp, `السلام عليكم، معك إدارة سوق المشاريع بخصوص المشكلة على الطلب ${o.number}`)}" target="_blank" rel="noopener">${ic('wa', 16)} التاجر</a>` : ''}<button class="btn btn-p btn-sm" data-dec="${c.id}">قرار الإدارة</button></div></div></article>`; }).join('') : '<div class="card empty"><b>ما فيه مشاكل هني</b></div>'}</div>`;
+  $$('[data-cf]').forEach(b => b.onclick = () => { caseF = b.dataset.cf; vCases(); });
+  $$('[data-dec]').forEach(b => b.onclick = () => {
+    const c = data.find(x => x.id == b.dataset.dec);
+    const s = sheet('قرار الإدارة', `<form class="col" id="df"><div class="field"><label class="label" for="ds">الحالة</label><select class="select" id="ds">${[['escalated', 'عند الإدارة (نتابع)'], ['resolved', 'انحلت'], ['closed', 'مغلقة بدون حل']].map(([k, l]) => `<option value="${k}" ${k === c.status ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
+<div class="field"><label class="label" for="dn">ملاحظة داخلية</label><textarea class="textarea" id="dn" maxlength="1000">${esc(c.admin_note || '')}</textarea></div>
+<div class="field"><label class="label" for="do">النتيجة (يشوفها العميل والتاجر)</label><input class="input" id="do" maxlength="300" value="${esc(c.outcome || '')}" placeholder="مثال: التاجر عوض العميل بطلب جديد"></div>
+<button class="btn btn-p">احفظ</button></form>`);
+    $('#df', s.body).onsubmit = async e => { e.preventDefault(); const { error } = await sb.rpc('admin_case', { p_case: c.id, p_status: $('#ds', s.body).value, p_note: $('#dn', s.body).value, p_outcome: $('#do', s.body).value }); if (error) return toast(errMsg(error), true); s.close(); toast('انحفظ'); badges(); vCases(); };
+  });
+}
+
+// ---------- التقييمات ----------
+async function vReviews() {
+  const { data, error } = await sb.from('reviews').select('*').order('created_at', { ascending: false }).limit(150); if (error) throw error;
+  const sids = [...new Set(data.map(r => r.store_id))];
+  const { data: st } = sids.length ? await sb.from('stores').select('id,name,slug').in('id', sids) : { data: [] };
+  const sm = Object.fromEntries(st.map(s => [s.id, s]));
+  $('#view').innerHTML = `${H('التقييمات', 'كل تقييم من طلب مكتمل. أخفِ المسيء أو المخالف بس، وما ينحسب في تقييم المتجر')}
+<div class="card pad">${data.length ? data.map(r => `<div class="review"><div class="row between wrapx"><span class="small"><b>${esc(r.author || 'عميل')}</b> عن <a href="${storeUrl(sm[r.store_id]?.slug)}" target="_blank" rel="noopener">${esc(sm[r.store_id]?.name || '')}</a> ${r.hidden ? '<span class="badge b-bad">مخفي</span>' : ''}</span><span class="row" style="gap:6px">${stars(r.rating, 13)}<span class="tiny muted">${ago(r.created_at)}</span></span></div>
+${r.comment ? `<p class="small" style="margin:0">${esc(r.comment)}</p>` : ''}${r.reply ? `<div class="rp"><b class="tiny">رد المتجر:</b> ${esc(r.reply)}</div>` : ''}
+<button class="link small" data-hide="${r.id}" data-h="${r.hidden ? 0 : 1}" style="align-self:flex-start">${r.hidden ? 'أظهره' : 'أخفِه'}</button></div>`).join('') : '<p class="small muted" style="margin:0">ما فيه تقييمات بعد.</p>'}</div>`;
+  $$('[data-hide]').forEach(b => b.onclick = async () => { const { error } = await sb.rpc('admin_hide_review', { p_review: +b.dataset.hide, p_hidden: b.dataset.h === '1' }); if (error) return toast(errMsg(error), true); toast('انحفظ'); vReviews(); });
+}
+
+// ---------- الشركاء: الطلبات والدليل ----------
+const PK = { delivery: 'شركة توصيل', courier: 'مندوب مستقل', supplier: 'مورد', sponsor: 'جهة داعمة' };
+let pTab = 'apps';
+async function vPartners() {
+  const [{ data: apps }, { data: list }] = await Promise.all([
+    sb.from('partner_applications').select('*').order('created_at', { ascending: false }).limit(200),
+    sb.from('partners').select('*').order('created_at', { ascending: false })]);
+  $('#view').innerHTML = `${H('الشركاء', 'اقبل الطلب ويطلع في دليل الشركاء، والتجار يشوفونه في "أرسل للمندوب" داخل الطلب')}
+<div class="row between wrapx" style="gap:8px;margin-bottom:12px"><div class="tabs" style="min-width:300px"><button data-pt="apps" aria-selected="${pTab === 'apps'}">الطلبات (${apps.filter(a => a.status === 'new').length})</button><button data-pt="dir" aria-selected="${pTab === 'dir'}">الدليل (${list.length})</button></div><button class="btn btn-p btn-sm" id="addPt">${ic('plus', 16)} شريك يدوي</button></div>
+<div class="col" style="gap:8px">${pTab === 'apps' ? (apps.length ? apps.map(p => `<div class="card pad col" style="gap:6px"><div class="row between wrapx"><b>${esc(p.org_name)} <span class="badge b-new">${PK[p.kind]}</span></b><span class="tiny muted">${ago(p.created_at)}</span></div>
+<span class="small">${esc(p.contact_name || '')}${p.emirate ? ' · ' + esc(p.emirate) : ''}</span>
+<div class="row wrapx small" style="gap:12px">${p.phone ? `<a href="${waLink(p.phone)}" target="_blank" rel="noopener" dir="ltr">${esc(p.phone)}</a>` : ''}${p.email ? `<a href="mailto:${esc(p.email)}" dir="ltr">${esc(p.email)}</a>` : ''}</div>
+${p.details ? `<p class="small muted" style="margin:0;white-space:pre-line">${esc(p.details)}</p>` : ''}
+<div class="row wrapx" style="gap:8px"><label class="sr" for="ps${p.id}">الحالة</label><select class="select" id="ps${p.id}" data-p="${p.id}" style="width:auto;min-height:38px;font-size:13.5px">${[['new', 'جديد'], ['contacted', 'تم التواصل'], ['approved', 'مقبول'], ['rejected', 'مرفوض']].map(([k, l]) => `<option value="${k}" ${k === p.status ? 'selected' : ''}>${l}</option>`).join('')}</select>${p.status !== 'approved' ? `<button class="btn btn-p btn-sm" data-ap="${p.id}">${ic('check', 16)} اقبل وأضف للدليل</button>` : '<span class="badge b-ok">في الدليل</span>'}</div></div>`).join('') : '<div class="card empty"><b>ما فيه طلبات</b></div>')
+      : (list.length ? list.map(p => `<button class="card row" data-ed="${p.id}" style="padding:10px 12px;gap:12px;text-align:right;cursor:pointer;width:100%"><span style="width:44px;height:44px;border-radius:12px;background:#EAF2EE;overflow:hidden;flex:none;display:flex;align-items:center;justify-content:center;color:var(--g)">${p.logo_url ? `<img src="${esc(p.logo_url)}" alt="" style="width:100%;height:100%;object-fit:cover">` : ic('users', 20)}</span><span class="grow col" style="gap:2px"><b>${esc(p.name)}</b><span class="tiny muted">${PK[p.kind]} · ${p.emirates?.length ? p.emirates.join('، ') : 'كل الإمارات'}</span></span>${p.is_featured ? '<span class="badge b-feat">مميز</span>' : ''}<span class="badge ${p.is_active ? 'b-ok' : 'b-bad'}">${p.is_active ? 'ظاهر' : 'مخفي'}</span></button>`).join('') : '<div class="card empty"><b>الدليل فاضي</b>اقبل طلبات الشراكة أو أضف شريك يدوي.</div>')}</div>`;
+  $$('[data-pt]').forEach(b => b.onclick = () => { pTab = b.dataset.pt; vPartners(); });
+  $$('[data-p]').forEach(s => s.onchange = async () => { const { error } = await sb.from('partner_applications').update({ status: s.value }).eq('id', s.dataset.p); if (error) return toast(errMsg(error), true); toast('انحفظ'); badges(); });
+  $$('[data-ap]').forEach(b => b.onclick = async () => { busy(b, true); const { data: id, error } = await sb.rpc('admin_approve_partner', { p_app: +b.dataset.ap }); busy(b, false); if (error) return toast(errMsg(error), true); badges(); const { data: p } = await sb.from('partners').select('*').eq('id', id).single(); toast('انضاف للدليل. كمّل بياناته'); partnerSheet(p); });
+  $$('[data-ed]').forEach(b => b.onclick = () => partnerSheet(list.find(x => x.id == b.dataset.ed)));
+  $('#addPt').onclick = () => partnerSheet(null);
+}
+function partnerSheet(p) {
+  let logo = p?.logo_url || '';
+  const s = sheet(p ? p.name : 'شريك جديد', `<form class="col" id="ptf" novalidate>
+<div class="row" style="gap:12px"><span id="lg" style="width:64px;height:64px;border-radius:14px;background:#EAF2EE;overflow:hidden;display:flex;align-items:center;justify-content:center;color:var(--g)">${logo ? `<img src="${esc(logo)}" alt="" style="width:100%;height:100%;object-fit:cover">` : ic('image', 22)}</span><label class="btn btn-l btn-sm" for="lgf">الشعار</label><input type="file" id="lgf" accept="image/*" class="sr"></div>
+<div class="g sm-2" style="gap:10px"><div class="field"><label class="label" for="pn">الاسم</label><input class="input" id="pn" maxlength="120" value="${esc(p?.name || '')}" required></div>
+<div class="field"><label class="label" for="pk">النوع</label><select class="select" id="pk">${Object.entries(PK).map(([k, l]) => `<option value="${k}" ${k === p?.kind ? 'selected' : ''}>${l}</option>`).join('')}</select></div></div>
+<div class="field"><label class="label" for="psv">الخدمات باختصار</label><input class="input" id="psv" maxlength="300" value="${esc(p?.services || '')}" placeholder="مثال: توصيل نفس اليوم، مبرد"></div>
+<div class="field"><label class="label" for="pa">نبذة</label><textarea class="textarea" id="pa" maxlength="600">${esc(p?.about || '')}</textarea></div>
+<div class="field"><span class="label">الإمارات (فاضي = كل الإمارات)</span><div class="row wrapx" style="gap:8px">${EMIRATES.map(e => `<label class="chip" style="cursor:pointer"><input type="checkbox" data-pe value="${e}" ${p?.emirates?.includes(e) ? 'checked' : ''} style="accent-color:var(--g)"> ${e}</label>`).join('')}</div></div>
+<div class="g sm-2" style="gap:10px"><div class="field"><label class="label" for="pw">واتساب</label><input class="input" id="pw" dir="ltr" value="${esc(p?.whatsapp || '')}" placeholder="9715xxxxxxxx"></div>
+<div class="field"><label class="label" for="pph">هاتف</label><input class="input" id="pph" dir="ltr" value="${esc(p?.phone || '')}"></div>
+<div class="field"><label class="label" for="pws">الموقع</label><input class="input" id="pws" dir="ltr" value="${esc(p?.website || '')}"></div>
+<div class="field"><label class="label" for="pig">انستقرام</label><input class="input" id="pig" dir="ltr" value="${esc(p?.instagram || '')}"></div></div>
+<label class="switch"><input type="checkbox" id="pac" ${!p || p.is_active ? 'checked' : ''}><span class="tr"></span><span>ظاهر في الدليل</span></label>
+<label class="switch"><input type="checkbox" id="pft" ${p?.is_featured ? 'checked' : ''}><span class="tr"></span><span>شريك مميز (يطلع أول)</span></label>
+<div class="err" id="pe" role="alert"></div><button class="btn btn-p">احفظ</button></form>`);
+  $('#lgf', s.body).onchange = async e => { const f = e.target.files[0]; if (!f) return; try { logo = await uploadImage('partners', f, { folder: 'l', max: 400, thumb: 0, square: true }); $('#lg', s.body).innerHTML = `<img src="${esc(logo)}" alt="" style="width:100%;height:100%;object-fit:cover">`; } catch (er) { toast(errMsg(er), true); } };
+  $('#ptf', s.body).onsubmit = async e => {
+    e.preventDefault();
+    const wa = $('#pw', s.body).value.replace(/[^0-9]/g, '').replace(/^05/, '9715');
+    const row = { name: $('#pn', s.body).value.trim(), kind: $('#pk', s.body).value, services: $('#psv', s.body).value.trim() || null, about: $('#pa', s.body).value.trim() || null,
+      emirates: $$('[data-pe]:checked', s.body).map(c => c.value), whatsapp: wa || null, phone: $('#pph', s.body).value.trim() || null, website: $('#pws', s.body).value.trim() || null,
+      instagram: $('#pig', s.body).value.trim() || null, logo_url: logo || null, is_active: $('#pac', s.body).checked, is_featured: $('#pft', s.body).checked, updated_at: new Date().toISOString() };
+    if (row.name.length < 2) return $('#pe', s.body).textContent = 'اكتب الاسم';
+    if (wa && !/^[0-9]{9,15}$/.test(wa)) return $('#pe', s.body).textContent = 'رقم الواتساب غير صحيح';
+    const b = e.submitter; busy(b, true);
+    const { error } = p ? await sb.from('partners').update(row).eq('id', p.id) : await sb.from('partners').insert(row);
+    busy(b, false); if (error) return $('#pe', s.body).textContent = errMsg(error);
+    s.close(); toast('انحفظ'); pTab = 'dir'; vPartners();
+  };
+}
+
+
+// ---------- المدونة ----------
+const PKIND = { article: 'دليل', discussion: 'نقاش مفتوح', news: 'خبر' };
+let bTab = 'posts';
+async function vBlog() {
+  const [{ data: posts }, { data: cms }] = await Promise.all([
+    sb.from('posts').select('*').order('pinned', { ascending: false }).order('published_at', { ascending: false }),
+    sb.from('post_comments').select('*').order('created_at', { ascending: false }).limit(150)]);
+  const pm = Object.fromEntries(posts.map(p => [p.id, p]));
+  $('#view').innerHTML = `${H('المدونة', 'اكتب أدلة وأخبار، وافتح نقاشات يصوت عليها التجار والعملاء')}
+<div class="row between wrapx" style="gap:8px;margin-bottom:12px"><div class="tabs" style="min-width:300px"><button data-bt="posts" aria-selected="${bTab === 'posts'}">المواضيع (${posts.length})</button><button data-bt="cm" aria-selected="${bTab === 'cm'}">التعليقات (${cms.length})</button></div><button class="btn btn-p btn-sm" id="np">${ic('plus', 16)} موضوع جديد</button></div>
+<div class="col" style="gap:8px">${bTab === 'posts' ? posts.map(p => `<button class="card row" data-pe="${p.id}" style="padding:10px 12px;gap:10px;text-align:right;cursor:pointer;width:100%"><span class="grow col" style="gap:2px"><b class="clamp1">${esc(p.title)}</b><span class="tiny muted">${PKIND[p.kind]} · ${n(p.views)} مشاهدة · ${n(p.comments_count)} تعليق${p.kind === 'discussion' ? ` · ${n(p.votes_up)} يؤيد / ${n(p.votes_down)} ما يؤيد` : ''}</span></span>${p.pinned ? '<span class="badge b-feat">مثبت</span>' : ''}<span class="badge ${p.status === 'published' ? 'b-ok' : 'b-warn'}">${p.status === 'published' ? 'منشور' : 'مسودة'}</span></button>`).join('')
+      : cms.length ? cms.map(c => `<div class="card pad col" style="gap:4px"><div class="row between wrapx"><span class="small"><b>${esc(c.author)}</b> على <a href="post.html?s=${encodeURIComponent(pm[c.post_id]?.slug || '')}" target="_blank" rel="noopener">${esc(pm[c.post_id]?.title || '')}</a> ${c.hidden ? '<span class="badge b-bad">مخفي</span>' : ''}</span><span class="tiny muted">${ago(c.created_at)}</span></div><p class="small" style="margin:0;white-space:pre-line">${esc(c.body)}</p><button class="link small" data-hc="${c.id}" data-h="${c.hidden ? 0 : 1}" style="align-self:flex-start">${c.hidden ? 'أظهره' : 'أخفِه'}</button></div>`).join('') : '<div class="card empty"><b>ما فيه تعليقات</b></div>'}</div>`;
+  $$('[data-bt]').forEach(b => b.onclick = () => { bTab = b.dataset.bt; vBlog(); });
+  $('#np').onclick = () => postSheet(null);
+  $$('[data-pe]').forEach(b => b.onclick = () => postSheet(posts.find(p => p.id == b.dataset.pe)));
+  $$('[data-hc]').forEach(b => b.onclick = async () => { const { error } = await sb.rpc('admin_hide_comment', { p_comment: +b.dataset.hc, p_hidden: b.dataset.h === '1' }); if (error) return toast(errMsg(error), true); toast('انحفظ'); vBlog(); });
+}
+function postSheet(p) {
+  const s = sheet(p ? 'تعديل الموضوع' : 'موضوع جديد', `<form class="col" id="bf" novalidate>
+<div class="g sm-2" style="gap:10px"><div class="field"><label class="label" for="bk">النوع</label><select class="select" id="bk">${Object.entries(PKIND).map(([k, l]) => `<option value="${k}" ${k === (p?.kind || 'article') ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
+<div class="field"><label class="label" for="bs">الحالة</label><select class="select" id="bs"><option value="published" ${p?.status !== 'draft' ? 'selected' : ''}>منشور</option><option value="draft" ${p?.status === 'draft' ? 'selected' : ''}>مسودة</option></select></div></div>
+<div class="field"><label class="label" for="bt">العنوان</label><input class="input" id="bt" maxlength="160" value="${esc(p?.title || '')}" required></div>
+<div class="field"><label class="label" for="bsl">الرابط (إنجليزي)</label><input class="input" id="bsl" dir="ltr" maxlength="80" value="${esc(p?.slug || '')}" placeholder="مثال: how-to-price-products"><span class="hint">حروف إنجليزية صغيرة وأرقام وشرطة.</span></div>
+<div class="field"><label class="label" for="be">ملخص قصير</label><input class="input" id="be" maxlength="300" value="${esc(p?.excerpt || '')}"></div>
+<div class="field"><label class="label" for="bb">النص</label><textarea class="textarea" id="bb" style="min-height:260px;font-size:14px" maxlength="60000">${esc(p?.body || '')}</textarea>
+<span class="hint">## عنوان · ### عنوان فرعي · - نقطة · **عريض** · [نص](https://رابط) · سطر فاضي بين الفقرات · الجداول: | عمود | عمود |</span></div>
+<details><summary class="small" style="cursor:pointer;font-weight:800">معاينة</summary><div class="card pad prose" id="bpv" style="margin-top:8px"></div></details>
+<label class="switch"><input type="checkbox" id="bp" ${p?.pinned ? 'checked' : ''}><span class="tr"></span><span>مثبت أول المدونة</span></label>
+<label class="switch"><input type="checkbox" id="bc" ${p?.allow_comments !== false ? 'checked' : ''}><span class="tr"></span><span>التعليقات مفتوحة</span></label>
+<div class="err" id="ber" role="alert"></div>
+<div class="row" style="gap:8px"><button class="btn btn-p grow">احفظ</button>${p ? `<a class="btn btn-l" href="post.html?s=${encodeURIComponent(p.slug)}" target="_blank" rel="noopener">${ic('eye', 18)}</a><button type="button" class="btn btn-bad" id="bdel" aria-label="حذف">${ic('trash', 18)}</button>` : ''}</div></form>`, { wide: true });
+  const pv = () => $('#bpv', s.body).innerHTML = md($('#bb', s.body).value);
+  $('#bb', s.body).oninput = pv; pv();
+  $('#bt', s.body).oninput = e => { if (!p && !$('#bsl', s.body).dataset.t) $('#bsl', s.body).value = 'post-' + Date.now().toString(36); };
+  $('#bsl', s.body).oninput = e => e.target.dataset.t = '1';
+  $('#bf', s.body).onsubmit = async e => {
+    e.preventDefault();
+    const row = { kind: $('#bk', s.body).value, status: $('#bs', s.body).value, title: $('#bt', s.body).value.trim(), slug: $('#bsl', s.body).value.trim().toLowerCase(),
+      excerpt: $('#be', s.body).value.trim() || null, body: $('#bb', s.body).value, pinned: $('#bp', s.body).checked, allow_comments: $('#bc', s.body).checked, updated_at: new Date().toISOString() };
+    if (row.title.length < 3) return $('#ber', s.body).textContent = 'اكتب العنوان';
+    if (!/^[a-z0-9][a-z0-9-]{2,79}$/.test(row.slug)) return $('#ber', s.body).textContent = 'الرابط لازم حروف إنجليزية صغيرة وأرقام وشرطة (3 أحرف أو أكثر)';
+    if (row.status === 'published' && !p?.published_at) row.published_at = new Date().toISOString();
+    const b = e.submitter; busy(b, true);
+    const { error } = p ? await sb.from('posts').update(row).eq('id', p.id) : await sb.from('posts').insert(row);
+    busy(b, false); if (error) return $('#ber', s.body).textContent = /posts_slug_key/.test(error.message) ? 'الرابط مستخدم، اختر غيره' : errMsg(error);
+    s.close(); toast('انحفظ'); bTab = 'posts'; vBlog();
+  };
+  const d = $('#bdel', s.body); if (d) d.onclick = async () => { if (!await confirmBox('تحذف الموضوع وكل تعليقاته؟', 'احذف', true)) return; const { error } = await sb.from('posts').delete().eq('id', p.id); if (error) return toast(errMsg(error), true); s.close(); toast('انحذف'); vBlog(); };
+}
+
+// ---------- سجل الإدارة ----------
+async function vLog() {
+  const { data, error } = await sb.from('admin_log').select('*').order('created_at', { ascending: false }).limit(200); if (error) throw error;
+  const A = { 'stores.update': 'تعديل متجر', 'stores.delete': 'حذف متجر', 'products.update': 'تعديل منتج', 'products.delete': 'حذف منتج', 'license_requests.update': 'مراجعة رخصة', 'store_claims.insert': 'رابط تسليم', 'store_claims.update': 'رابط تسليم', 'order_cases.update': 'قرار مشكلة', 'reviews.update': 'إخفاء/إظهار تقييم', 'posts.insert': 'موضوع جديد', 'posts.update': 'تعديل موضوع', 'posts.delete': 'حذف موضوع', 'partners.insert': 'إضافة شريك', 'partners.update': 'تعديل شريك', 'partner_applications.update': 'طلب شراكة', 'reports.update': 'بلاغ' };
+  $('#view').innerHTML = `${H('سجل الإدارة', 'كل تعديل يسويه مشرف ينحفظ هني تلقائياً، وما ينحذف')}
+<div class="card tscroll"><table class="tbl"><thead><tr><th>الوقت</th><th>العملية</th><th>رقم</th><th>التغيير</th></tr></thead><tbody>
+${data.length ? data.map(l => `<tr><td class="small muted nowrap">${ago(l.created_at)}</td><td>${A[l.action] || esc(l.action)}</td><td class="num small">${esc(l.target || '')}</td><td class="small" dir="ltr" style="text-align:left;max-width:380px;word-break:break-word">${esc(JSON.stringify(l.details || {})).slice(0, 220)}</td></tr>`).join('') : '<tr><td colspan="4" class="muted" style="text-align:center">ما فيه عمليات بعد</td></tr>'}
+</tbody></table></div>`;
+}
+
+// ---------- طلبات حذف الحساب ----------
+async function vDeletions() {
+  const { data, error } = await sb.from('deletion_requests').select('*').order('created_at', { ascending: false }).limit(100); if (error) throw error;
+  $('#view').innerHTML = `${H('طلبات حذف الحساب', 'بيانات العميل انحذفت تلقائياً. باقي تحذف الحساب نفسه من Supabase')}
+<div class="note n-info small" style="margin-bottom:12px">Supabase › Authentication › Users › ابحث بالإيميل › Delete user. بعدها اضغط "تم" هني.</div>
+<div class="col" style="gap:8px">${data.length ? data.map(d => `<div class="card pad row wrapx" style="gap:10px"><span class="grow"><b dir="ltr">${esc(d.email || d.user_id)}</b><span class="tiny muted" style="display:block">${ago(d.created_at)}</span></span>${d.done ? '<span class="badge b-ok">تم</span>' : `<button class="btn btn-p btn-sm" data-dn="${d.id}">تم الحذف</button>`}</div>`).join('') : '<div class="card empty"><b>ما فيه طلبات</b></div>'}</div>`;
+  $$('[data-dn]').forEach(b => b.onclick = async () => { const { error } = await sb.from('deletion_requests').update({ done: true }).eq('id', b.dataset.dn); if (error) return toast(errMsg(error), true); badges(); vDeletions(); });
+}
+
+const V = { home: vHome, stores: vStores, licenses: vLicenses, orders: vOrders, cases: vCases, reviews: vReviews, partners: vPartners, blog: vBlog, tickets: vTickets, reports: vReports, log: vLog, deletions: vDeletions };
+boot();
+
+const __st = document.createElement('style'); __st.textContent = '.prose{line-height:2;color:var(--ink2)}.prose h2,.prose h3{margin:14px 0 6px;color:var(--g)}.prose p{margin:0 0 10px}.prose ul{padding-inline-start:20px}'; document.head.appendChild(__st);
