@@ -1,9 +1,10 @@
-# سوق المشاريع: النسخة 2.1 (ليوا)
+# سوق المشاريع: النسخة 2.1
 
 موقع ثابت (HTML + JavaScript) مربوط بقاعدة Supabase. ما يحتاج سيرفر ولا build.
 
 ```
-site/                         ← الموقع (Render › Publish Directory = site)
+site/                         ← الموقع الجديد (Render › Publish Directory = site)
+(ملفات النسخة الأولى باقية في جذر المستودع كمرجع، بس ما تنعرض)
   assets/js/config.js         ← رابط Supabase والمفتاح العام وإعدادات الدعم والإعلانات
 supabase/
   schema.sql                  ← القاعدة الأساسية (موجودة من قبل)
@@ -23,11 +24,11 @@ pg_cron ينهي الطلبات اللي ما رد عليها التاجر خل�
 
 ## 2) إعداد الدخول (Auth)
 **Authentication › URL Configuration**
-- Site URL: `https://liwa-sunrise-farm-idq0.onrender.com`
+- Site URL: `https://souqalmasharie.onrender.com`
 - Redirect URLs:
-  `https://liwa-sunrise-farm-idq0.onrender.com/login.html`
-  `https://liwa-sunrise-farm-idq0.onrender.com/dashboard.html`
-  `https://liwa-sunrise-farm-idq0.onrender.com/account.html`
+  `https://souqalmasharie.onrender.com/login.html`
+  `https://souqalmasharie.onrender.com/dashboard.html`
+  `https://souqalmasharie.onrender.com/account.html`
 
 ## 3) حساب الإدارة
 1. سجّل من الموقع (`login.html` › حساب جديد) بإيميل الإدارة وفعّله.
@@ -39,12 +40,15 @@ pg_cron ينهي الطلبات اللي ما رد عليها التاجر خل�
 3. أول ما تدخل `admin.html` بيطلب منك ربط تطبيق المصادقة (Google Authenticator أو غيره). هذا إجباري للإدارة.
 
 ## 4) الرفع
-في Codespaces داخل repo `Liwa-sunrise-Farm`:
+في Codespaces داخل repo `souqalmasharie`:
 ```bash
 unzip -o souq-v21.zip && rm souq-v21.zip
 git add -A && git commit -m "v2.1: مجاني، ترتيب، مدونة، QR بالشعار" && git push
 ```
-Render ينشر تلقائياً خلال دقيقة أو دقيقتين.
+مرة وحدة بس: في Render افتح خدمة `souqalmasharie` › **Settings** › **Publish Directory** واكتب `site` واحفظ.
+بعدها Render ينشر تلقائياً مع كل push. وللرجوع للنسخة الأولى في أي وقت: رجّع Publish Directory إلى `.`
+
+الروابط القديمة (مثل `#/family/11` في أكواد QR المطبوعة، و`project-login.html` و`articles.html`) تتحول تلقائياً للصفحات الجديدة.
 
 ## 5) قبل الإطلاق الرسمي
 - **الإيميلات:** اربط SMTP خاص (مثل Resend) من **Authentication › Emails › SMTP**، لأن الإيميل الافتراضي محدود بعدد قليل بالساعة.

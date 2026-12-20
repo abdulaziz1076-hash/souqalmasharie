@@ -1,5 +1,17 @@
 import { sb, $, esc, ic, chrome, loadCats, skel, n, prodCard, storeCard, bindAdds, CAT_ICONS, CONFIGURED } from '../core.js?v=21';
 
+// روابط النسخة الأولى (#/family/11 وغيرها) تتحول للصفحات الجديدة، عشان الـ QR والروابط القديمة تشتغل
+{
+  const OLD_STORES = { 1: 'cards-play-qs', 2: 'motcha', 6: 'dukhon-hajar', 8: 'glow-tan', 11: 'sushi-crave' };
+  const p = decodeURIComponent(location.hash.replace(/^#\/?/, '')).split('/').filter(Boolean);
+  let to = null;
+  if ((p[0] === 'family' || p[0] === 'product') && p[1]) to = OLD_STORES[+p[1]] ? 'store.html?s=' + OLD_STORES[+p[1]] : 'market.html?v=stores';
+  else if (p[0] === 'projects') to = 'market.html?v=stores' + (p[2] && p[2] !== 'all' ? '&em=' + encodeURIComponent(p[2]) : '');
+  else if (p[0] === 'offers') to = 'market.html?f=offers';
+  else if (p[0] === 'favorites') to = 'favorites.html';
+  if (to) location.replace(to);
+}
+
 chrome({ tab: 'home', ad: true });
 const app = $('#app');
 app.innerHTML = `

@@ -5,3 +5,6 @@ Disallow: /cart.html
 Disallow: /track.html
 Disallow: /orders.html
 Disallow: /account.html
+Disallow: /auth/
+
+Sitemap: https://souqalmasharie.onrender.com/sitemap.xml

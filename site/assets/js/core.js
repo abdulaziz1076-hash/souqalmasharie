@@ -1,6 +1,12 @@
 // سوق المشاريع — الأساسيات المشتركة لكل الصفحات (النسخة 2.1)
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
-import { SUPABASE_URL, SUPABASE_ANON_KEY, SUPPORT_WHATSAPP, SUPPORT_EMAIL, SITE_URL, ADSENSE_CLIENT, GOOGLE_LOGIN } from './config.js?v=21';
+import * as CFG from './config.js?v=21';
+const { SUPABASE_URL, SUPABASE_ANON_KEY, SUPPORT_WHATSAPP, SUPPORT_EMAIL, SITE_URL, ADSENSE_CLIENT, GOOGLE_LOGIN } = CFG;
+// Google Analytics
+if (CFG.GA_ID && !/^(localhost|127\.)/.test(location.hostname)) {
+  const g = document.createElement('script'); g.async = true; g.src = 'https://www.googletagmanager.com/gtag/js?id=' + CFG.GA_ID; document.head.appendChild(g);
+  window.dataLayer = window.dataLayer || []; window.gtag = function () { dataLayer.push(arguments); }; gtag('js', new Date()); gtag('config', CFG.GA_ID, { anonymize_ip: true });
+}
 
 export { SUPPORT_WHATSAPP, SUPPORT_EMAIL, GOOGLE_LOGIN };
 export const sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {

@@ -19,3 +19,6 @@ export const ADSENSE_CLIENT = 'ca-pub-9181437960675118';
 
 // الدخول بحساب Google: خله false لين تفعّله من Supabase › Authentication › Providers › Google
 export const GOOGLE_LOGIN = false;
+
+// Google Analytics (نفس الرقم اللي كان في النسخة الأولى). خله فاضي عشان توقفه
+export const GA_ID = 'G-P5YLDRQQGE';
