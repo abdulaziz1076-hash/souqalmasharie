@@ -1,4 +1,4 @@
-import { sb, $, $$, esc, ic, chrome, loadCats, skel, prodCard, storeCard, bindAdds, CAT_ICONS, EMIRATES, qs, toast, setTitle, favItems, fav, myRole, CONFIGURED } from '../core.js?v=21';
+import { sb, $, $$, esc, ic, chrome, loadCats, skel, prodCard, storeCard, bindAdds, CAT_ICONS, EMIRATES, qs, toast, sheet, setTitle, favItems, fav, myRole, CONFIGURED } from '../core.js?v=21';
 
 const F = { fav: 'المفضلة', today: 'جاهز اليوم', preorder: 'طلب مسبق', offers: 'العروض', licensed: 'مرخص فقط', pickup: 'استلام من التاجر' };
 const st = {
@@ -10,17 +10,23 @@ const PER = 24;
 const app = $('#app');
 let CATS = [], ITEMS = [];
 
-app.innerHTML = `<div class="wrap" style="padding-top:16px">
-<div class="row between wrapx" style="gap:10px;margin-bottom:12px">
+app.innerHTML = `<div class="wrap mk" style="padding-top:16px">
+<div class="row between wrapx mk-top" style="gap:10px;margin-bottom:12px">
   <h1 class="h2" id="title">السوق</h1>
   <div class="tabs" role="tablist" aria-label="اعرض" style="min-width:220px"><button role="tab" data-v="products">المنتجات</button><button role="tab" data-v="stores">المتاجر</button></div>
 </div>
 <nav class="catrow" id="cats" aria-label="الأقسام" style="margin-bottom:12px">${skel(6, 80)}</nav>
-<div class="row wrapx" style="gap:8px;margin-bottom:10px">
+<div class="md-up row wrapx" style="gap:8px;margin-bottom:10px">
   <label class="sr" for="em">الإمارة</label><select class="select" id="em" style="width:auto;min-height:40px;font-size:13.5px;padding-block:4px"><option value="">كل الإمارات</option>${EMIRATES.map(e => `<option>${e}</option>`).join('')}</select>
   <label class="sr" for="so">الترتيب</label><select class="select" id="so" style="width:auto;min-height:40px;font-size:13.5px;padding-block:4px"></select>
   <div class="scroll-x grow" id="fl" style="min-width:0">${Object.entries(F).map(([k, l]) => `<button class="chip" data-f="${k}">${k === 'fav' ? ic('heart', 14) + ' ' : ''}${l}</button>`).join('')}</div>
 </div>
+<div class="sm-only mk-bar">
+  <button class="mk-btn" id="fbtn" type="button">${ic('filter', 18)}<span>الفلاتر</span><b class="mk-n" id="fn"></b></button>
+  <button class="mk-btn" id="sbtn" type="button">${ic('chart', 18)}<span id="sl">الأنسب</span></button>
+</div>
+<div class="sm-only mk-sub"><div class="mk-pills" id="pills"></div><span class="tiny muted" id="count2"></span></div>
+
 ${st.q ? `<div class="row small" style="gap:8px;margin-bottom:8px">نتائج البحث عن: <b>${esc(st.q)}</b> <a href="market.html" class="small">مسح</a></div>` : ''}
 <p class="small muted" id="count" style="margin:0 0 10px" aria-live="polite"></p>
 <div class="g sm-2 md-3 lg-5" id="grid">${skel(8, 260)}</div>
@@ -33,6 +39,12 @@ function syncUi() {
   $('#so').innerHTML = sorts().map(([k, l]) => `<option value="${k}" ${k === st.sort ? 'selected' : ''}>${l}</option>`).join('');
   if (!sorts().some(x => x[0] === st.sort)) st.sort = sorts()[0][0];
   $('#em').value = st.em;
+  $('#sl').textContent = (sorts().find(x => x[0] === st.sort) || sorts()[0])[1];
+  const act = [st.em && ['em', st.em], st.f && ['f', F[st.f]]].filter(Boolean);
+  $('#fn').textContent = act.length || '';
+  $('#fbtn').classList.toggle('on', act.length > 0);
+  $('#pills').innerHTML = act.map(([k, l]) => `<button class="chip on" data-rm="${k}">${esc(l)} ${ic('x', 14)}</button>`).join('');
+  $$('#pills [data-rm]').forEach(b => b.onclick = () => { st[b.dataset.rm] = ''; reset(); });
   $$('[data-f]').forEach(b => { b.classList.toggle('on', b.dataset.f === st.f); b.hidden = st.view === 'stores' && ['preorder', 'offers'].includes(b.dataset.f); });
   $$('#cats .cat').forEach(a => a.classList.toggle('on', a.dataset.cat === st.cat));
   const cn = CATS.find(c => c.slug === st.cat)?.name;
@@ -59,7 +71,7 @@ async function load(first = false) {
     $('#grid').innerHTML = list.length ? list.map(x => st.view === 'stores' ? storeCard(x) : prodCard(x)).join('')
       : `<div class="card empty" style="grid-column:1/-1"><b>ما عندك ${st.view === 'stores' ? 'متاجر' : 'منتجات'} في المفضلة${st.q || st.cat || st.em ? ' بهذا البحث' : ''}</b>اضغط على القلب ${ic('heart', 14)} في أي ${st.view === 'stores' ? 'متجر' : 'منتج'} عشان تحفظه هني.</div>`;
     if (st.view !== 'stores') bindAdds($('#grid'), list);
-    $('#count').textContent = list.length ? `${list.length} في المفضلة` : '';
+    $('#count').textContent = $('#count2').textContent = list.length ? `${list.length} في المفضلة` : '';
     return;
   }
   const args = { p_q: st.q || null, p_cat: st.cat || null, p_emirate: st.em || null, p_filter: st.f || null, p_sort: st.sort, p_limit: PER, p_offset: st.page * PER };
@@ -76,11 +88,34 @@ async function load(first = false) {
   st.page++; st.done = list.length < PER;
   $('#more').hidden = st.done;
   $('#count').textContent = ITEMS.length ? `${ITEMS.length}${st.done ? '' : '+'} ${st.view === 'stores' ? 'متجر' : 'منتج'}` : '';
+  $('#count2').textContent = $('#count').textContent;
 }
 
 $$('[data-v]').forEach(b => b.onclick = () => { if (st.view === b.dataset.v) return; st.view = b.dataset.v; st.sort = sorts()[0][0]; if (st.view === 'stores' && ['preorder', 'offers'].includes(st.f)) st.f = ''; reset(); });
 $('#em').onchange = e => { st.em = e.target.value; reset(); };
 $('#so').onchange = e => { st.sort = e.target.value; reset(); };
+// فلاتر الجوال: نافذة من تحت، تختار وبعدين "اعرض النتائج"
+const FI = { fav: 'heart', today: 'bolt', preorder: 'clock', offers: 'gift', licensed: 'shield', pickup: 'store' };
+const FD = { fav: 'اللي حفظتها بالقلب', today: 'تقدر تطلبها الحين', preorder: 'تحتاج حجز قبل بيوم أو أكثر', offers: 'عليها خصم', licensed: 'متاجر راجعنا رخصتها', pickup: 'تستلم من التاجر بنفسك' };
+$('#fbtn').onclick = () => {
+  let em = st.em, f = st.f;
+  const opts = Object.entries(F).filter(([k]) => !(st.view === 'stores' && ['preorder', 'offers'].includes(k)));
+  const sh = sheet('الفلاتر', `<div class="col" style="gap:18px">
+<section><h3 class="mk-h">الإمارة</h3><div class="mk-grid">${['', ...EMIRATES].map(e => `<button type="button" class="mk-opt" data-e="${e}"><i></i><span>${e || 'كل الإمارات'}</span></button>`).join('')}</div>
+<p class="tiny muted" style="margin:8px 0 0">نعرض المتاجر اللي في الإمارة، واللي توصل لها.</p></section>
+<section><h3 class="mk-h">اعرض بس</h3><div class="mk-list">${opts.map(([k, l]) => `<button type="button" class="mk-row" data-o="${k}"><span class="mk-ic">${ic(FI[k], 18)}</span><span class="grow col" style="gap:1px;text-align:right"><b>${l}</b><span class="tiny muted">${FD[k]}</span></span><i></i></button>`).join('')}</div></section>
+<div class="mk-foot"><button class="btn btn-l" id="fclr" type="button">مسح الكل</button><button class="btn btn-p grow" id="fok" type="button">اعرض النتائج</button></div></div>`);
+  const paint = () => { $$('[data-e]', sh.body).forEach(b => b.classList.toggle('on', b.dataset.e === em)); $$('[data-o]', sh.body).forEach(b => b.classList.toggle('on', b.dataset.o === f)); };
+  $$('[data-e]', sh.body).forEach(b => b.onclick = () => { em = b.dataset.e; paint(); });
+  $$('[data-o]', sh.body).forEach(b => b.onclick = () => { f = f === b.dataset.o ? '' : b.dataset.o; paint(); });
+  $('#fclr', sh.body).onclick = () => { em = ''; f = ''; paint(); };
+  $('#fok', sh.body).onclick = () => { st.em = em; st.f = f; sh.close(); reset(); };
+  paint();
+};
+$('#sbtn').onclick = () => {
+  const sh = sheet('الترتيب', `<div class="mk-list">${sorts().map(([k, l]) => `<button type="button" class="mk-row${k === st.sort ? ' on' : ''}" data-s="${k}"><span class="grow" style="text-align:right"><b>${l}</b></span><i></i></button>`).join('')}</div>`);
+  $$('[data-s]', sh.body).forEach(b => b.onclick = () => { st.sort = b.dataset.s; sh.close(); reset(); });
+};
 $$('[data-f]').forEach(b => b.onclick = () => { st.f = st.f === b.dataset.f ? '' : b.dataset.f; reset(); });
 $('#more').onclick = () => load();
 new IntersectionObserver(es => es.forEach(e => e.isIntersecting && !st.done && ITEMS.length && load()), { rootMargin: '400px' }).observe($('#more').parentElement);
