@@ -17,7 +17,9 @@ ${msg ? `<div class="note n-bad small">${esc(msg)}</div>` : ''}
 <button class="btn btn-p">اعرض الطلب</button></form>
 <a href="orders.html" class="small" style="text-align:center">طلباتي على هذا الجهاز</a></div></div>`;
   $('#lf').onsubmit = async e => {
-    e.preventDefault(); const b = e.submitter; busy(b, true);
+    e.preventDefault();
+    if (!$('#on').value.trim() || normPhone($('#op').value).length < 9) return toast('اكتب رقم الطلب والجوال', true);
+    const b = e.submitter; busy(b, true);
     const { data, error } = await sb.rpc('find_order', { p_number: $('#on').value, p_phone: normPhone($('#op').value) });
     busy(b, false);
     if (error) return toast(errMsg(error), true);

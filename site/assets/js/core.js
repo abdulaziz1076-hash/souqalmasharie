@@ -19,6 +19,33 @@ export const sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
 });
 export const CONFIGURED = !SUPABASE_URL.includes('YOUR-PROJECT');
+
+// ---------- شبكة أمان: ما نخلي أي صفحة معلقة ----------
+const MISSING = /PGRST20[25]|42883|42P01|schema cache|does not exist/;
+export const isMissing = e => MISSING.test(`${e?.code || ''} ${e?.message || ''} ${e?.details || ''}`);
+function failCard(updating) {
+  const app = document.getElementById('app'); if (!app || document.getElementById('failcard')) return;
+  const loading = !app.textContent.trim() || app.querySelector('.sk');
+  if (!loading && !updating) return;
+  const card = document.createElement('main'); card.id = 'failcard';
+  card.innerHTML = `<div class="wrap" style="max-width:560px;padding-block:40px"><div class="card pad col" style="gap:12px;text-align:center;align-items:center">
+<b style="font-size:18px;color:var(--g)">${updating ? 'الموقع يتحدث الحين' : 'صار خطأ بسيط'}</b>
+<p class="small muted" style="margin:0;line-height:1.9">${updating ? 'نضيف تحديثات جديدة، وبيرجع كل شي يشتغل خلال دقائق. جرب بعد شوي.' : 'ما قدرنا نحمل الصفحة. جرب مرة ثانية، وإذا تكرر كلمنا.'}</p>
+<div class="row wrapx" style="gap:8px;justify-content:center"><button class="btn btn-p" onclick="sessionStorage.clear();location.reload()">جرب مرة ثانية</button><a class="btn btn-l" href="index.html">الرئيسية</a><a class="btn btn-l" href="https://wa.me/${SUPPORT_WHATSAPP}" target="_blank" rel="noopener">واتساب الدعم</a></div></div></div>`;
+  app.style.display = 'none'; app.removeAttribute('id'); app.insertAdjacentElement('afterend', card);
+}
+let UPDATING = false;
+window.addEventListener('unhandledrejection', e => { console.error(e.reason); failCard(UPDATING || isMissing(e.reason)); });
+window.addEventListener('error', e => { if (e.error) failCard(UPDATING); });
+// فحص خفيف إن قاعدة البيانات محدثة (مرة كل 10 دقائق لكل زائر)
+export const schemaReady = (async () => {
+  if (!CONFIGURED) return true;
+  try { const c = JSON.parse(sessionStorage.getItem('sq_schema') || 'null'); if (c && Date.now() - c < 10 * 60e3) return true; } catch { }
+  const { error } = await sb.from('posts').select('id').limit(1);
+  if (error && isMissing(error)) { UPDATING = true; failCard(true); return false; }
+  try { sessionStorage.setItem('sq_schema', Date.now()); } catch { }
+  return true;
+})();
 export const VERSION_NOTE = 'نسخة تجريبية للتطوير';
 
 // ---------- أدوات صغيرة ----------
@@ -202,7 +229,8 @@ export async function myRole(force = false) {
     const c = JSON.parse(sessionStorage.getItem('sq_role') || 'null');
     if (c && c.uid === s.user.id && Date.now() - c.at < 5 * 60e3) return (ROLE = c.r);
   }
-  const { data } = await sb.rpc('my_role');
+  const { data, error } = await sb.rpc('my_role');
+  if (error && isMissing(error)) { UPDATING = true; failCard(true); throw error; }
   ROLE = { ...(data || {}), email: s.user.email, uid: s.user.id };
   sessionStorage.setItem('sq_role', JSON.stringify({ uid: s.user.id, at: Date.now(), r: ROLE }));
   return ROLE;
@@ -336,7 +364,12 @@ export async function share(title, url, text = '') {
   if (navigator.share) { try { await navigator.share({ title, text, url }); return; } catch (e) { if (e.name === 'AbortError') return; } }
   copy(url, 'نسخنا الرابط');
 }
-export async function copy(text, msg = 'نسخناه') { try { await navigator.clipboard.writeText(text); toast(msg); } catch { prompt('انسخ', text); } }
+export async function copy(text, msg = 'نسخناه') {
+  try { await navigator.clipboard.writeText(text); return toast(msg); } catch { }
+  try { const t = document.createElement('textarea'); t.value = text; t.setAttribute('readonly', ''); t.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(t); t.select(); const ok = document.execCommand('copy'); t.remove(); if (ok) return toast(msg); } catch { }
+  const s = sheet('انسخ', `<div class="col" style="gap:10px"><input class="input" dir="ltr" readonly value="${esc(text)}" id="cpx"><span class="tiny muted">اضغط على النص مطولاً واختر نسخ.</span></div>`);
+  const i = s.body.querySelector('#cpx'); i.focus(); i.select();
+}
 export function busy(btn, on, label) {
   if (!btn) return;
   if (on) { btn.dataset.t = btn.innerHTML; btn.disabled = true; btn.innerHTML = label || 'لحظة…'; }

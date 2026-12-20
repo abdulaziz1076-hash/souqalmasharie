@@ -1,4 +1,4 @@
-import { sb, $, $$, esc, ic, md, money, n, ago, dateAr, toast, sheet, confirmBox, busy, errMsg, waLink, siteUrl, storeUrl, trackUrl, debounce, brand, logout, myRole, stars, EMIRATES, ORDER_STATUS, PLANS, LEVELS, CASE_KINDS, setTitle, CONFIGURED } from '../core.js?v=21';
+import { sb, $, $$, esc, ic, md, copy, money, n, ago, dateAr, toast, sheet, confirmBox, busy, errMsg, waLink, siteUrl, storeUrl, trackUrl, debounce, brand, logout, myRole, stars, EMIRATES, ORDER_STATUS, PLANS, LEVELS, CASE_KINDS, setTitle, CONFIGURED } from '../core.js?v=21';
 import { uploadImage } from '../image.js?v=21';
 
 const app = $('#app');
@@ -89,7 +89,7 @@ ${!s.approved_at ? `<div class="row between small"><span>التجربة تنته
     const link = siteUrl() + 'signup.html?claim=' + code;
     const msg = `السلام عليكم، معك إدارة سوق المشاريع 🌿\nنقلنا متجركم "${s.name}" للنسخة الجديدة من الموقع بكل منتجاته.\nاستلموا متجركم وتحكموا فيه من هذا الرابط:\n${link}`;
     $('#claimBox', sh.body).innerHTML = `<div class="col" style="gap:8px"><div class="card small" dir="ltr" style="padding:8px 10px;word-break:break-all;text-align:left">${esc(link)}</div><div class="row wrapx" style="gap:8px">${s.whatsapp ? `<a class="btn btn-wa btn-sm" href="${waLink(s.whatsapp, msg)}" target="_blank" rel="noopener">${ic('wa', 16)} أرسله لصاحب المتجر</a>` : ''}<button class="btn btn-l btn-sm" id="cpc">${ic('copy', 16)} نسخ</button></div><span class="tiny muted">الرابط يشتغل مرة وحدة. إذا سويت رابط جديد، القديم يبطل.</span></div>`;
-    $('#cpc', sh.body).onclick = async () => { try { await navigator.clipboard.writeText(link); toast('نسخنا الرابط'); } catch { prompt('انسخ', link); } };
+    $('#cpc', sh.body).onclick = () => copy(link, 'نسخنا الرابط');
   };
   const ext = $('#ext', sh.body);
   if (ext) ext.onclick = async () => { const d = new Date(Math.max(Date.now(), new Date(s.trial_ends_at))); d.setDate(d.getDate() + 7); const { error } = await sb.from('stores').update({ trial_ends_at: d.toISOString(), status: s.status === 'expired' ? 'active' : s.status }).eq('id', s.id); if (error) return toast(errMsg(error), true); toast('تمددت التجربة'); sh.close(); reload(); };

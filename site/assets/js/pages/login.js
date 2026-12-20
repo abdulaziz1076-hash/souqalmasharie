@@ -1,4 +1,4 @@
-import { sb, $, $$, esc, ic, qs, errMsg, busy, siteUrl, toast, brand, myRole, homeFor, me, normPhone, GOOGLE_LOGIN, GOOGLE_ICON, CONFIGURED, RECOVERY } from '../core.js?v=21';
+import { sb, $, $$, esc, ic, qs, errMsg, busy, siteUrl, toast, brand, myRole, homeFor, me, normPhone, GOOGLE_LOGIN, GOOGLE_ICON, CONFIGURED, RECOVERY, SUPPORT_WHATSAPP } from '../core.js?v=21';
 
 document.body.insertAdjacentHTML('afterbegin', `<header class="hdr"><div class="wrap"><div class="hdr-in">${brand('الدخول')}<span class="grow"></span><a class="acct" href="index.html">${ic('home', 18)}<span>الرئيسية</span></a></div></div></header>`);
 const app = $('#app');
@@ -12,9 +12,11 @@ const shell = inner => app.innerHTML = `<div class="wrap" style="max-width:480px
 async function go() {
   sessionStorage.removeItem('sq_role');
   const r = await myRole(true).catch(() => null);
+  const { data: { session } } = await sb.auth.getSession();
+  if (r && !r.store && !r.admin && session?.user?.user_metadata?.pending_store) return location.replace('dashboard.html');
   if (r && !r.store && !r.admin && !r.profile) {
     const m = me.get();
-    await sb.rpc('ensure_profile', { p_name: m.name || null, p_phone: m.phone ? normPhone(m.phone) : null }).then(() => {}, () => {});
+    await sb.rpc('ensure_profile', { p_name: m.name || session?.user?.user_metadata?.name || null, p_phone: m.phone ? normPhone(m.phone) : null }).then(() => {}, () => {});
   }
   location.replace(next && !(next === 'account.html' && (r?.store || r?.admin)) ? next : homeFor(r));
 }
@@ -58,7 +60,11 @@ function form() {
     busy(b, true, 'ندخلك…');
     const { error } = await sb.auth.signInWithPassword({ email, password });
     busy(b, false);
-    if (error) return $('#er').textContent = errMsg(error);
+    if (error) {
+      $('#er').innerHTML = esc(errMsg(error)) + (/invalid/i.test(error.message) ? `<span class="tiny" style="display:block;margin-top:6px;color:var(--ink2)">عندك متجر من النسخة القديمة للموقع؟ الحسابات القديمة ما انتقلت. <a href="https://wa.me/${SUPPORT_WHATSAPP}?text=${encodeURIComponent('السلام عليكم، عندي متجر في النسخة القديمة وأبي أستلمه')}" target="_blank" rel="noopener">كلمنا واتساب</a> ونرسل لك رابط تستلم فيه متجرك.</span>` : '');
+      return;
+    }
+    busy(b, true, 'ندخلك…');
     go();
   };
 }

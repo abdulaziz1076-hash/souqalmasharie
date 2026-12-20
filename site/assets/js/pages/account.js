@@ -13,8 +13,8 @@ async function boot() {
   const r = CONFIGURED ? await myRole(true).catch(() => null) : null;
   if (!r) return guest();
   let prof = r.profile;
-  if (!prof) { const { data } = await sb.rpc('ensure_profile', { p_name: me.get().name || null, p_phone: me.get().phone ? normPhone(me.get().phone) : null }); prof = data; }
-  await fav.sync(r.uid);
+  if (!prof) { const { data } = await sb.rpc('ensure_profile', { p_name: me.get().name || null, p_phone: me.get().phone ? normPhone(me.get().phone) : null }); prof = data || { name: me.get().name || '', points: 0, orders_done: 0, level: 'new' }; }
+  await fav.sync(r.uid).catch(() => {});
   const lv = prof.level || 'new';
   const next = lv === 'new' ? ['موثوق', 3] : lv === 'trusted' ? ['نجم', 15] : null;
   const pct = next ? Math.min(100, Math.round(prof.orders_done / next[1] * 100)) : 100;

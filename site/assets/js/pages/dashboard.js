@@ -20,11 +20,14 @@ async function boot() {
   U = session.user;
   await loadStore();
   if (!S) {
-    const pending = JSON.parse(localStorage.getItem('sq_pending_store') || 'null');
+    // بيانات المتجر محفوظة في المتصفح، وفي الحساب نفسه لو فتح رابط التفعيل من جهاز ثاني
+    let pending = null; try { pending = JSON.parse(localStorage.getItem('sq_pending_store') || 'null'); } catch { }
+    pending = pending || U.user_metadata?.pending_store || null;
     if (pending?.claim) { location.replace('signup.html?claim=' + encodeURIComponent(pending.claim)); return; }
     if (pending?.name) {
       const { error } = await sb.rpc('create_my_store', { p_name: pending.name, p_category: pending.category, p_emirate: pending.emirate, p_whatsapp: pending.whatsapp });
-      if (!error) { localStorage.removeItem('sq_pending_store'); sessionStorage.removeItem('sq_role'); await loadStore(); history.replaceState(null, '', 'dashboard.html?welcome=1'); }
+      if (!error || /has_store/.test(error.message)) { localStorage.removeItem('sq_pending_store'); sessionStorage.removeItem('sq_role'); sb.auth.updateUser({ data: { pending_store: null } }).catch(() => {}); await loadStore(); history.replaceState(null, '', 'dashboard.html?welcome=1'); }
+      else toast(errMsg(error), true);
     }
   }
   if (!S) { location.replace('account.html'); return; }
@@ -681,7 +684,7 @@ async function vShare() {
   <button class="btn btn-p" id="dl">${ic('download', 18)} نزّل صورة QR</button></div>
 </div>`;
   const msg = `تصفح متجر ${S.name} في سوق المشاريع:\n${url}`;
-  $('#cp').onclick = async () => { try { await navigator.clipboard.writeText(url); toast('نسخنا الرابط'); } catch { prompt('انسخ', url); } };
+  $('#cp').onclick = () => copy(url, 'نسخنا الرابط');
   $('#cpm').onclick = async () => { try { await navigator.clipboard.writeText($('#msg').value); toast('نسخنا الرسالة'); } catch { } };
   $('#shW').onclick = () => open('https://wa.me/?text=' + encodeURIComponent(msg), '_blank', 'noopener');
   $('#shN').onclick = () => share(S.name, url, S.tagline || '');

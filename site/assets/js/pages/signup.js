@@ -68,7 +68,8 @@ function stepAccount() {
     if (password.length < 8) return $('#er').textContent = 'كلمة المرور لازم 8 أحرف أو أكثر';
     const b = ev.submitter; busy(b, true, 'نسوي حسابك…'); $('#er').textContent = '';
     localStorage.setItem(PK, JSON.stringify(claim ? { claim } : data));
-    const { data: res, error } = await sb.auth.signUp({ email, password, options: { emailRedirectTo: siteUrl() + 'dashboard.html' } });
+    const pend = claim ? { claim } : { name: data.name, category: data.category, emirate: data.emirate, whatsapp: data.whatsapp };
+    const { data: res, error } = await sb.auth.signUp({ email, password, options: { emailRedirectTo: siteUrl() + 'dashboard.html', data: { pending_store: pend } } });
     busy(b, false);
     if (error) { $('#er').textContent = errMsg(error); return; }
     if (!res.session) return checkEmail(email);

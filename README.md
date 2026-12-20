@@ -14,21 +14,19 @@ supabase/
   supabase-keepalive.yml      ← يطلب من القاعدة كل 3 أيام عشان ما تتوقف
 ```
 
-## 1) تحديث قاعدة البيانات
-في مشروع Supabase **llqylxkcieoceueeedpq** (مو أي مشروع ثاني):
-**SQL Editor › New query** › الصق `supabase/migration_v21.sql` كامل › **Run**.
-لازم يطلع في الآخر سطر واحد: `migration_v21 = ok`.
+## 1) قاعدة البيانات (مرة وحدة)
+في مشروع Supabase الأصلي **xyepcwptfihnztgghimx**:
+**SQL Editor › New query** › الصق `supabase/install_original.sql` كامل › **Run**.
+لازم يطلع في الآخر سطر فيه `install = ok`.
 
-إذا طلع تنبيه عن `pg_cron`: فعّله من **Database › Extensions** وأعد تشغيل الملف.
-pg_cron ينهي الطلبات اللي ما رد عليها التاجر خلال 24 ساعة، ويتابع انتهاء الرخص.
+الملف ينقل جداول النسخة الأولى إلى مجلد `v1` داخل نفس القاعدة (ما ينحذف شي)، ويركب النسخة الجديدة،
+ويربط كل تاجر قديم بمتجره ويخلي المشرفين القدامى مشرفين. الحسابات وكلمات المرور ما تتغير.
+آمن تعيد تشغيله.
 
 ## 2) إعداد الدخول (Auth)
 **Authentication › URL Configuration**
 - Site URL: `https://souqalmasharie.onrender.com`
-- Redirect URLs:
-  `https://souqalmasharie.onrender.com/login.html`
-  `https://souqalmasharie.onrender.com/dashboard.html`
-  `https://souqalmasharie.onrender.com/account.html`
+- Redirect URLs: `https://souqalmasharie.onrender.com/**`
 
 ## 3) حساب الإدارة
 1. سجّل من الموقع (`login.html` › حساب جديد) بإيميل الإدارة وفعّله.

@@ -4,8 +4,8 @@
 //  انسخ Project URL و anon public key والصقهم هنا.
 //  (مفتاح anon عام ومسموح يكون في الموقع. لا تحط هنا service_role أبداً)
 // ============================================================
-export const SUPABASE_URL = 'https://llqylxkcieoceueeedpq.supabase.co';
-export const SUPABASE_ANON_KEY = 'sb_publishable_ecSXg6kCvzRh19iSAbB3Ow_3p3l9BgA';
+export const SUPABASE_URL = 'https://xyepcwptfihnztgghimx.supabase.co';
+export const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inh5ZXBjd3B0Zmlobnp0Z2doaW14Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzY0ODA2OTcsImV4cCI6MjA5MjA1NjY5N30.SZvZjWpih1JiUlv24xLhNwjTvzo9RNsrTiI9fchWldE';
 
 // رقم واتساب الدعم والإيميل الرسمي (يظهر في صفحات التواصل)
 export const SUPPORT_WHATSAPP = '971564703284';
