@@ -357,6 +357,7 @@ function editProduct(p) {
   <div class="g sm-2" style="gap:10px"><div class="field"><label class="label" for="pp">السعر (درهم)</label><input class="input" id="pp" inputmode="decimal" value="${p?.price ?? ''}" placeholder="فاضي = حسب الطلب"></div>
   <div class="field"><label class="label" for="po">السعر قبل الخصم</label><input class="input" id="po" inputmode="decimal" value="${p?.old_price ?? ''}" placeholder="اختياري"></div></div>
   <div class="field"><label class="label" for="ps">القسم</label><input class="input" id="ps" list="secl" maxlength="40" value="${esc(p?.section || '')}" placeholder="مثال: كيك، مشروبات، عروض"><datalist id="secl">${sections.map(x => `<option value="${esc(x)}">`).join('')}</datalist></div>
+  <div class="field"><label class="label" for="pcat">يطلع في السوق تحت</label><select class="select" id="pcat"><option value="">نفس تصنيف المتجر (${esc(CATS.find(c => c.slug === S.category)?.name || '')})</option>${CATS.filter(c => c.slug !== S.category).map(c => `<option value="${c.slug}" ${p?.category === c.slug ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select><span class="hint">مثلاً كيكة في مطعم: اختر "حلويات" عشان تطلع لعملاء الحلويات.</span></div>
   <div class="field"><label class="label" for="pd">الوصف</label><textarea class="textarea" id="pd" maxlength="600" placeholder="الحجم، يكفي كم شخص، طريقة الحفظ…">${esc(p?.description || '')}</textarea></div>
   <div class="card pad col" style="gap:10px;background:#FFFBF2;border-color:#F1DEB0"><b class="h3" style="font-size:15px">${ic('alert', 16)} المكونات والحساسية ${food ? '<span class="badge b-warn">مطلوب للأكل</span>' : '<span class="small muted">(اختياري)</span>'}</b>
     <div class="field"><label class="label" for="pi">المكونات</label><textarea class="textarea" id="pi" maxlength="600" style="min-height:70px" placeholder="مثال: طحين، سكر، زبدة، بيض، فانيلا">${esc(p?.ingredients || '')}</textarea></div>
@@ -400,7 +401,7 @@ function editProduct(p) {
       description: $('#pd', s.body).value.trim() || null, is_available: $('#pa', s.body).checked, images: imgs,
       ingredients: $('#pi', s.body).value.trim() || null, allergens: $$('[data-alg]:checked', s.body).map(c => c.value),
       option_name: optv.length ? ($('#pon', s.body).value.trim() || 'النوع') : null, option_values: optv,
-      prep_days: +$('#ppd', s.body).value, stock: num($('#pst', s.body).value)
+      prep_days: +$('#ppd', s.body).value, stock: num($('#pst', s.body).value), category: $('#pcat', s.body).value || null
     };
     const er = !row.name ? 'اكتب اسم المنتج' : (row.price != null && (isNaN(row.price) || row.price < 0)) ? 'السعر لازم يكون رقم'
       : (row.old_price != null && (isNaN(row.old_price) || row.old_price < 0)) ? 'السعر قبل الخصم لازم يكون رقم'

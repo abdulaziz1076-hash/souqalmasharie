@@ -1,6 +1,6 @@
-import { sb, $, $$, esc, ic, chrome, loadCats, skel, prodCard, storeCard, bindAdds, CAT_ICONS, EMIRATES, qs, toast, setTitle, CONFIGURED } from '../core.js?v=21';
+import { sb, $, $$, esc, ic, chrome, loadCats, skel, prodCard, storeCard, bindAdds, CAT_ICONS, EMIRATES, qs, toast, setTitle, favItems, fav, myRole, CONFIGURED } from '../core.js?v=21';
 
-const F = { today: 'جاهز اليوم', preorder: 'طلب مسبق', offers: 'العروض', licensed: 'مرخص فقط', pickup: 'استلام من التاجر' };
+const F = { fav: 'المفضلة', today: 'جاهز اليوم', preorder: 'طلب مسبق', offers: 'العروض', licensed: 'مرخص فقط', pickup: 'استلام من التاجر' };
 const st = {
   view: qs('v') === 'stores' ? 'stores' : 'products', q: qs('q') || '', cat: qs('cat') || '', em: qs('em') || '',
   f: F[qs('f')] ? qs('f') : '', sort: qs('sort') || 'top', page: 0, done: false, loading: false
@@ -19,7 +19,7 @@ app.innerHTML = `<div class="wrap" style="padding-top:16px">
 <div class="row wrapx" style="gap:8px;margin-bottom:10px">
   <label class="sr" for="em">الإمارة</label><select class="select" id="em" style="width:auto;min-height:40px;font-size:13.5px;padding-block:4px"><option value="">كل الإمارات</option>${EMIRATES.map(e => `<option>${e}</option>`).join('')}</select>
   <label class="sr" for="so">الترتيب</label><select class="select" id="so" style="width:auto;min-height:40px;font-size:13.5px;padding-block:4px"></select>
-  <div class="scroll-x grow" id="fl" style="min-width:0">${Object.entries(F).map(([k, l]) => `<button class="chip" data-f="${k}">${l}</button>`).join('')}</div>
+  <div class="scroll-x grow" id="fl" style="min-width:0">${Object.entries(F).map(([k, l]) => `<button class="chip" data-f="${k}">${k === 'fav' ? ic('heart', 14) + ' ' : ''}${l}</button>`).join('')}</div>
 </div>
 ${st.q ? `<div class="row small" style="gap:8px;margin-bottom:8px">نتائج البحث عن: <b>${esc(st.q)}</b> <a href="market.html" class="small">مسح</a></div>` : ''}
 <p class="small muted" id="count" style="margin:0 0 10px" aria-live="polite"></p>
@@ -49,6 +49,19 @@ async function load(first = false) {
   if (!CONFIGURED || st.loading || st.done) return;
   st.loading = true; $('#more').hidden = true;
   if (first) $('#grid').innerHTML = skel(8, 260);
+  if (st.f === 'fav') {
+    const r = await myRole().catch(() => null); if (r) await fav.sync(r.uid);
+    let list = await favItems(st.view === 'stores' ? 'store' : 'product');
+    if (st.cat) list = list.filter(x => (x.category || x.store?.category) === st.cat || (st.view === 'stores' && x.category === st.cat));
+    if (st.em) list = list.filter(x => (x.emirate || x.store?.emirate) === st.em);
+    if (st.q) list = list.filter(x => x.name.includes(st.q));
+    st.loading = false; st.done = true; ITEMS = list;
+    $('#grid').innerHTML = list.length ? list.map(x => st.view === 'stores' ? storeCard(x) : prodCard(x)).join('')
+      : `<div class="card empty" style="grid-column:1/-1"><b>ما عندك ${st.view === 'stores' ? 'متاجر' : 'منتجات'} في المفضلة${st.q || st.cat || st.em ? ' بهذا البحث' : ''}</b>اضغط على القلب ${ic('heart', 14)} في أي ${st.view === 'stores' ? 'متجر' : 'منتج'} عشان تحفظه هني.</div>`;
+    if (st.view !== 'stores') bindAdds($('#grid'), list);
+    $('#count').textContent = list.length ? `${list.length} في المفضلة` : '';
+    return;
+  }
   const args = { p_q: st.q || null, p_cat: st.cat || null, p_emirate: st.em || null, p_filter: st.f || null, p_sort: st.sort, p_limit: PER, p_offset: st.page * PER };
   const { data, error } = await sb.rpc(st.view === 'stores' ? 'browse_stores' : 'browse_products', args);
   st.loading = false;

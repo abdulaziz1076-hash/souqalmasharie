@@ -18,7 +18,7 @@ declare m record; v_owner uuid;
 begin
   if to_regclass('v1.projects') is null then return; end if;
   perform set_config('souq.sys', 'on', true);
-  for m in select * from (values (11, 'sushi-crave'), (2, 'motcha'), (6, 'dukhon-hajar'), (8, 'glow-tan'), (1, 'cards-play-qs')) x(old_id, slug)
+  for m in select * from (values (11, 'sushi-crave'), (1, 'motcha'), (6, 'dukhon-hajar'), (8, 'glow-tan'), (2, 'cards-play-qs')) x(old_id, slug)
   loop
     execute 'select owner_user_id from v1.projects where id = $1' into v_owner using m.old_id;
     if v_owner is not null and exists (select 1 from auth.users where id = v_owner)

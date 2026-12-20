@@ -277,7 +277,7 @@ export const fav = {
   toggle(kind, id) {
     const v = this._get(); id = String(id); const list = v[kind] || [];
     const on = !list.includes(id);
-    v[kind] = on ? [id, ...list] : list.filter(x => x !== id); this._set(v);
+    v[kind] = on ? [id, ...list] : list.filter(x => x !== id); this._set(v); updateCounts();
     if (FAV_UID) (on ? sb.from('favorites').upsert({ user_id: FAV_UID, kind, ref: id }) : sb.from('favorites').delete().match({ user_id: FAV_UID, kind, ref: id })).then(() => {}, () => {});
     return on;
   },
@@ -291,6 +291,7 @@ export const fav = {
     ['store', 'product'].forEach(k => (v[k] || []).forEach(id => { if (!server[k].includes(id)) missing.push({ user_id: uid, kind: k, ref: id }); }));
     if (missing.length) await sb.from('favorites').upsert(missing);
     this._set({ store: [...new Set([...(v.store || []), ...server.store])], product: [...new Set([...(v.product || []), ...server.product])] });
+    updateCounts();
   }
 };
 export function favBtn(kind, id, label) {
@@ -323,6 +324,21 @@ export const me = {
 export function updateCounts() {
   const c = cart.count();
   $$('[data-cart-count]').forEach(e => e.textContent = c ? c : '');
+  const f = fav.all('product').length + fav.all('store').length;
+  $$('[data-fav-count]').forEach(e => e.textContent = f ? f : '');
+}
+// عناصر المفضلة جاهزة للعرض في البطاقات
+export async function favItems(kind) {
+  const ids = fav.all(kind); if (!ids.length) return [];
+  if (kind === 'product') {
+    const { data: ps } = await sb.from('products').select('id,name,price,old_price,images,prep_days,stock,is_available,option_values,store_id,category').in('id', ids.slice(0, 100));
+    const sids = [...new Set((ps || []).map(p => p.store_id))];
+    const { data: ss } = sids.length ? await sb.from('stores').select('id,slug,name,emirate,mode,level,license_status,category').in('id', sids) : { data: [] };
+    return ids.map(i => (ps || []).find(p => p.id === i)).filter(Boolean).map(p => ({ ...p, img: p.images?.[0], available: p.is_available, store: (ss || []).find(s => s.id === p.store_id) })).filter(p => p.store);
+  }
+  await loadCats();
+  const { data } = await sb.from('stores').select(STORE_PUBLIC).in('id', ids.map(Number).filter(Boolean));
+  return ids.map(i => (data || []).find(s => String(s.id) === i)).filter(Boolean).map(withRating);
 }
 
 // ---------- الصور ----------
@@ -397,6 +413,7 @@ ${brand()}
 <nav class="nav md-up" aria-label="القائمة الرئيسية">${a('market', 'السوق', 'market.html')}${a('offers', 'العروض', 'market.html?f=offers')}${a('partners', 'الشركاء', 'partners.html')}${a('blog', 'المدونة', 'blog.html')}</nav>
 <span class="grow"></span>
 <form class="hsearch hsearch-d lg-up" action="market.html" role="search">${ic('search', 18)}<label class="sr" for="hq">ابحث</label><input id="hq" name="q" value="${q}" placeholder="ابحث عن منتج أو متجر" enterkeyhint="search"></form>
+<a href="favorites.html" class="ibtn md-up" aria-label="المفضلة">${ic('heart')}<span class="cnt" data-fav-count></span></a>
 <a href="orders.html" class="ibtn md-up" aria-label="طلباتي">${ic('orders')}</a>
 <a href="cart.html" class="ibtn md-up" aria-label="السلة">${ic('cart')}<span class="cnt" data-cart-count></span></a>
 <a class="acct" href="login.html" data-acct>${ic('user', 18)}<span>دخول</span></a>
@@ -418,7 +435,7 @@ ${brand()}
   if (bottom) {
     const t = (k, l, h, i, x = '') => `<a href="${h}"${k === tab ? ' class="on" aria-current="page"' : ''}>${ic(i, 22)}${x}${l}</a>`;
     const bn = document.createElement('nav'); bn.className = 'botnav'; bn.setAttribute('aria-label', 'التنقل');
-    bn.innerHTML = t('home', 'الرئيسية', 'index.html', 'home') + t('market', 'الأقسام', 'market.html', 'grid') + t('cart', 'السلة', 'cart.html', 'cart', '<span class="cnt" data-cart-count></span>') + t('orders', 'طلباتي', 'orders.html', 'orders') + t('acct', 'حسابي', 'account.html', 'user');
+    bn.innerHTML = t('home', 'الرئيسية', 'index.html', 'home') + t('market', 'الأقسام', 'market.html', 'grid') + t('fav', 'المفضلة', 'favorites.html', 'heart', '<span class="cnt" data-fav-count></span>') + t('cart', 'السلة', 'cart.html', 'cart', '<span class="cnt" data-cart-count></span>') + t('orders', 'طلباتي', 'orders.html', 'orders');
     document.body.appendChild(bn); document.body.classList.add('has-bn');
   }
   updateCounts();
