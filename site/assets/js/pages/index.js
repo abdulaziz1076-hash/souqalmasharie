@@ -2,7 +2,7 @@ import { sb, $, esc, ic, chrome, loadCats, skel, n, prodCard, storeCard, bindAdd
 
 // روابط النسخة الأولى (#/family/11 وغيرها) تتحول للصفحات الجديدة، عشان الـ QR والروابط القديمة تشتغل
 {
-  const OLD_STORES = { 1: 'cards-play-qs', 2: 'motcha', 6: 'dukhon-hajar', 8: 'glow-tan', 11: 'sushi-crave' };
+  const OLD_STORES = { 1: 'motcha', 2: 'cards-play-qs', 6: 'dukhon-hajar', 8: 'glow-tan', 11: 'sushi-crave' };
   const p = decodeURIComponent(location.hash.replace(/^#\/?/, '')).split('/').filter(Boolean);
   let to = null;
   if ((p[0] === 'family' || p[0] === 'product') && p[1]) to = OLD_STORES[+p[1]] ? 'store.html?s=' + OLD_STORES[+p[1]] : 'market.html?v=stores';
