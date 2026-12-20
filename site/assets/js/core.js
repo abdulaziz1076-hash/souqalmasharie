@@ -9,6 +9,12 @@ if (CFG.GA_ID && !/^(localhost|127\.)/.test(location.hostname)) {
 }
 
 export { SUPPORT_WHATSAPP, SUPPORT_EMAIL, GOOGLE_LOGIN };
+// رابط استرجاع كلمة المرور: لو وصل لأي صفحة غير الدخول (مثلاً لما Supabase يرجع لرابط الموقع الأساسي)، نحوله لصفحة الدخول
+export const RECOVERY = /(^|[#&?])type=recovery(&|$)/.test(location.hash + '&' + location.search);
+if (RECOVERY && !/\/login\.html$/.test(location.pathname)) {
+  location.replace(location.pathname.replace(/[^/]*$/, '') + 'login.html?reset=1' + location.hash);
+  await new Promise(() => {});
+}
 export const sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
 });

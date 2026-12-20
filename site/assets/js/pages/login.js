@@ -1,4 +1,4 @@
-import { sb, $, $$, esc, ic, qs, errMsg, busy, siteUrl, toast, brand, myRole, homeFor, me, normPhone, GOOGLE_LOGIN, GOOGLE_ICON, CONFIGURED } from '../core.js?v=21';
+import { sb, $, $$, esc, ic, qs, errMsg, busy, siteUrl, toast, brand, myRole, homeFor, me, normPhone, GOOGLE_LOGIN, GOOGLE_ICON, CONFIGURED, RECOVERY } from '../core.js?v=21';
 
 document.body.insertAdjacentHTML('afterbegin', `<header class="hdr"><div class="wrap"><div class="hdr-in">${brand('الدخول')}<span class="grow"></span><a class="acct" href="index.html">${ic('home', 18)}<span>الرئيسية</span></a></div></div></header>`);
 const app = $('#app');
@@ -95,10 +95,17 @@ function newPassword() {
 
 if (!CONFIGURED) shell('<div class="note n-warn">الموقع غير مربوط بقاعدة البيانات بعد.</div>');
 else {
-  let recovering = !!qs('reset');
+  let recovering = !!qs('reset') || RECOVERY;
   sb.auth.onAuthStateChange(ev => { if (ev === 'PASSWORD_RECOVERY') { recovering = true; newPassword(); } });
   const { data: { session } } = await sb.auth.getSession();
   if (recovering && session) newPassword();
   else if (session && !recovering) go();
-  else form();
+  else {
+    form();
+    const h = new URLSearchParams(location.hash.slice(1));
+    if (h.get('error_code') || h.get('error')) {
+      const er = $('#er'); if (er) er.textContent = /expired|invalid/.test(h.get('error_code') + h.get('error_description')) ? 'رابط الإيميل انتهى أو انستخدم قبل. اضغط "نسيت كلمة المرور؟" ونرسل لك رابط جديد.' : 'ما قدرنا نكمل من رابط الإيميل. جرب مرة ثانية.';
+      history.replaceState(null, '', location.pathname + location.search);
+    }
+  }
 }
