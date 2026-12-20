@@ -2,11 +2,14 @@ import { sb, $, $$, esc, ic, chrome, loadCats, skel, prodCard, storeCard, bindAd
 
 const F = { fav: 'المفضلة', today: 'جاهز اليوم', preorder: 'طلب مسبق', offers: 'العروض', licensed: 'مرخص فقط', pickup: 'استلام من التاجر' };
 const st = {
-  view: qs('v') === 'stores' ? 'stores' : 'products', q: qs('q') || '', cat: qs('cat') || '', em: qs('em') || '',
-  f: F[qs('f')] ? qs('f') : '', sort: qs('sort') || 'top', page: 0, done: false, loading: false
+  view: qs('v') === 'stores' ? 'stores' : 'products', q: qs('q') || '', cat: qs('cat') || '',
+  em: (qs('em') || '').split(',').filter(e => EMIRATES.includes(e)),
+  f: (qs('f') || '').split(',').filter(k => F[k]), sort: qs('sort') || 'top', page: 0, done: false, loading: false
 };
-chrome({ active: st.f === 'offers' ? 'offers' : 'market', tab: 'market', ad: true });
+chrome({ active: st.f.length === 1 && st.f[0] === 'offers' ? 'offers' : 'market', tab: 'market', ad: true });
 const PER = 24;
+const STORE_HIDE = ['preorder', 'offers'];
+const toggleF = (arr, k) => arr.includes(k) ? arr.filter(x => x !== k) : [...arr.filter(x => !(k === 'today' && x === 'preorder') && !(k === 'preorder' && x === 'today')), k];
 const app = $('#app');
 let CATS = [], ITEMS = [];
 
@@ -38,20 +41,20 @@ function syncUi() {
   $$('[data-v]').forEach(b => b.setAttribute('aria-selected', b.dataset.v === st.view));
   $('#so').innerHTML = sorts().map(([k, l]) => `<option value="${k}" ${k === st.sort ? 'selected' : ''}>${l}</option>`).join('');
   if (!sorts().some(x => x[0] === st.sort)) st.sort = sorts()[0][0];
-  $('#em').value = st.em;
+  $('#em').value = st.em.length === 1 ? st.em[0] : '';
   $('#sl').textContent = (sorts().find(x => x[0] === st.sort) || sorts()[0])[1];
-  const act = [st.em && ['em', st.em], st.f && ['f', F[st.f]]].filter(Boolean);
+  const act = [...st.em.map(e => ['em', e, e]), ...st.f.map(k => ['f', k, F[k]])];
   $('#fn').textContent = act.length || '';
   $('#fbtn').classList.toggle('on', act.length > 0);
-  $('#pills').innerHTML = act.map(([k, l]) => `<button class="chip on" data-rm="${k}">${esc(l)} ${ic('x', 14)}</button>`).join('');
-  $$('#pills [data-rm]').forEach(b => b.onclick = () => { st[b.dataset.rm] = ''; reset(); });
-  $$('[data-f]').forEach(b => { b.classList.toggle('on', b.dataset.f === st.f); b.hidden = st.view === 'stores' && ['preorder', 'offers'].includes(b.dataset.f); });
+  $('#pills').innerHTML = act.map(([k, v, l]) => `<button class="chip on" data-rm="${k}" data-val="${esc(v)}">${esc(l)} ${ic('x', 14)}</button>`).join('');
+  $$('#pills [data-rm]').forEach(b => b.onclick = () => { st[b.dataset.rm] = st[b.dataset.rm].filter(x => x !== b.dataset.val); reset(); });
+  $$('[data-f]').forEach(b => { b.classList.toggle('on', st.f.includes(b.dataset.f)); b.hidden = st.view === 'stores' && STORE_HIDE.includes(b.dataset.f); });
   $$('#cats .cat').forEach(a => a.classList.toggle('on', a.dataset.cat === st.cat));
   const cn = CATS.find(c => c.slug === st.cat)?.name;
-  const t = st.f === 'offers' ? 'العروض' : cn || 'السوق';
+  const t = st.f.length === 1 && st.f[0] === 'offers' ? 'العروض' : cn || 'السوق';
   $('#title').textContent = t; setTitle(t);
   const p = new URLSearchParams();
-  if (st.view === 'stores') p.set('v', 'stores'); if (st.q) p.set('q', st.q); if (st.cat) p.set('cat', st.cat); if (st.em) p.set('em', st.em); if (st.f) p.set('f', st.f);
+  if (st.view === 'stores') p.set('v', 'stores'); if (st.q) p.set('q', st.q); if (st.cat) p.set('cat', st.cat); if (st.em.length) p.set('em', st.em.join(',')); if (st.f.length) p.set('f', st.f.join(','));
   if (st.sort !== sorts()[0][0]) p.set('sort', st.sort);
   history.replaceState(null, '', 'market.html' + (p.toString() ? '?' + p : ''));
 }
@@ -61,20 +64,18 @@ async function load(first = false) {
   if (!CONFIGURED || st.loading || st.done) return;
   st.loading = true; $('#more').hidden = true;
   if (first) $('#grid').innerHTML = skel(8, 260);
-  if (st.f === 'fav') {
+  let ids = null;
+  if (st.f.includes('fav')) {
     const r = await myRole().catch(() => null); if (r) await fav.sync(r.uid);
-    let list = await favItems(st.view === 'stores' ? 'store' : 'product');
-    if (st.cat) list = list.filter(x => (x.category || x.store?.category) === st.cat || (st.view === 'stores' && x.category === st.cat));
-    if (st.em) list = list.filter(x => (x.emirate || x.store?.emirate) === st.em);
-    if (st.q) list = list.filter(x => x.name.includes(st.q));
-    st.loading = false; st.done = true; ITEMS = list;
-    $('#grid').innerHTML = list.length ? list.map(x => st.view === 'stores' ? storeCard(x) : prodCard(x)).join('')
-      : `<div class="card empty" style="grid-column:1/-1"><b>ما عندك ${st.view === 'stores' ? 'متاجر' : 'منتجات'} في المفضلة${st.q || st.cat || st.em ? ' بهذا البحث' : ''}</b>اضغط على القلب ${ic('heart', 14)} في أي ${st.view === 'stores' ? 'متجر' : 'منتج'} عشان تحفظه هني.</div>`;
-    if (st.view !== 'stores') bindAdds($('#grid'), list);
-    $('#count').textContent = $('#count2').textContent = list.length ? `${list.length} في المفضلة` : '';
-    return;
+    ids = fav.all(st.view === 'stores' ? 'store' : 'product');
+    if (!ids.length) {
+      st.loading = false; st.done = true; ITEMS = [];
+      $('#grid').innerHTML = `<div class="card empty" style="grid-column:1/-1"><b>ما عندك ${st.view === 'stores' ? 'متاجر' : 'منتجات'} في المفضلة</b>اضغط على القلب ${ic('heart', 14)} في أي ${st.view === 'stores' ? 'متجر' : 'منتج'} عشان تحفظه هني.</div>`;
+      $('#count').textContent = $('#count2').textContent = ''; return;
+    }
   }
-  const args = { p_q: st.q || null, p_cat: st.cat || null, p_emirate: st.em || null, p_filter: st.f || null, p_sort: st.sort, p_limit: PER, p_offset: st.page * PER };
+  const fl = st.f.filter(k => k !== 'fav' && !(st.view === 'stores' && STORE_HIDE.includes(k)));
+  const args = { p_q: st.q || null, p_cat: st.cat || null, p_emirate: st.em.join(',') || null, p_filter: fl.join(',') || null, p_sort: st.sort, p_limit: PER, p_offset: st.page * PER, p_ids: ids };
   const { data, error } = await sb.rpc(st.view === 'stores' ? 'browse_stores' : 'browse_products', args);
   st.loading = false;
   if (error) { toast('ما قدرنا نحمل السوق، جرب مرة ثانية', true); return; }
@@ -83,7 +84,7 @@ async function load(first = false) {
   const html = list.map(x => st.view === 'stores' ? storeCard(x) : prodCard(x)).join('');
   if (first) $('#grid').innerHTML = '';
   $('#grid').insertAdjacentHTML('beforeend', html);
-  if (first && !list.length) $('#grid').innerHTML = `<div class="card empty" style="grid-column:1/-1"><b>ما لقينا نتائج</b>${st.q || st.cat || st.em || st.f ? 'جرّب كلمة ثانية أو شيل الفلاتر.<div style="margin-top:12px"><a class="btn btn-l" href="market.html">شيل الفلاتر</a></div>' : 'السوق في بدايته، المتاجر الأولى قريب.'}</div>`;
+  if (first && !list.length) $('#grid').innerHTML = `<div class="card empty" style="grid-column:1/-1"><b>ما لقينا نتائج</b>${st.q || st.cat || st.em.length || st.f.length ? 'جرّب كلمة ثانية أو شيل الفلاتر.<div style="margin-top:12px"><a class="btn btn-l" href="market.html">شيل الفلاتر</a></div>' : 'السوق في بدايته، المتاجر الأولى قريب.'}</div>`;
   if (st.view === 'products') bindAdds($('#grid'), ITEMS);
   st.page++; st.done = list.length < PER;
   $('#more').hidden = st.done;
@@ -91,24 +92,28 @@ async function load(first = false) {
   $('#count2').textContent = $('#count').textContent;
 }
 
-$$('[data-v]').forEach(b => b.onclick = () => { if (st.view === b.dataset.v) return; st.view = b.dataset.v; st.sort = sorts()[0][0]; if (st.view === 'stores' && ['preorder', 'offers'].includes(st.f)) st.f = ''; reset(); });
-$('#em').onchange = e => { st.em = e.target.value; reset(); };
+$$('[data-v]').forEach(b => b.onclick = () => { if (st.view === b.dataset.v) return; st.view = b.dataset.v; st.sort = sorts()[0][0]; if (st.view === 'stores') st.f = st.f.filter(k => !STORE_HIDE.includes(k)); reset(); });
+$('#em').onchange = e => { st.em = e.target.value ? [e.target.value] : []; reset(); };
 $('#so').onchange = e => { st.sort = e.target.value; reset(); };
 // فلاتر الجوال: نافذة من تحت، تختار وبعدين "اعرض النتائج"
 const FI = { fav: 'heart', today: 'bolt', preorder: 'clock', offers: 'gift', licensed: 'shield', pickup: 'store' };
 const FD = { fav: 'اللي حفظتها بالقلب', today: 'تقدر تطلبها الحين', preorder: 'تحتاج حجز قبل بيوم أو أكثر', offers: 'عليها خصم', licensed: 'متاجر راجعنا رخصتها', pickup: 'تستلم من التاجر بنفسك' };
 $('#fbtn').onclick = () => {
-  let em = st.em, f = st.f;
-  const opts = Object.entries(F).filter(([k]) => !(st.view === 'stores' && ['preorder', 'offers'].includes(k)));
+  let em = [...st.em], f = [...st.f];
+  const opts = Object.entries(F).filter(([k]) => !(st.view === 'stores' && STORE_HIDE.includes(k)));
   const sh = sheet('الفلاتر', `<div class="col" style="gap:18px">
-<section><h3 class="mk-h">الإمارة</h3><div class="mk-grid">${['', ...EMIRATES].map(e => `<button type="button" class="mk-opt" data-e="${e}"><i></i><span>${e || 'كل الإمارات'}</span></button>`).join('')}</div>
+<section><h3 class="mk-h">الإمارة <span class="tiny muted" style="font-weight:400">(تقدر تختار أكثر من وحدة)</span></h3><div class="mk-grid multi">${['', ...EMIRATES].map(e => `<button type="button" class="mk-opt" data-e="${e}"><i></i><span>${e || 'كل الإمارات'}</span></button>`).join('')}</div>
 <p class="tiny muted" style="margin:8px 0 0">نعرض المتاجر اللي في الإمارة، واللي توصل لها.</p></section>
-<section><h3 class="mk-h">اعرض بس</h3><div class="mk-list">${opts.map(([k, l]) => `<button type="button" class="mk-row" data-o="${k}"><span class="mk-ic">${ic(FI[k], 18)}</span><span class="grow col" style="gap:1px;text-align:right"><b>${l}</b><span class="tiny muted">${FD[k]}</span></span><i></i></button>`).join('')}</div></section>
+<section><h3 class="mk-h">اعرض بس <span class="tiny muted" style="font-weight:400">(اختر اللي تبي)</span></h3><div class="mk-list multi">${opts.map(([k, l]) => `<button type="button" class="mk-row" data-o="${k}"><span class="mk-ic">${ic(FI[k], 18)}</span><span class="grow col" style="gap:1px;text-align:right"><b>${l}</b><span class="tiny muted">${FD[k]}</span></span><i></i></button>`).join('')}</div></section>
 <div class="mk-foot"><button class="btn btn-l" id="fclr" type="button">مسح الكل</button><button class="btn btn-p grow" id="fok" type="button">اعرض النتائج</button></div></div>`);
-  const paint = () => { $$('[data-e]', sh.body).forEach(b => b.classList.toggle('on', b.dataset.e === em)); $$('[data-o]', sh.body).forEach(b => b.classList.toggle('on', b.dataset.o === f)); };
-  $$('[data-e]', sh.body).forEach(b => b.onclick = () => { em = b.dataset.e; paint(); });
-  $$('[data-o]', sh.body).forEach(b => b.onclick = () => { f = f === b.dataset.o ? '' : b.dataset.o; paint(); });
-  $('#fclr', sh.body).onclick = () => { em = ''; f = ''; paint(); };
+  const paint = () => {
+    $$('[data-e]', sh.body).forEach(b => b.classList.toggle('on', b.dataset.e ? em.includes(b.dataset.e) : !em.length));
+    $$('[data-o]', sh.body).forEach(b => b.classList.toggle('on', f.includes(b.dataset.o)));
+    const n = em.length + f.length; $('#fok', sh.body).textContent = n ? `اعرض النتائج (${n} فلتر)` : 'اعرض النتائج';
+  };
+  $$('[data-e]', sh.body).forEach(b => b.onclick = () => { const e = b.dataset.e; em = !e ? [] : em.includes(e) ? em.filter(x => x !== e) : [...em, e]; paint(); });
+  $$('[data-o]', sh.body).forEach(b => b.onclick = () => { f = toggleF(f, b.dataset.o); paint(); });
+  $('#fclr', sh.body).onclick = () => { em = []; f = []; paint(); };
   $('#fok', sh.body).onclick = () => { st.em = em; st.f = f; sh.close(); reset(); };
   paint();
 };
@@ -116,7 +121,7 @@ $('#sbtn').onclick = () => {
   const sh = sheet('الترتيب', `<div class="mk-list">${sorts().map(([k, l]) => `<button type="button" class="mk-row${k === st.sort ? ' on' : ''}" data-s="${k}"><span class="grow" style="text-align:right"><b>${l}</b></span><i></i></button>`).join('')}</div>`);
   $$('[data-s]', sh.body).forEach(b => b.onclick = () => { st.sort = b.dataset.s; sh.close(); reset(); });
 };
-$$('[data-f]').forEach(b => b.onclick = () => { st.f = st.f === b.dataset.f ? '' : b.dataset.f; reset(); });
+$$('[data-f]').forEach(b => b.onclick = () => { st.f = toggleF(st.f, b.dataset.f); reset(); });
 $('#more').onclick = () => load();
 new IntersectionObserver(es => es.forEach(e => e.isIntersecting && !st.done && ITEMS.length && load()), { rootMargin: '400px' }).observe($('#more').parentElement);
 

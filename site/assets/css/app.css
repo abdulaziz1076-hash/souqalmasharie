@@ -381,3 +381,6 @@ body.has-bn{padding-bottom:calc(var(--bn) + env(safe-area-inset-bottom))}
   .mk .cat.on i{color:#fff;background:transparent}
   .mk #count{display:none}
 }
+.multi i{border-radius:6px!important}
+.multi .on i{background:var(--g)}
+.multi .on i::after{inset:auto!important;left:5px!important;top:1px!important;width:5px!important;height:10px!important;border-radius:0!important;background:transparent!important;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg)}
