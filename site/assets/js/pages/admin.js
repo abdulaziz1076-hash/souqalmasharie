@@ -73,6 +73,7 @@ async function vStores() {
 }
 function storeSheet(s, reload) {
   const sh = sheet(s.name, `<div class="col" style="gap:14px">
+<div id="prof">${'<div class="card" style="height:120px"></div>'}</div>
 <div class="row wrapx" style="gap:8px"><a class="btn btn-l btn-sm" href="${storeUrl(s.slug)}" target="_blank" rel="noopener">${ic('eye', 16)} صفحة المتجر</a>${s.whatsapp ? `<a class="btn btn-wa btn-sm" href="${waLink(s.whatsapp)}" target="_blank" rel="noopener">${ic('wa', 16)} واتساب المتجر</a>` : ''}</div>
 ${s.owner_id ? '' : `<div class="card pad col" style="gap:8px;background:var(--licb);border-color:#EBDDB8"><b>المتجر بدون صاحب حساب</b><span class="small">سوّ رابط تسليم وأرسله لصاحب المتجر. يسجل فيه ويستلم المتجر بكل منتجاته.</span><div id="claimBox"><button class="btn btn-p btn-sm" id="mkClaim">${ic('lock', 16)} سوّ رابط التسليم</button></div></div>`}
 <div class="g sm-2" style="gap:10px">
@@ -83,6 +84,7 @@ ${s.owner_id ? '' : `<div class="card pad col" style="gap:8px;background:var(--l
 ${!s.approved_at ? `<div class="row between small"><span>التجربة تنتهي: <b>${dateAr(s.trial_ends_at)}</b></span><button class="btn btn-l btn-sm" id="ext">+7 أيام</button></div>` : `<span class="small muted">معتمد منذ ${dateAr(s.approved_at)}</span>`}
 <div class="row wrapx small muted" style="gap:12px"><span>المستوى: <b>${LEVELS[s.level][0]}</b></span><span>مكتملة: ${n(s.orders_done)}</span><span>اعتذار: ${n(s.orders_declined)}</span><span>تقييم: ${s.rating_count ? (s.rating_sum / s.rating_count).toFixed(1) + ' (' + s.rating_count + ')' : '—'}</span>${s.license_expires ? `<span>الرخصة تنتهي: ${dateAr(s.license_expires)}</span>` : ''}</div>
 <button class="btn btn-p" id="xsave">احفظ</button></div>`);
+  storeProfile(s.id, $('#prof', sh.body));
   const mk = $('#mkClaim', sh.body);
   if (mk) mk.onclick = async () => {
     busy(mk, true); const { data: code, error } = await sb.rpc('admin_claim_code', { p_store: s.id }); busy(mk, false);
@@ -120,6 +122,50 @@ ${r.status === 'pending' ? `<button class="btn btn-p btn-sm" data-ap="${r.id}">�
   });
 }
 
+// ---------- ملفات المشرف: كل شي عن المتجر أو العميل ----------
+const KV = (l, v, ltr) => v == null || v === '' ? '' : `<div class="kv small"><span class="muted">${l}</span><b ${ltr ? 'dir="ltr"' : ''} style="text-align:left;word-break:break-word">${v}</b></div>`;
+const box = (t, body, open = true) => body.trim() ? `<details class="card" ${open ? 'open' : ''} style="padding:10px 12px"><summary style="cursor:pointer;font-weight:800">${t}</summary><div class="col" style="gap:4px;margin-top:8px">${body}</div></details>` : '';
+const when = d => d ? `${dateAr(d)} (${ago(d)})` : '';
+const yes = v => v ? 'نعم' : 'لا';
+async function storeProfile(id, el) {
+  const { data: r, error } = await sb.rpc('admin_store_info', { p_store: id });
+  if (error) { el.innerHTML = `<div class="note n-warn small">ما قدرنا نجيب ملف المتجر: ${esc(errMsg(error))}</div>`; return; }
+  const s = r.store, o = r.owner || null, os = r.orders.by_status || {};
+  const st = Object.entries(os).map(([k, c]) => `${ORDER_STATUS[k]?.[0] || k}: ${c}`).join(' · ');
+  const soc = [['instagram', 'https://instagram.com/'], ['tiktok', 'https://tiktok.com/@'], ['snapchat', 'https://snapchat.com/add/']].filter(([k]) => s[k]).map(([k, u]) => `<a href="${u}${encodeURIComponent(s[k])}" target="_blank" rel="noopener" dir="ltr">${esc(k)}: ${esc(s[k])}</a>`).join('<br>');
+  el.innerHTML = `<div class="col" style="gap:8px">
+<div class="row wrapx" style="gap:6px">${r.cases_open ? `<span class="badge b-bad">${r.cases_open} مشكلة مفتوحة</span>` : ''}${r.reports_new ? `<span class="badge b-bad">${r.reports_new} بلاغ جديد</span>` : ''}${r.tickets_open ? `<span class="badge b-warn">${r.tickets_open} تذكرة تنتظر</span>` : ''}${r.products.no_image || r.products.no_price ? '<span class="badge b-warn">منتجات ناقصة</span>' : ''}<span class="badge b-new">${n(r.orders.total)} طلب</span><span class="badge b-new">${n(r.products.total)} منتج</span></div>
+${box('👤 صاحب المتجر', o ? `${KV('الإيميل', `<a href="mailto:${esc(o.email)}">${esc(o.email)}</a>`, 1)}${KV('الاسم', esc(o.name || ''))}${KV('جواله', esc(o.phone || ''), 1)}${KV('رقم الحساب (المعرف)', `<span style="font-size:11px">${esc(o.id)}</span>`, 1)}${KV('سجل', when(o.joined))}${KV('آخر دخول', when(o.last_login))}${KV('فعّل الإيميل', yes(o.confirmed))}
+<button type="button" class="btn btn-l btn-sm" id="cpo" style="align-self:flex-start;margin-top:4px">${ic('copy', 14)} انسخ رقم الحساب</button>` : '<span class="small muted">بدون صاحب حساب (متجر منقول). سوّ له رابط تسليم تحت.</span>')}
+${box('🏪 بيانات المتجر', `${KV('رقم المتجر', s.id)}${KV('الرابط', `<a href="${storeUrl(s.slug)}" target="_blank" rel="noopener">${esc(s.slug)}</a>`, 1)}${KV('التصنيف', esc(s.category))}${KV('الإمارة / المنطقة', esc([s.emirate, s.area].filter(Boolean).join(' · ')))}${KV('واتساب الطلبات', s.whatsapp ? `<a href="${waLink(s.whatsapp)}" target="_blank" rel="noopener">${esc(s.whatsapp)}</a>` : '', 1)}${KV('جوال', esc(s.phone || ''), 1)}${KV('إيميل المتجر', esc(s.public_email || ''), 1)}${KV('الموقع', s.website ? `<a href="${esc(/^https?:/.test(s.website) ? s.website : 'https://' + s.website)}" target="_blank" rel="noopener">${esc(s.website)}</a>` : '', 1)}${KV('التواصل', soc)}${KV('الوصف المختصر', esc(s.tagline || ''))}${KV('عن المتجر', s.about ? `<span style="white-space:pre-line;font-weight:400">${esc(s.about)}</span>` : '')}${KV('أنشئ', when(s.created_at))}${KV('آخر تعديل', when(s.updated_at))}`)}
+${box('🚚 التشغيل والتوصيل', `${KV('الوضع', s.mode === 'closed' ? 'مغلق مؤقتاً' : 'يستقبل طلبات')}${KV('مغلق لين', s.closed_until ? dateAr(s.closed_until) : '')}${KV('إعلان للعملاء', esc(s.notice || ''))}${KV('يوصل', yes(s.delivers))}${KV('رسوم التوصيل', s.fee_amount != null ? money(s.fee_amount) : esc(s.delivery_fee || ''))}${KV('مجاني فوق', s.free_over != null ? money(s.free_over) : '')}${KV('يوصل لـ', esc([s.coverage === 'uae' ? 'كل الإمارات' : s.coverage === 'gcc' ? 'الخليج' : 'إمارته', ...(s.delivery_emirates || [])].join('، ')))}${KV('استلام من المتجر', yes(s.pickup))}${KV('يقبل مندوب العميل', yes(s.courier_ok))}${KV('الحد الأدنى', s.min_order != null ? money(s.min_order) : '')}${KV('وقت التجهيز', esc(s.prep_time || ''))}${KV('ملاحظة التوصيل', esc(s.delivery_note || ''))}${KV('موقع الاستلام', r.location ? `<a href="https://maps.google.com/?q=${r.location.lat},${r.location.lng}" target="_blank" rel="noopener">على الخريطة</a>${r.location.note ? ' · ' + esc(r.location.note) : ''}` : '')}${KV('سياسة الإلغاء', esc(s.policy_cancel || ''))}${KV('الاسترجاع', esc(s.policy_return || ''))}${KV('العربون', esc(s.deposit_note || ''))}`, false)}
+${box('📄 الرخصة', `${KV('الحالة', esc(s.license_status || 'ما رفع'))}${KV('تنتهي', s.license_expires ? dateAr(s.license_expires) : '')}${KV('آخر طلب', r.license ? `${esc(r.license.status)} · ${ago(r.license.at)}` : '')}${KV('ملاحظة', esc(s.license_note || r.license?.note || ''))}`, false)}
+${box('📊 الأرقام', `${KV('الطلبات', `${n(r.orders.total)}${st ? `<br><span style="font-weight:400">${esc(st)}</span>` : ''}`)}${KV('المبيعات (المسلّمة)', money(r.orders.sales))}${KV('عملاء مختلفين', n(r.orders.customers))}${KV('آخر طلب', when(r.orders.last))}${KV('سرعة التأكيد', s.confirms_total ? Math.round(s.confirms_fast / s.confirms_total * 100) + '% خلال ساعة' : '')}${KV('المنتجات', `${n(r.products.total)} (متوفر ${n(r.products.available)}${r.products.no_image ? ` · بدون صورة ${r.products.no_image}` : ''}${r.products.no_price ? ` · بدون سعر ${r.products.no_price}` : ''})`)}${KV('التقييمات', `${n(r.reviews)}${s.rating_count ? ` · ${(s.rating_sum / s.rating_count).toFixed(1)} نجوم` : ''}`)}${KV('المشاكل', `${n(r.cases)} (مفتوحة ${n(r.cases_open)})`)}${KV('البلاغات', `${n(r.reports)} (جديدة ${n(r.reports_new)})`)}${KV('التذاكر', `${n(r.tickets)} (تنتظر ${n(r.tickets_open)})`)}${KV('أرقام محظورة', n(r.blocks))}`, false)}
+</div>`;
+  const cp = $('#cpo', el); if (cp) cp.onclick = () => copy(o.id, 'نسخنا رقم الحساب');
+}
+async function customerProfile(el, { user = null, phone = null } = {}) {
+  const { data: r, error } = await sb.rpc('admin_customer_info', { p_user: user, p_phone: phone });
+  if (error) { el.innerHTML = `<div class="note n-warn small">${esc(errMsg(error))}</div>`; return; }
+  const a = r.account, p = r.profile || {}, os = r.orders.by_status || {};
+  el.innerHTML = box('👤 العميل', `${a ? `${KV('الإيميل', `<a href="mailto:${esc(a.email)}">${esc(a.email)}</a>`, 1)}${KV('رقم الحساب', `<span style="font-size:11px">${esc(a.id)}</span>`, 1)}${KV('سجل', when(a.joined))}${KV('آخر دخول', when(a.last_login))}` : KV('الحساب', 'طلب بدون حساب (زائر)')}
+${KV('الاسم', esc(p.name || ''))}${KV('الجوال', r.phone ? `<a href="${waLink(r.phone)}" target="_blank" rel="noopener">${esc(r.phone)}</a>` : '', 1)}${KV('المستوى والنقاط', p.level ? `${esc(LEVELS[p.level]?.[0] || p.level)} · ${n(p.points)} نقطة` : '')}
+${KV('طلباته', `${n(r.orders.total)} طلب من ${n(r.orders.stores)} متجر${Object.keys(os).length ? `<br><span style="font-weight:400">${esc(Object.entries(os).map(([k, c]) => `${ORDER_STATUS[k]?.[0] || k}: ${c}`).join(' · '))}</span>` : ''}`)}
+${KV('ما استلم', os.no_show ? `<span style="color:var(--bad)">${os.no_show} مرة</span>` : '')}${KV('محظور عند', r.blocked_by ? `${r.blocked_by} متجر` : '')}${KV('مشاكل فتحها', r.cases || '')}${KV('تذاكر', r.tickets || '')}${KV('عنده متجر', r.store ? esc(r.store.name) : '')}
+${r.recent.length ? `<div class="col" style="gap:4px;margin-top:6px;border-top:1px solid #EFEBE4;padding-top:6px"><b class="tiny">آخر طلباته</b>${r.recent.map(x => `<div class="row between tiny"><span>${esc(x.number)} · ${esc(x.store)}</span><span>${ORDER_STATUS[x.status]?.[0] || x.status} · ${x.total > 0 ? money(x.total) : '—'} · ${ago(x.at)}</span></div>`).join('')}</div>` : ''}
+${a ? `<button type="button" class="btn btn-l btn-sm" id="cpc" style="align-self:flex-start;margin-top:4px">${ic('copy', 14)} انسخ رقم الحساب</button>` : ''}`);
+  const cp = $('#cpc', el); if (cp) cp.onclick = () => copy(a.id, 'نسخنا رقم الحساب');
+}
+function orderSheet(o, sm) {
+  const total = Number(o.subtotal) + Number(o.delivery_fee || 0);
+  const sh = sheet(`الطلب ${o.number}`, `<div class="col" style="gap:10px">
+<div class="row wrapx" style="gap:6px"><span class="badge ${ORDER_STATUS[o.status][1]}">${ORDER_STATUS[o.status][0]}</span>${o.proposal_status ? `<span class="badge b-gold">التعديل: ${({ pending: "ينتظر العميل", accepted: "وافق العميل", rejected: "رفضه العميل" })[o.proposal_status] || ""}</span>` : ''}<a class="btn btn-l btn-sm" href="${trackUrl(o.token)}" target="_blank" rel="noopener">صفحة التتبع</a><button class="btn btn-l btn-sm" id="ost">ملف المتجر: ${esc(sm[o.store_id] || '')}</button></div>
+${box('🧾 الطلب', `${o.items.map(i => KV(`${esc(i.name)}${i.opt ? ` (${esc(i.opt)})` : ''} × ${i.qty}`, i.price != null ? money(i.price * i.qty) : 'حسب الاتفاق')).join('')}${KV('التوصيل', o.fulfillment === 'delivery' ? (o.delivery_fee == null ? 'حسب الاتفاق' : money(o.delivery_fee)) : o.fulfillment === 'pickup' ? 'استلام' : 'مندوب العميل')}${KV('الإجمالي', money(total))}${KV('المنطقة', esc(o.customer_area || ''))}${KV('الموقع', esc(o.customer_location || ''))}${KV('يفضل', esc(o.preferred_time || ''))}${KV('ملاحظة العميل', esc(o.customer_note || ''))}${KV('الموعد', o.due_at ? dateAr(o.due_at) : '')}${KV('سبب الإلغاء/الاعتذار', esc(o.decline_reason || ''))}${KV('وصل', when(o.created_at))}${KV('تأكد', when(o.confirmed_at))}${KV('تسلّم', when(o.delivered_at))}`)}
+<div id="cprof"><div class="card" style="height:90px"></div></div></div>`);
+  customerProfile($('#cprof', sh.body), { user: o.customer_user, phone: o.customer_whatsapp });
+  $('#ost', sh.body).onclick = async () => { const { data: st } = await sb.from('stores').select('*').eq('id', o.store_id).maybeSingle(); if (st) { sh.close(); storeSheet(st, () => {}); } };
+}
+
 async function vOrders() {
   const { data } = await sb.from('orders').select('*').order('created_at', { ascending: false }).limit(100);
   const ids = [...new Set(data.map(o => o.store_id))];
@@ -127,8 +173,9 @@ async function vOrders() {
   const sm = Object.fromEntries(st.map(s => [s.id, s.name]));
   $('#view').innerHTML = `${H('الطلبات', 'آخر 100 طلب في المنصة')}
 <div class="card tscroll"><table class="tbl"><thead><tr><th>الرقم</th><th>المتجر</th><th>المنتجات</th><th>المجموع</th><th>الحالة</th><th>الوقت</th><th></th></tr></thead><tbody>
-${data.length ? data.map(o => `<tr><td class="num">${esc(o.number)}</td><td>${esc(sm[o.store_id] || '')}</td><td class="small">${o.items.map(i => `${i.qty}× ${esc(i.name)}`).join('، ')}</td><td class="num">${o.subtotal > 0 ? money(o.subtotal) : '—'}</td><td><span class="badge ${ORDER_STATUS[o.status][1]}">${ORDER_STATUS[o.status][0]}</span></td><td class="small muted nowrap">${ago(o.created_at)}</td><td><a class="small" href="${trackUrl(o.token)}" target="_blank" rel="noopener">عرض</a></td></tr>`).join('') : '<tr><td colspan="7" class="muted" style="text-align:center">ما فيه طلبات بعد</td></tr>'}
+${data.length ? data.map(o => `<tr><td class="num">${esc(o.number)}</td><td>${esc(sm[o.store_id] || '')}</td><td class="small">${o.items.map(i => `${i.qty}× ${esc(i.name)}`).join('، ')}</td><td class="num">${o.subtotal > 0 ? money(o.subtotal) : '—'}</td><td><span class="badge ${ORDER_STATUS[o.status][1]}">${ORDER_STATUS[o.status][0]}</span></td><td class="small muted nowrap">${ago(o.created_at)}</td><td><button class="btn btn-l btn-sm" data-o="${o.id}">الملف</button></td></tr>`).join('') : '<tr><td colspan="7" class="muted" style="text-align:center">ما فيه طلبات بعد</td></tr>'}
 </tbody></table></div>`;
+  $$('[data-o]').forEach(b => b.onclick = () => orderSheet(data.find(o => o.id === b.dataset.o), sm));
 }
 
 async function vTickets() {
