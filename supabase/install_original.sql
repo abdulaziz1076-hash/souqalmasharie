@@ -3192,3 +3192,11 @@ grant execute on function public.admin_store_info(bigint) to authenticated;
 grant execute on function public.admin_customer_info(uuid, text) to authenticated;
 notify pgrst, 'reload schema';
 select 'v25 ok' as result;
+
+-- ##################### migration_v26.sql #####################
+-- سوق المشاريع v2.6: المشرف يقدر يغير حالة البلاغات والشكاوي وطلبات الشركاء
+-- (الحماية باقية: سياسات RLS تسمح للمشرف بس)
+grant update on public.reports to authenticated;
+grant update on public.partner_applications to authenticated;
+notify pgrst, 'reload schema';
+select 'v26 ok' as result;

@@ -448,7 +448,7 @@ ${brand()}
 <div class="col" style="gap:8px"><strong>للعملاء</strong><a href="market.html">السوق</a><a href="market.html?f=offers">العروض</a><a href="orders.html">طلباتي</a><a href="guide.html#order">كيف تطلب؟</a></div>
 <div class="col" style="gap:8px"><strong>للتجار</strong><a href="merchants.html">افتح متجرك مجاناً</a><a href="post.html?s=home-business-licenses-uae">دليل التراخيص</a><a href="login.html">دخول لوحة المتجر</a></div>
 <div class="col" style="gap:8px"><strong>الشركاء</strong><a href="partners.html?k=delivery">شركات التوصيل والمناديب</a><a href="partners.html?k=supplier">الموردين</a><a href="partners.html#join">انضم كشريك</a></div>
-<div class="col" style="gap:8px"><strong>عن المنصة</strong><a href="blog.html">المدونة والنقاشات</a><a href="guide.html#about">من نحن</a><a href="${waLink(SUPPORT_WHATSAPP)}" target="_blank" rel="noopener">تواصل معنا</a><a href="terms.html">الشروط</a><a href="privacy.html">الخصوصية</a></div>
+<div class="col" style="gap:8px"><strong>عن المنصة</strong><a href="blog.html">المدونة والنقاشات</a><a href="guide.html#about">من نحن</a><a href="${waLink(SUPPORT_WHATSAPP)}" target="_blank" rel="noopener">تواصل معنا</a><a href="#feedback" data-feedback>شكوى أو اقتراح</a><a href="terms.html">الشروط</a><a href="privacy.html">الخصوصية</a></div>
 </div>
 <div class="row wrapx between" style="margin-top:22px;padding-top:14px;border-top:1px solid rgba(255,255,255,.12);font-size:12px;color:#A9C2B5;gap:8px"><span>© ${new Date().getFullYear()} سوق المشاريع</span><span class="badge" style="background:rgba(212,175,55,.16);color:var(--gold2)">${VERSION_NOTE}</span></div></div>`;
   document.body.appendChild(ftr);
@@ -558,3 +558,23 @@ export function md(src) {
 
 export function skel(n = 4, h = 220) { return Array.from({ length: n }, () => `<div class="sk" style="height:${h}px"></div>`).join(''); }
 export function setTitle(t) { document.title = t ? `${t} · سوق المشاريع` : 'سوق المشاريع'; }
+
+// شكوى أو اقتراح عام (بدون دخول)
+export function feedbackSheet() {
+  const s = sheet('شكوى أو اقتراح', `<form class="col" id="fbf" novalidate style="gap:12px">
+<fieldset style="border:0;margin:0;padding:0"><legend class="label">وش تبي ترسل؟</legend><div class="g sm-2" style="gap:8px">
+<label class="choice"><input type="radio" name="fbk" value="other" checked><span>شكوى أو مشكلة</span></label>
+<label class="choice"><input type="radio" name="fbk" value="suggestion"><span>اقتراح أو فكرة</span></label></div></fieldset>
+<div class="field"><label class="label" for="fbd">اكتب لنا</label><textarea class="textarea" id="fbd" maxlength="1000" required placeholder="وش صار؟ أو وش تقترح؟ إذا عن متجر أو طلب، اذكر اسمه أو رقمه"></textarea></div>
+<div class="field"><label class="label" for="fbc">جوالك أو إيميلك <span class="tiny muted" style="font-weight:400">(اختياري، عشان نرد عليك)</span></label><input class="input" id="fbc" maxlength="80" dir="ltr" style="text-align:right"></div>
+<div class="err" id="fbe" role="alert"></div><button class="btn btn-p">أرسل</button></form>`);
+  $('#fbf', s.body).onsubmit = async e => {
+    e.preventDefault(); const d = $('#fbd', s.body).value.trim();
+    if (d.length < 5) return $('#fbe', s.body).textContent = 'اكتب التفاصيل';
+    const b = e.submitter; busy(b, true);
+    const { error } = await sb.rpc('submit_report', { p_store: null, p_reason: $('[name=fbk]:checked', s.body).value, p_details: `[${location.pathname.split('/').pop() || 'index.html'}] ` + d, p_contact: $('#fbc', s.body).value.trim() || null, p_visitor: visitor() });
+    busy(b, false); if (error) return $('#fbe', s.body).textContent = errMsg(error);
+    s.close(); toast('وصلتنا رسالتك، شكراً لك');
+  };
+}
+document.addEventListener('click', e => { const a = e.target.closest?.('[data-feedback]'); if (a) { e.preventDefault(); feedbackSheet(); } });

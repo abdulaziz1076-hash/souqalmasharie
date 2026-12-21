@@ -214,16 +214,35 @@ ${t.status !== 'closed' ? `<form class="col" id="rf"><label class="sr" for="rb">
   });
 }
 
+let RF = 'new';
 async function vReports() {
-  const { data } = await sb.from('reports').select('*').order('created_at', { ascending: false }).limit(100);
+  let q = sb.from('reports').select('*').order('created_at', { ascending: false }).limit(150);
+  if (RF === 'new') q = q.eq('status', 'new'); else if (RF === 'suggestion') q = q.eq('reason', 'suggestion'); else if (RF === 'general') q = q.is('store_id', null);
+  const { data, error } = await q; if (error) throw error;
   const ids = [...new Set(data.map(r => r.store_id).filter(Boolean))];
-  const { data: st } = ids.length ? await sb.from('stores').select('id,name,slug').in('id', ids) : { data: [] };
+  const { data: st } = ids.length ? await sb.from('stores').select('*').in('id', ids) : { data: [] };
   const sm = Object.fromEntries(st.map(s => [s.id, s]));
-  const R = { quality: 'الجودة', no_reply: 'ما يرد', wrong_info: 'معلومات غلط', unlicensed: 'غير مرخص', other: 'أخرى', suggestion: 'اقتراح' };
-  $('#view').innerHTML = `${H('البلاغات')}<div class="col" style="gap:8px">${data.length ? data.map(r => `<div class="card pad col" style="gap:6px"><div class="row between wrapx"><b>${sm[r.store_id] ? `<a href="${storeUrl(sm[r.store_id].slug)}" target="_blank" rel="noopener">${esc(sm[r.store_id].name)}</a>` : 'عام'} · ${R[r.reason]}</b><span class="tiny muted">${ago(r.created_at)}</span></div>
-<p class="small" style="margin:0;white-space:pre-line">${esc(r.details || '')}</p>${r.contact ? `<span class="tiny muted">للتواصل: ${esc(r.contact)}</span>` : ''}
-<div class="row wrapx" style="gap:8px"><label class="sr" for="rs${r.id}">الحالة</label><select class="select" id="rs${r.id}" data-r="${r.id}" style="width:auto;min-height:38px;font-size:13.5px"><option value="new" ${r.status === 'new' ? 'selected' : ''}>جديد</option><option value="reviewed" ${r.status === 'reviewed' ? 'selected' : ''}>تمت المراجعة</option><option value="closed" ${r.status === 'closed' ? 'selected' : ''}>مغلق</option></select></div></div>`).join('') : '<div class="card empty"><b>ما فيه بلاغات</b></div>'}</div>`;
-  $$('[data-r]').forEach(s => s.onchange = async () => { const { error } = await sb.from('reports').update({ status: s.value }).eq('id', s.dataset.r); if (error) return toast(errMsg(error), true); toast('انحفظ'); badges(); });
+  const R = { quality: 'مشكلة في الجودة', no_reply: 'ما يرد على الطلبات', wrong_info: 'معلومات أو صور غلط', unlicensed: 'يشك إنه غير مرخص', other: 'شكوى', suggestion: 'اقتراح' };
+  const S = { new: ['جديد', 'b-warn'], reviewed: ['تمت المراجعة', 'b-new'], closed: ['مغلق', 'b-ok'] };
+  const kind = r => r.reason === 'suggestion' ? ['اقتراح', 'b-feat'] : !r.store_id ? ['شكوى عامة', 'b-gold'] : /^\[منتج:/.test(r.details || '') ? ['بلاغ عن منتج', 'b-bad'] : ['بلاغ عن متجر', 'b-bad'];
+  const contact = c => { if (!c) return ''; const ph = c.replace(/\D/g, ''); return /@/.test(c) ? `<span dir="ltr">${esc(c)}</span>` : ph.length >= 9 ? `<a href="${waLink(ph.startsWith('05') ? '971' + ph.slice(1) : ph)}" target="_blank" rel="noopener" dir="ltr">${ic('wa', 14)} ${esc(c)}</a>` : esc(c); };
+  $('#view').innerHTML = `${H('البلاغات والشكاوي والاقتراحات', 'كل اللي يرسله الزوار والعملاء عن المتاجر والمنتجات والموقع')}
+<div class="scroll-x" style="margin-bottom:12px">${[['new', 'الجديدة'], ['all', 'الكل'], ['general', 'الشكاوي العامة'], ['suggestion', 'الاقتراحات']].map(([k, l]) => `<button class="chip${RF === k ? ' on' : ''}" data-rf="${k}">${l}</button>`).join('')}</div>
+<div class="col" style="gap:10px">${data.length ? data.map(r => { const s = sm[r.store_id], [kl, kc] = kind(r); return `<div class="card pad col" style="gap:8px">
+<div class="row between wrapx" style="gap:6px"><span class="row wrapx" style="gap:6px"><span class="badge ${kc}">${kl}</span>${r.store_id ? `<b>${R[r.reason] || ''}</b>` : ''}</span><span class="row" style="gap:6px"><span class="badge ${S[r.status][1]}">${S[r.status][0]}</span><span class="tiny muted">${ago(r.created_at)}</span></span></div>
+${s ? `<div class="row wrapx small" style="gap:8px">المتجر: <b>${esc(s.name)}</b><button class="btn btn-l btn-sm" data-sp="${s.id}">${ic('store', 14)} ملف المتجر</button>${s.whatsapp ? `<a class="btn btn-wa btn-sm" href="${waLink(s.whatsapp, `السلام عليكم، معك إدارة سوق المشاريع بخصوص متجركم "${s.name}". وصلنا بلاغ: ${(r.details || '').slice(0, 200)}`)}" target="_blank" rel="noopener">${ic('wa', 14)} كلّم التاجر</a>` : ''}</div>` : ''}
+<p style="margin:0;white-space:pre-line;line-height:1.8">${esc(r.details || '—')}</p>
+${r.contact ? `<span class="small">المرسل: ${contact(r.contact)}</span>` : '<span class="tiny muted">المرسل ما ترك رقم أو إيميل</span>'}
+<div class="field" style="margin:0"><label class="sr" for="rn${r.id}">ملاحظة الإدارة</label><input class="input" id="rn${r.id}" data-rn="${r.id}" maxlength="300" value="${esc(r.admin_note || '')}" placeholder="ملاحظتك: وش سويت؟ (تشوفها أنت بس)"></div>
+<div class="row wrapx" style="gap:8px">${r.status !== 'reviewed' ? `<button class="btn btn-l btn-sm" data-rs="${r.id}" data-v="reviewed">تمت المراجعة</button>` : ''}${r.status !== 'closed' ? `<button class="btn btn-p btn-sm" data-rs="${r.id}" data-v="closed">${ic('check', 14)} انحلت، أغلق</button>` : `<button class="btn btn-l btn-sm" data-rs="${r.id}" data-v="new">رجّعه جديد</button>`}</div></div>`; }).join('') : `<div class="card empty"><b>${RF === 'new' ? 'ما فيه بلاغات جديدة' : 'ما فيه شي هني'}</b>البلاغات توصل من صفحات المتاجر والمنتجات، والشكاوي والاقتراحات من رابط "شكوى أو اقتراح" تحت كل صفحة.</div>`}</div>`;
+  $$('[data-rf]').forEach(b => b.onclick = () => { RF = b.dataset.rf; vReports(); });
+  $$('[data-sp]').forEach(b => b.onclick = () => storeSheet(sm[b.dataset.sp], () => {}));
+  $$('[data-rs]').forEach(b => b.onclick = async () => {
+    const id = b.dataset.rs, note = $(`#rn${id}`).value.trim() || null;
+    const { error } = await sb.from('reports').update({ status: b.dataset.v, admin_note: note }).eq('id', id); if (error) return toast(errMsg(error), true);
+    toast('انحفظ'); badges(); vReports();
+  });
+  $$('[data-rn]').forEach(i => i.onchange = async () => { const { error } = await sb.from('reports').update({ admin_note: i.value.trim() || null }).eq('id', i.dataset.rn); if (error) toast(errMsg(error), true); });
 }
 
 // ---------- التحقق بخطوتين للمشرف ----------

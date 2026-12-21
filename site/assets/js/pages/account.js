@@ -7,7 +7,7 @@ const app = $('#app');
 const L = (i, t, h, ext = false, color = '') => `<a href="${h}"${ext ? ' target="_blank" rel="noopener"' : ''}${color ? ` style="color:${color}"` : ''}>${ic(i)}<span class="grow">${t}</span>${ic('fwd', 16)}</a>`;
 const general = `<div class="card" style="padding:4px 16px"><div class="menu-list">
 ${L('heart', 'المفضلة', 'favorites.html')}${L('orders', 'طلباتي', 'orders.html')}${L('help', 'كيف تطلب؟', 'guide.html#order')}${L('users', 'دليل الشركاء', 'partners.html')}
-${L('store', 'عندك مشروع؟ افتح متجرك', 'merchants.html')}${L('wa', 'تواصل معنا', waLink(SUPPORT_WHATSAPP, 'السلام عليكم، عندي استفسار عن سوق المشاريع'), true)}${L('shield', 'الشروط', 'terms.html')}${L('lock', 'الخصوصية', 'privacy.html')}</div></div>`;
+${L('store', 'عندك مشروع؟ افتح متجرك', 'merchants.html')}<a href="#feedback" data-feedback>${ic('help')}<span class="grow">شكوى أو اقتراح</span>${ic('fwd', 16)}</a>${L('wa', 'تواصل معنا', waLink(SUPPORT_WHATSAPP, 'السلام عليكم، عندي استفسار عن سوق المشاريع'), true)}${L('shield', 'الشروط', 'terms.html')}${L('lock', 'الخصوصية', 'privacy.html')}</div></div>`;
 
 async function boot() {
   app.innerHTML = `<div class="wrap" style="max-width:720px;padding-top:18px">${skel(3, 120)}</div>`;
