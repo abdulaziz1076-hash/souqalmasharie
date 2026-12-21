@@ -60,7 +60,7 @@ function form() {
     busy(b, true, 'ندخلك…');
     const { error } = await sb.auth.signInWithPassword({ email, password });
     busy(b, false);
-    if (error && /not confirmed/i.test(error.message)) return confirmCode(email, password);
+    if (error && /not confirmed/i.test(error.message)) return confirmCode(email);
     if (error) {
       $('#er').innerHTML = esc(errMsg(error)) + (/invalid/i.test(error.message) ? `<span class="tiny" style="display:block;margin-top:6px;color:var(--ink2)">عندك متجر من النسخة القديمة للموقع؟ الحسابات القديمة ما انتقلت. <a href="https://wa.me/${SUPPORT_WHATSAPP}?text=${encodeURIComponent('السلام عليكم، عندي متجر في النسخة القديمة وأبي أستلمه')}" target="_blank" rel="noopener">كلمنا واتساب</a> ونرسل لك رابط تستلم فيه متجرك.</span>` : '');
       return;
@@ -111,27 +111,14 @@ else {
     form();
     const h = new URLSearchParams(location.hash.slice(1));
     if (h.get('error_code') || h.get('error')) {
-      const er = $('#er'); if (er) er.textContent = /expired|invalid/.test(h.get('error_code') + h.get('error_description')) ? 'رابط الإيميل قديم أو انستخدم قبل. ادخل بإيميلك وكلمة المرور تحت: إذا إيميلك ما تأكد، نرسل لك رمز جديد تكتبه هني. وإذا نسيت كلمة المرور اضغط "نسيت كلمة المرور؟".' : 'ما قدرنا نكمل من رابط الإيميل. جرب مرة ثانية.';
+      const er = $('#er'); if (er) er.textContent = /expired|invalid/.test(h.get('error_code') + h.get('error_description')) ? 'رابط الإيميل قديم أو انستخدم قبل. ادخل بإيميلك وكلمة المرور تحت: إذا إيميلك ما تأكد، نرسل لك إيميل تأكيد جديد. وإذا نسيت كلمة المرور اضغط "نسيت كلمة المرور؟".' : 'ما قدرنا نكمل من رابط الإيميل. جرب مرة ثانية.';
       history.replaceState(null, '', location.pathname + location.search);
     }
   }
 }
 
-// الإيميل ما تأكد: نرسل رمز جديد ويكتبه هني بدل الرابط
-async function confirmCode(email, password) {
-  await sb.auth.resend({ type: 'signup', email, options: { emailRedirectTo: siteUrl() + 'confirmed.html' } });
-  const s = sheet('أكّد إيميلك', `<form class="col" id="cf" novalidate style="gap:10px"><p class="small" style="margin:0;line-height:1.8">إيميلك <b dir="ltr">${esc(email)}</b> ما تأكد للحين. أرسلنا لك إيميل جديد: اكتب الرمز اللي فيه، أو اضغط الزر اللي فيه.</p>
-<input class="input" id="cc" inputmode="numeric" autocomplete="one-time-code" maxlength="10" dir="ltr" style="text-align:center;font-size:22px;letter-spacing:6px" placeholder="••••••" aria-label="الرمز">
-<div class="err" id="ce" role="alert"></div><button class="btn btn-p">تأكيد وادخل</button><span class="tiny muted">استخدم آخر إيميل وصلك بس.</span></form>`);
-  $('#cf', s.body).onsubmit = async e => {
-    e.preventDefault(); const token = $('#cc', s.body).value.replace(/\D/g, '');
-    if (token.length < 6) return $('#ce', s.body).textContent = 'اكتب الرمز كامل';
-    const b = e.submitter; busy(b, true);
-    const { data: r, error } = await sb.auth.verifyOtp({ email, token, type: 'signup' });
-    if (!r?.session && password) await sb.auth.signInWithPassword({ email, password });
-    busy(b, false);
-    const { data: { session } } = await sb.auth.getSession();
-    if (session) { s.close(); return go(); }
-    $('#ce', s.body).textContent = error && /expired|invalid/i.test(error.message) ? 'الرمز غلط أو انتهى. تأكد إنه من آخر إيميل.' : errMsg(error);
-  };
+// الإيميل ما تأكد: نرسل إيميل تأكيد جديد
+async function confirmCode(email) {
+  const { error } = await sb.auth.resend({ type: 'signup', email, options: { emailRedirectTo: siteUrl() + 'confirmed.html' } });
+  sheet('أكّد إيميلك', `<div class="col" style="gap:10px"><p class="small" style="margin:0;line-height:1.8">إيميلك <b dir="ltr">${esc(email)}</b> ما تأكد للحين. ${error ? esc(errMsg(error)) : 'أرسلنا لك إيميل جديد: افتحه واضغط الزر اللي فيه، وبعدها ادخل هني.'}</p><span class="tiny muted">استخدم آخر إيميل وصلك بس.</span><button class="btn btn-p" data-close>تمام</button></div>`);
 }

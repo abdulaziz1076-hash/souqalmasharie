@@ -8,19 +8,27 @@ const next = q.get('next'), cont = 'login.html' + (next ? '?next=' + encodeURICo
 const bad = h.get('error') || h.get('error_code') || q.get('error');
 
 async function start() {
-  let ok = false;
-  if (CONFIGURED && !bad) {
+  let ok = false, why = h.get('error_description') || q.get('error_description') || '';
+  const th = q.get('token_hash');
+  if (CONFIGURED && th) {
+    // الرابط الجديد: نأكد هني بالجافاسكربت، فبرامج فحص الإيميل ما تحرق الرابط
+    app.innerHTML = `<div class="wrap" style="max-width:520px;padding-block:60px;text-align:center"><span class="spin" style="display:inline-block;width:28px;height:28px"></span><p class="lead">نأكد بريدك…</p></div>`;
+    const { data, error } = await sb.auth.verifyOtp({ token_hash: th, type: q.get('type') || 'email' });
+    ok = !!data?.session;
+    if (!ok) { const { data: { session } } = await sb.auth.getSession(); ok = !!session && !error; }
+    if (error) why = error.message;
+  } else if (CONFIGURED && !bad) {
     for (let i = 0; i < 6 && !ok; i++) {
       const { data: { session } } = await sb.auth.getSession();
       ok = !!session; if (!ok) await new Promise(r => setTimeout(r, 500));
     }
   }
-  if (bad || !ok) {
+  if (!ok) {
     app.innerHTML = `<div class="wrap" style="max-width:520px;padding-block:40px"><div class="card pad col" style="gap:14px;text-align:center;align-items:center;padding:28px 20px">
 <span class="ring" style="background:var(--licb)">${ic('alert', 34)}</span>
 <h1 class="h2" style="margin:0">الرابط قديم أو انستخدم قبل</h1>
-<p class="lead" style="margin:0;line-height:1.9">إذا أكدت إيميلك قبل، ارجع للصفحة اللي سجلت منها وبتلقاها فتحت متجرك.<br>وإذا لا، استخدم <b>الرمز</b> اللي في آخر إيميل وصلك، أو ادخل ونرسل لك رمز جديد.</p>
-<a class="btn btn-p" href="login.html">ادخل بحسابي</a></div></div>`;
+<p class="lead" style="margin:0;line-height:1.9">إذا أكدت إيميلك قبل، ارجع للصفحة اللي سجلت منها وبتلقاها فتحت متجرك.<br>وإذا لا، ادخل بإيميلك وكلمة المرور ونرسل لك إيميل تأكيد جديد.</p>
+<a class="btn btn-p" href="login.html">ادخل بحسابي</a>${why ? `<span class="tiny muted" dir="ltr">${why.replace(/[<>&]/g, '')}</span>` : ''}</div></div>`;
     return;
   }
   history.replaceState(null, '', location.pathname);

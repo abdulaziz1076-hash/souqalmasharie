@@ -93,10 +93,7 @@ function checkEmail(email, password) {
   <p class="lead" style="margin:0">أرسلنا رابط تأكيد إلى <b dir="ltr">${esc(email)}</b>. افتح الإيميل واضغط الزر اللي فيه.</p>
   <div class="note n-info small row" style="gap:8px;align-items:center" id="wait"><span class="spin" aria-hidden="true"></span><span>خل هالصفحة مفتوحة: أول ما تأكد، تتحدث بروحها و${claim ? 'تفتح لك متجرك' : 'ينفتح متجرك'}، حتى لو أكدت من جوالك.</span></div>
   <span class="small muted">ما وصلك؟ شوف مجلد الرسائل غير المرغوبة (Spam).</span>
-  <form id="of" class="col" style="gap:8px;width:100%;max-width:320px" novalidate><label class="label" for="otp" style="text-align:center">أو اكتب الرمز اللي في الإيميل</label>
-  <input class="input" id="otp" inputmode="numeric" autocomplete="one-time-code" maxlength="10" dir="ltr" style="text-align:center;font-size:22px;letter-spacing:6px" placeholder="••••••">
-  <div class="err" id="oer" role="alert"></div><button class="btn btn-p">تأكيد</button></form>
-  <div class="row wrapx" style="gap:8px;justify-content:center"><button class="btn btn-l" id="ck">أكدت من الرابط، كمّل</button><button class="btn btn-l" id="rs">أرسل إيميل جديد</button></div>
+  <div class="row wrapx" style="gap:8px;justify-content:center"><button class="btn btn-p" id="ck">أكدت، كمّل</button><button class="btn btn-l" id="rs">أرسل إيميل جديد</button></div>
   <span class="tiny muted">إذا أرسلت أكثر من إيميل، استخدم <b>آخر</b> واحد بس. الإيميلات القديمة ما تشتغل.</span></div>`);
   let done = false, busyTry = false, tries = 0;
   const finish = () => {
@@ -108,8 +105,10 @@ function checkEmail(email, password) {
   <div class="col" style="gap:8px;width:100%;max-width:300px;text-align:right">
     <div class="row small" style="gap:8px">${ic('check', 16)} <span>تأكيد الإيميل</span></div>
     <div class="row small" style="gap:8px"><span class="spin" aria-hidden="true"></span> <span>${claim ? 'ربط المتجر بحسابك' : 'إنشاء المتجر'}</span></div>
-    <div class="row small muted" style="gap:8px">${ic('store', 16)} <span>فتح لوحة المتجر</span></div></div></div>`);
-    setTimeout(() => claim ? doClaim() : createStore(), 600);
+    <div class="row small muted" style="gap:8px">${ic('store', 16)} <span>فتح لوحة المتجر</span></div></div>
+  <div style="width:100%;max-width:300px;height:6px;border-radius:4px;background:var(--line2);overflow:hidden"><i style="display:block;height:100%;width:8%;background:var(--g);transition:width 2.5s ease" id="pbar"></i></div></div>`);
+    requestAnimationFrame(() => requestAnimationFrame(() => { const b = $('#pbar'); if (b) b.style.width = '92%'; }));
+    setTimeout(() => claim ? doClaim() : createStore(), 1200);
   };
   const tryIn = async manual => {
     if (done || busyTry || !password) return; busyTry = true;
@@ -123,14 +122,6 @@ function checkEmail(email, password) {
   addEventListener('storage', e => { if (e.key && /auth-token/.test(e.key) && e.newValue) tryIn(false); });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) tryIn(false); });
   $('#ck').onclick = () => tryIn(true);
-  $('#of').onsubmit = async e => {
-    e.preventDefault(); const token = $('#otp').value.replace(/\D/g, '');
-    if (token.length < 6) return $('#oer').textContent = 'اكتب الرمز كامل';
-    const b = e.submitter; busy(b, true); $('#oer').textContent = '';
-    const { data: r, error } = await sb.auth.verifyOtp({ email, token, type: 'signup' }); busy(b, false);
-    if (r?.session) return finish();
-    $('#oer').textContent = error && /expired|invalid/i.test(error.message) ? 'الرمز غلط أو انتهى. تأكد إنه من آخر إيميل، أو اطلب إيميل جديد.' : errMsg(error);
-  };
   $('#rs').onclick = async e => { busy(e.target, true); const { error } = await sb.auth.resend({ type: 'signup', email, options: { emailRedirectTo: siteUrl() + 'confirmed.html' } }); busy(e.target, false); toast(error ? errMsg(error) : 'أرسلنا إيميل جديد. استخدم هذا الأخير', !!error); };
 }
 
