@@ -78,7 +78,7 @@ function stepAccount() {
     const b = ev.submitter; busy(b, true, 'نسوي حسابك…'); $('#er').textContent = '';
     localStorage.setItem(PK, JSON.stringify(claim ? { claim } : data));
     const pend = claim ? { claim } : { name: data.name, category: data.category, emirate: data.emirate, whatsapp: data.whatsapp };
-    const { data: res, error } = await sb.auth.signUp({ email, password, options: { emailRedirectTo: siteUrl() + 'dashboard.html', data: { pending_store: pend } } });
+    const { data: res, error } = await sb.auth.signUp({ email, password, options: { emailRedirectTo: siteUrl() + 'confirmed.html', data: { pending_store: pend } } });
     busy(b, false);
     if (error) { $('#er').textContent = errMsg(error); return; }
     if (!res.session) return checkEmail(email, password);
@@ -93,9 +93,24 @@ function checkEmail(email, password) {
   <p class="lead" style="margin:0">أرسلنا رابط تأكيد إلى <b dir="ltr">${esc(email)}</b>. افتح الإيميل واضغط الزر اللي فيه.</p>
   <div class="note n-info small row" style="gap:8px;align-items:center" id="wait"><span class="spin" aria-hidden="true"></span><span>خل هالصفحة مفتوحة: أول ما تأكد، تتحدث بروحها و${claim ? 'تفتح لك متجرك' : 'ينفتح متجرك'}، حتى لو أكدت من جوالك.</span></div>
   <span class="small muted">ما وصلك؟ شوف مجلد الرسائل غير المرغوبة (Spam).</span>
-  <div class="row wrapx" style="gap:8px;justify-content:center"><button class="btn btn-p" id="ck">أكدت، كمّل</button><button class="btn btn-l" id="rs">أرسل الرابط مرة ثانية</button></div></div>`);
+  <form id="of" class="col" style="gap:8px;width:100%;max-width:320px" novalidate><label class="label" for="otp" style="text-align:center">أو اكتب الرمز اللي في الإيميل</label>
+  <input class="input" id="otp" inputmode="numeric" autocomplete="one-time-code" maxlength="10" dir="ltr" style="text-align:center;font-size:22px;letter-spacing:6px" placeholder="••••••">
+  <div class="err" id="oer" role="alert"></div><button class="btn btn-p">تأكيد</button></form>
+  <div class="row wrapx" style="gap:8px;justify-content:center"><button class="btn btn-l" id="ck">أكدت من الرابط، كمّل</button><button class="btn btn-l" id="rs">أرسل إيميل جديد</button></div>
+  <span class="tiny muted">إذا أرسلت أكثر من إيميل، استخدم <b>آخر</b> واحد بس. الإيميلات القديمة ما تشتغل.</span></div>`);
   let done = false, busyTry = false, tries = 0;
-  const finish = () => { if (done) return; done = true; clearInterval(t); $('#wait').innerHTML = `${ic('check', 18)} <b>تأكد إيميلك! نفتح ${claim ? 'متجرك' : 'متجرك'}…</b>`; claim ? doClaim() : createStore(); };
+  const finish = () => {
+    if (done) return; done = true; clearInterval(t);
+    shell(1, `<div class="col" style="gap:14px;text-align:center;align-items:center">
+  <span class="ring" style="background:var(--okb);color:var(--ok)">${ic('check', 34)}</span>
+  <h1 class="h2" style="margin:0">تم تأكيد بريدك الإلكتروني</h1>
+  <p class="lead" style="margin:0">انتظر شوي، نجهز ${claim ? 'متجرك ونربطه بحسابك' : 'متجرك'}…</p>
+  <div class="col" style="gap:8px;width:100%;max-width:300px;text-align:right">
+    <div class="row small" style="gap:8px">${ic('check', 16)} <span>تأكيد الإيميل</span></div>
+    <div class="row small" style="gap:8px"><span class="spin" aria-hidden="true"></span> <span>${claim ? 'ربط المتجر بحسابك' : 'إنشاء المتجر'}</span></div>
+    <div class="row small muted" style="gap:8px">${ic('store', 16)} <span>فتح لوحة المتجر</span></div></div></div>`);
+    setTimeout(() => claim ? doClaim() : createStore(), 600);
+  };
   const tryIn = async manual => {
     if (done || busyTry || !password) return; busyTry = true;
     const { data: r, error } = await sb.auth.signInWithPassword({ email, password }); busyTry = false;
@@ -105,9 +120,18 @@ function checkEmail(email, password) {
   sb.auth.onAuthStateChange((ev, ses) => { if (ses && (ev === 'SIGNED_IN' || ev === 'INITIAL_SESSION')) finish(); });
   const t = setInterval(() => { if (++tries > 120) return clearInterval(t); if (!document.hidden) tryIn(false); }, 15000);
   addEventListener('focus', () => tryIn(false));
+  addEventListener('storage', e => { if (e.key && /auth-token/.test(e.key) && e.newValue) tryIn(false); });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) tryIn(false); });
   $('#ck').onclick = () => tryIn(true);
-  $('#rs').onclick = async e => { busy(e.target, true); const { error } = await sb.auth.resend({ type: 'signup', email, options: { emailRedirectTo: siteUrl() + 'dashboard.html' } }); busy(e.target, false); toast(error ? errMsg(error) : 'أرسلناه مرة ثانية', !!error); };
+  $('#of').onsubmit = async e => {
+    e.preventDefault(); const token = $('#otp').value.replace(/\D/g, '');
+    if (token.length < 6) return $('#oer').textContent = 'اكتب الرمز كامل';
+    const b = e.submitter; busy(b, true); $('#oer').textContent = '';
+    const { data: r, error } = await sb.auth.verifyOtp({ email, token, type: 'signup' }); busy(b, false);
+    if (r?.session) return finish();
+    $('#oer').textContent = error && /expired|invalid/i.test(error.message) ? 'الرمز غلط أو انتهى. تأكد إنه من آخر إيميل، أو اطلب إيميل جديد.' : errMsg(error);
+  };
+  $('#rs').onclick = async e => { busy(e.target, true); const { error } = await sb.auth.resend({ type: 'signup', email, options: { emailRedirectTo: siteUrl() + 'confirmed.html' } }); busy(e.target, false); toast(error ? errMsg(error) : 'أرسلنا إيميل جديد. استخدم هذا الأخير', !!error); };
 }
 
 async function createStore(btn) {
@@ -150,7 +174,7 @@ function claimForm() {
     if (password.length < 8) return $('#er').textContent = 'كلمة المرور لازم 8 أحرف أو أكثر';
     const b = ev.submitter; busy(b, true, 'نجهز حسابك…'); $('#er').textContent = '';
     localStorage.setItem(PK, JSON.stringify({ claim }));
-    const { data: res, error } = await sb.auth.signUp({ email, password, options: { emailRedirectTo: siteUrl() + 'dashboard.html', data: { pending_store: { claim } } } });
+    const { data: res, error } = await sb.auth.signUp({ email, password, options: { emailRedirectTo: siteUrl() + 'confirmed.html', data: { pending_store: { claim } } } });
     busy(b, false);
     if (error) { $('#er').innerHTML = /already|registered/i.test(error.message) ? `هذا الإيميل مسجل من قبل. <a href="login.html?next=${encodeURIComponent('signup.html?claim=' + claim)}">ادخل بحسابك</a> وبعدها تستلم المتجر.` : esc(errMsg(error)); return; }
     if (res.user && Array.isArray(res.user.identities) && !res.user.identities.length) { $('#er').innerHTML = `هذا الإيميل مسجل من قبل. <a href="login.html?next=${encodeURIComponent('signup.html?claim=' + claim)}">ادخل بحسابك</a> (وإذا نسيت كلمة المرور، من صفحة الدخول اضغط "نسيت كلمة المرور").`; return; }
