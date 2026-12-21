@@ -10,6 +10,7 @@ supabase/
   schema.sql                  ← القاعدة الأساسية (موجودة من قبل)
   import_old_stores.sql       ← المتاجر الخمسة (موجودة من قبل)
   migration_v21.sql           ← التحديث الجديد: شغّله مرة وحدة (آمن تعيده)
+  migration_v22.sql / v23 / v24  ← تحديثات بعدها بالترتيب (كل واحد آمن تعيده)
 .github/workflows/
   supabase-keepalive.yml      ← يطلب من القاعدة كل 3 أيام عشان ما تتوقف
 ```
