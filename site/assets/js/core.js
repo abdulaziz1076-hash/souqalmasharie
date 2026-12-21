@@ -65,8 +65,8 @@ export const ago = d => {
   const s = (Date.now() - new Date(d)) / 1000;
   if (s < 60) return 'الحين';
   if (s < 3600) return `قبل ${Math.floor(s / 60)} د`;
-  if (s < 86400) return `قبل ${Math.floor(s / 3600)} ساعة`;
-  if (s < 86400 * 7) return `قبل ${Math.floor(s / 86400)} يوم`;
+  if (s < 86400) return s < 7200 ? 'قبل ساعة' : `قبل ${countAr(Math.floor(s / 3600), 'ساعة')}`;
+  if (s < 86400 * 7) return s < 172800 ? 'أمس' : `قبل ${countAr(Math.floor(s / 86400), 'يوم')}`;
   return new Date(d).toLocaleDateString('ar-AE', { day: 'numeric', month: 'short' });
 };
 export const dateAr = d => d ? new Date(d).toLocaleDateString('ar-AE', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
@@ -86,6 +86,27 @@ export const PLANS = { free: 'المجانية', founder: 'المؤسس', pro: '
 export const PRICES = { pro: { m: 29, y: 290 }, premium: { m: 59, y: 590 }, founder: 19 };
 export const LEVELS = { new: ['جديد', 'b-new'], trusted: ['موثوق', 'b-trust'], star: ['نجم', 'b-star'] };
 export const ALLERGENS = { nuts: 'مكسرات', milk: 'حليب', wheat: 'قمح', egg: 'بيض', sesame: 'سمسم', seafood: 'مأكولات بحرية', soy: 'صويا' };
+// صيغة العدد بالعربي: منتج واحد، منتجين، 3 منتجات، 11 منتجاً
+const NOUNS = {
+  'منتج': ['منتج', 'منتجين', 'منتجات', 'منتجاً', 'واحد'], 'متجر': ['متجر', 'متجرين', 'متاجر', 'متجراً', 'واحد'],
+  'طلب': ['طلب', 'طلبين', 'طلبات', 'طلباً', 'واحد'], 'تقييم': ['تقييم', 'تقييمين', 'تقييمات', 'تقييماً', 'واحد'],
+  'شريك': ['شريك', 'شريكين', 'شركاء', 'شريكاً', 'واحد'], 'عميل': ['عميل', 'عميلين', 'عملاء', 'عميلاً', 'واحد'],
+  'نقطة': ['نقطة', 'نقطتين', 'نقاط', 'نقطة', 'وحدة'], 'يوم': ['يوم', 'يومين', 'أيام', 'يوماً', 'واحد'],
+  'مرة': ['مرة', 'مرتين', 'مرات', 'مرة', 'وحدة'], 'ساعة': ['ساعة', 'ساعتين', 'ساعات', 'ساعة', 'وحدة'],
+  'دقيقة': ['دقيقة', 'دقيقتين', 'دقائق', 'دقيقة', 'وحدة'], 'تذكرة': ['تذكرة', 'تذكرتين', 'تذاكر', 'تذكرة', 'وحدة'],
+  'بلاغ': ['بلاغ', 'بلاغين', 'بلاغات', 'بلاغاً', 'واحد'], 'مشكلة': ['مشكلة', 'مشكلتين', 'مشاكل', 'مشكلة', 'وحدة'],
+  'فلتر': ['فلتر', 'فلترين', 'فلاتر', 'فلتراً', 'واحد'], 'زائر': ['زائر', 'زائرين', 'زوار', 'زائراً', 'واحد']
+};
+export function countAr(n, w) {
+  const f = NOUNS[w], k = Math.round(+String(n ?? 0).replace(/[٠-٩]/g, x => '٠١٢٣٤٥٦٧٨٩'.indexOf(x)).replace(/[^0-9.-]/g, '') || 0), v = nf.format(k);
+  if (!f) return `${v} ${w}`;
+  const m = k % 100;
+  if (k === 1) return `${f[0]} ${f[4]}`;
+  if (k === 2) return f[1];
+  if (m >= 3 && m <= 10) return `${v} ${f[2]}`;
+  if (m >= 11) return `${v} ${f[3]}`;
+  return `${v} ${f[0]}`;
+}
 export const FOOD_CATS = ['food', 'sweets', 'drinks'];
 // نوع النشاط: يحدد الأمثلة والحقول المطلوبة
 export const kindOf = cat => FOOD_CATS.includes(cat) ? 'food' : ['perfume', 'care', 'spices'].includes(cat) ? 'care' : ['crafts', 'gifts', 'fashion', 'art', 'kids'].includes(cat) ? 'made' : 'other';
@@ -227,7 +248,7 @@ const P = {
 };
 export const ic = (k, s = 20, extra = '') => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" ${/fill=/.test(extra) ? '' : 'fill="none" '}stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ${extra}>${P[k] || ''}</svg>`;
 export const GOOGLE_ICON = '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M22 12.2c0-.7-.1-1.4-.2-2H12v3.8h5.6a4.8 4.8 0 0 1-2.1 3.1v2.6h3.4c2-1.8 3.1-4.5 3.1-7.5z"/><path fill="#34A853" d="M12 22c2.8 0 5.2-.9 6.9-2.5l-3.4-2.6c-.9.6-2.1 1-3.5 1-2.7 0-5-1.8-5.8-4.3H2.7v2.7A10 10 0 0 0 12 22z"/><path fill="#FBBC05" d="M6.2 13.6a6 6 0 0 1 0-3.8V7.1H2.7a10 10 0 0 0 0 9.2z"/><path fill="#EA4335" d="M12 6c1.5 0 2.9.5 4 1.5l3-3A10 10 0 0 0 2.7 7.1l3.5 2.7C7 7.8 9.3 6 12 6z"/></svg>';
-export const CAT_ICONS = { food: 'food', sweets: 'cake', drinks: 'cup', perfume: 'smoke', care: 'spark', fashion: 'shirt', crafts: 'hand', gifts: 'gift', spices: 'leaf', art: 'palette', plants: 'leaf', kids: 'toy', digital: 'globe', other: 'grid' };
+export const CAT_ICONS = { food: 'food', sweets: 'cake', drinks: 'cup', perfume: 'smoke', care: 'spark', fashion: 'shirt', crafts: 'hand', gifts: 'gift', spices: 'leaf', art: 'palette', plants: 'leaf', kids: 'toy', digital: 'globe', tools: 'box', other: 'grid' };
 
 // ---------- زائر مجهول (للعدادات فقط) ----------
 export function visitor() {
@@ -498,7 +519,7 @@ export function prodCard(p, { sizes = '(min-width:1100px) 22vw, (min-width:700px
   return `<article class="card pcard">
 <a class="im" href="${productUrl(p.id)}" aria-label="${esc(p.name)}">${p.img ? img(p.img, p.name, { sizes }) : `<span class="ph" style="background:${tint(s.id)}">${initial(p.name)}</span>`}</a>
 ${favBtn('product', p.id, p.name)}
-<div class="ptags">${off ? `<span class="badge b-gold">-${off}%</span>` : ''}${p.prep_days > 0 ? `<span class="badge b-gold">${ic('clock', 12)} طلب مسبق</span>` : s.mode !== 'closed' && !soldOut ? '<span class="badge b-ok">متوفر اليوم</span>' : ''}</div>
+<div class="ptags">${off ? `<span class="badge b-gold">-${off}%</span>` : ''}${p.prep_days > 0 ? `<span class="badge b-gold">${countAr(ic('clock', 12), 'طلب')} مسبق</span>` : s.mode !== 'closed' && !soldOut ? '<span class="badge b-ok">متوفر اليوم</span>' : ''}</div>
 ${soldOut ? '<span class="soldout">نفدت الكمية</span>' : ''}
 <div class="bd"><a href="${productUrl(p.id)}" class="nm clamp2">${esc(p.name)}</a>
 ${showStore ? `<a href="store.html?s=${encodeURIComponent(s.slug)}" class="tiny muted clamp1" style="text-decoration:none">${esc(s.name)} · ${esc(s.emirate)}</a>` : ''}

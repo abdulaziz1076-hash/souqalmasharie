@@ -1,4 +1,4 @@
-import { sb, $, $$, esc, ic, chrome, qs, money, img, thumb, initial, tint, cart, toast, sheet, share, track, waLink, visitor, errMsg, busy, storeUrl, productUrl, setTitle, prodCard, bindAdds, favBtn, bindFavs, licBadge, levelBadge, stars, ALLERGENS, FOOD_CATS, MODES, dayAr, optGroups, optLabel, exFor, CONFIGURED } from '../core.js?v=24';
+import { sb, $, $$, esc, ic, chrome, qs, money, img, thumb, initial, tint, cart, toast, sheet, share, track, waLink, visitor, errMsg, busy, storeUrl, productUrl, setTitle, prodCard, bindAdds, favBtn, bindFavs, licBadge, levelBadge, stars, ALLERGENS, FOOD_CATS, MODES, dayAr, optGroups, optLabel, exFor, kindOf, CONFIGURED, countAr } from '../core.js?v=24';
 
 chrome({ active: 'market', tab: 'market', search: false });
 const app = $('#app');
@@ -40,7 +40,7 @@ function gone() {
 function render() {
   const imgs = P.images?.length ? P.images : [];
   const off = P.old_price && P.price && P.old_price > P.price ? Math.round((1 - P.price / P.old_price) * 100) : 0;
-  const food = FOOD_CATS.includes(S.category);
+  const pk = kindOf(P.category || S.category), food = pk === 'food' || pk === 'care', ingL = exFor(P.category || S.category).ingL;
   const closed = S.mode === 'closed';
   const soldOut = !P.is_available || P.stock === 0;
   const canBuy = !closed && !soldOut;
@@ -75,11 +75,12 @@ function render() {
 
   ${groups.map((g, gi) => `<div class="col" style="gap:8px" data-grp="${gi}"><b class="h3" style="font-size:15px">${esc(g.n)} <span class="small muted" style="font-weight:400">(اختر وحدة)</span></b><div class="optrow" role="group" aria-label="${esc(g.n)}">${g.v.map(o => `<button class="opt" data-gi="${gi}" data-opt="${esc(o)}" aria-pressed="${o === picks[gi]}">${esc(o)}</button>`).join('')}</div></div>`).join('')}
 
-  ${food || P.ingredients || P.allergens?.length ? `<div class="note" style="background:#FFF7E6;border:1px solid #F1DEB0;color:#5C4A1E;display:flex;flex-direction:column;gap:8px">
-    <b class="row" style="gap:8px;color:#7A4F00">${ic('alert', 18)} المكونات والحساسية</b>
-    <span style="white-space:pre-line">${P.ingredients ? esc(P.ingredients) : 'التاجر ما كتب المكونات بعد. اسأله قبل الطلب إذا عندك حساسية.'}</span>
+  ${food || P.allergens?.length ? `<div class="note" style="background:#FFF7E6;border:1px solid #F1DEB0;color:#5C4A1E;display:flex;flex-direction:column;gap:8px">
+    <b class="row" style="gap:8px;color:#7A4F00">${ic('alert', 18)} ${ingL} والحساسية</b>
+    <span style="white-space:pre-line">${P.ingredients ? esc(P.ingredients) : `التاجر ما كتب ${ingL} بعد. اسأله قبل الطلب إذا عندك حساسية.`}</span>
     ${P.allergens?.length ? `<div class="row wrapx" style="gap:6px"><span class="small">يحتوي على:</span>${P.allergens.map(a => `<span class="alg">${ALLERGENS[a] || esc(a)}</span>`).join('')}</div>` : ''}
   </div>` : ''}
+  ${!food && !P.allergens?.length && P.ingredients ? `<div class="card pad col" style="gap:6px"><b class="small">${ingL}</b><span class="small" style="white-space:pre-line">${esc(P.ingredients)}</span></div>` : ''}
 
   ${canBuy ? `<div class="row md-up" style="gap:10px"><div class="qty"><button data-q="1" aria-label="زيادة">${ic('plus', 18)}</button><b class="num" data-qv aria-live="polite">1</b><button data-q="-1" aria-label="نقص">${ic('minus', 18)}</button></div><button class="btn btn-p grow" data-buy>${ic('cart', 18)} أضف للسلة</button></div>`
       : `<div class="note ${closed ? 'n-bad' : 'n-warn'}">${closed ? 'المتجر مغلق مؤقتاً وما يستقبل طلبات.' : 'المنتج غير متوفر الحين.'}</div>`}

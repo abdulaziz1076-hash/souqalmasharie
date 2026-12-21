@@ -1,4 +1,4 @@
-import { sb, $, $$, esc, ic, chrome, money, cart, toast, sheet, errMsg, busy, waLink, normPhone, localPhone, thumb, initial, siteUrl, track, MODES, FULFILL, FOOD_CATS, ALLERGENS, myOrders, me, myRole, trackUrl, licBadge, CONFIGURED, exFor } from '../core.js?v=24';
+import { sb, $, $$, esc, ic, chrome, money, cart, toast, sheet, errMsg, busy, waLink, normPhone, localPhone, thumb, initial, siteUrl, track, MODES, FULFILL, FOOD_CATS, ALLERGENS, myOrders, me, myRole, trackUrl, licBadge, CONFIGURED, exFor, kindOf } from '../core.js?v=24';
 import { gmaps } from '../map.js?v=24';
 
 chrome({ tab: 'cart', search: false });
@@ -12,7 +12,7 @@ async function load() {
   const sids = [...new Set(items.map(i => i.store_id))];
   const [{ data: st }, { data: pr }, role] = await Promise.all([
     sb.from('stores').select('id,slug,name,whatsapp,phone,mode,status,min_order,delivery_fee,fee_amount,free_over,pickup,delivers,courier_ok,emirate,category,license_status,policy_cancel').in('id', sids),
-    sb.from('products').select('id,name,price,is_available,images,stock,option_values,allergens,prep_days').in('id', [...new Set(items.map(i => i.id))]),
+    sb.from('products').select('id,name,price,is_available,images,stock,option_values,allergens,prep_days,category').in('id', [...new Set(items.map(i => i.id))]),
     myRole().catch(() => null)
   ]);
   STORES = Object.fromEntries((st || []).map(s => [s.id, s]));
@@ -37,7 +37,7 @@ function draw() {
   }
   const groups = {};
   items.forEach(i => (groups[i.store_id] ||= []).push(i));
-  const hasFood = Object.keys(groups).some(sid => FOOD_CATS.includes(STORES[sid]?.category)) || items.some(i => (LIVE[i.id]?.allergens || []).length);
+  const hasFood = items.some(i => (LIVE[i.id]?.allergens || []).length || ['food', 'care'].includes(kindOf(LIVE[i.id]?.category || STORES[i.store_id]?.category)));
   app.innerHTML = `<div class="wrap" style="padding-top:18px">
 <h1 class="h2" style="margin-bottom:4px">السلة</h1>
 <p class="small muted" style="margin:0 0 14px">كل متجر يستلم طلبه لحاله، ويأكده ويحدد الموعد. الدفع مع التاجر مباشرة.</p>
@@ -94,7 +94,7 @@ ${opts.length ? `<fieldset style="border:0;padding:0;margin:0" class="col"><lege
     const d = { delivery: s.fee_amount != null ? (feeOf(s, total, 'delivery') ? money(feeOf(s, total, 'delivery')) : 'مجاني') : (s.delivery_fee || 'حسب المنطقة'), pickup: 'مجاناً، الموقع يوصلك بعد التأكيد', courier: 'أنت ترسل المندوب، والتاجر يشاركه موقع الاستلام' }[k];
     return `<label class="choice"><input type="radio" name="f${sid}" value="${k}" ${k === f ? 'checked' : ''}><span class="grow col" style="gap:2px"><b style="font-size:14px">${FULFILL[k]}</b><span class="small muted">${esc(d)}</span></span></label>`;
   }).join('')}</div></fieldset>` : s ? '<div class="note n-warn small">التاجر ما حدد طريقة الاستلام بعد. اسأله على واتساب.</div>' : ''}
-<div class="field"><label class="label" for="n${sid}">ملاحظات للمتجر</label><textarea class="textarea" id="n${sid}" maxlength="300" style="min-height:70px" placeholder="${esc(exFor(s?.category).cart)}">${esc(note)}</textarea></div>
+<div class="field"><label class="label" for="n${sid}">ملاحظات للمتجر</label><textarea class="textarea" id="n${sid}" maxlength="300" style="min-height:70px" placeholder="${esc(exFor(list.map(i => LIVE[i.id]?.category).find(Boolean) || s?.category).cart)}">${esc(note)}</textarea></div>
 <div class="col" style="gap:4px;border-top:1px solid #EFEBE4;padding-top:10px">
   <div class="kv"><span>المنتجات</span><span class="num">${total ? money(total) : '—'}${unpriced ? ' + أصناف حسب الاتفاق' : ''}</span></div>
   ${f === 'delivery' ? `<div class="kv"><span>التوصيل</span><span class="num">${fee == null ? 'حسب الاتفاق' : fee ? money(fee) : 'مجاني'}</span></div>` : ''}

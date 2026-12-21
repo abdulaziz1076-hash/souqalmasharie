@@ -1,4 +1,4 @@
-import { sb, $, $$, esc, ic, chrome, loadCats, skel, prodCard, storeCard, bindAdds, CAT_ICONS, EMIRATES, qs, toast, sheet, setTitle, favItems, fav, myRole, CONFIGURED } from '../core.js?v=24';
+import { sb, $, $$, esc, ic, chrome, loadCats, skel, prodCard, storeCard, bindAdds, CAT_ICONS, EMIRATES, qs, toast, sheet, setTitle, favItems, fav, myRole, CONFIGURED, countAr } from '../core.js?v=24';
 
 const F = { fav: 'المفضلة', today: 'جاهز اليوم', preorder: 'طلب مسبق', offers: 'العروض', licensed: 'مرخص فقط', pickup: 'استلام من التاجر' };
 const st = {
@@ -63,7 +63,7 @@ function reset() { st.page = 0; st.done = false; ITEMS = []; syncUi(); load(true
 async function load(first = false) {
   if (!CONFIGURED || st.loading || st.done) return;
   st.loading = true; $('#more').hidden = true;
-  if (first) $('#grid').innerHTML = skel(8, 260);
+  if (first) { $('#grid').innerHTML = skel(8, 260); $('#count').textContent = $('#count2').textContent = ''; }
   let ids = null;
   if (st.f.includes('fav')) {
     const r = await myRole().catch(() => null); if (r) await fav.sync(r.uid);
@@ -88,7 +88,7 @@ async function load(first = false) {
   if (st.view === 'products') bindAdds($('#grid'), ITEMS);
   st.page++; st.done = list.length < PER;
   $('#more').hidden = st.done;
-  $('#count').textContent = ITEMS.length ? `${ITEMS.length}${st.done ? '' : '+'} ${st.view === 'stores' ? 'متجر' : 'منتج'}` : '';
+  { const w = st.view === 'stores' ? 'متجر' : 'منتج'; $('#count').textContent = ITEMS.length ? (st.done ? countAr(ITEMS.length, w) : `أكثر من ${countAr(ITEMS.length, w)}`) : ''; }
   $('#count2').textContent = $('#count').textContent;
 }
 
@@ -109,7 +109,7 @@ $('#fbtn').onclick = () => {
   const paint = () => {
     $$('[data-e]', sh.body).forEach(b => b.classList.toggle('on', b.dataset.e ? em.includes(b.dataset.e) : !em.length));
     $$('[data-o]', sh.body).forEach(b => b.classList.toggle('on', f.includes(b.dataset.o)));
-    const n = em.length + f.length; $('#fok', sh.body).textContent = n ? `اعرض النتائج (${n} فلتر)` : 'اعرض النتائج';
+    const n = em.length + f.length; $('#fok', sh.body).textContent = n ? `اعرض النتائج (${countAr(n, 'فلتر')})` : 'اعرض النتائج';
   };
   $$('[data-e]', sh.body).forEach(b => b.onclick = () => { const e = b.dataset.e; em = !e ? [] : em.includes(e) ? em.filter(x => x !== e) : [...em, e]; paint(); });
   $$('[data-o]', sh.body).forEach(b => b.onclick = () => { f = toggleF(f, b.dataset.o); paint(); });

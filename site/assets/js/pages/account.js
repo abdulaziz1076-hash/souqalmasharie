@@ -1,4 +1,4 @@
-import { sb, $, $$, esc, ic, chrome, money, ago, myRole, logout, fav, me, normPhone, localPhone, toast, sheet, busy, errMsg, confirmBox, waLink, SUPPORT_WHATSAPP, ORDER_STATUS, LEVELS, prodCard, storeCard, bindAdds, bindFavs, loadCats, withRating, STORE_PUBLIC, skel, setTitle, CONFIGURED } from '../core.js?v=24';
+import { sb, $, $$, esc, ic, chrome, money, ago, myRole, logout, fav, me, normPhone, localPhone, toast, sheet, busy, errMsg, confirmBox, waLink, SUPPORT_WHATSAPP, ORDER_STATUS, LEVELS, prodCard, storeCard, bindAdds, bindFavs, loadCats, withRating, STORE_PUBLIC, skel, setTitle, CONFIGURED, countAr } from '../core.js?v=24';
 import { supportList, newTicket } from '../support.js?v=24';
 
 chrome({ tab: 'acct', search: false });
@@ -25,7 +25,7 @@ ${r.store ? `<a class="lvlcard" href="dashboard.html" style="background:#EAF2EE;
 <div class="card pad col" style="gap:12px">
   <div class="row" style="gap:12px"><span class="ring" style="width:54px;height:54px;background:#EAF2EE">${ic('user', 26)}</span>
   <div class="grow col" style="gap:4px"><b style="font-size:17px">${esc(prof.name || 'بدون اسم')}</b><span class="tiny muted" dir="ltr" style="text-align:right">${esc(r.email || '')}</span></div><span class="badge ${LEVELS[lv][1]}">${LEVELS[lv][0]}</span></div>
-  <div class="col" style="gap:6px"><div class="row between small"><b>${prof.points} نقطة · ${prof.orders_done} طلب مكتمل</b>${next ? `<span class="muted">باقي ${Math.max(0, next[1] - prof.orders_done)} طلب لمستوى "${next[0]}"</span>` : '<span class="muted">أعلى مستوى</span>'}</div>
+  <div class="col" style="gap:6px"><div class="row between small"><b>${countAr(prof.points, 'نقطة')} · ${countAr(prof.orders_done, 'طلب')} مكتمل</b>${next ? `<span class="muted">باقي ${countAr(Math.max(0, next[1] - prof.orders_done), 'طلب')} لمستوى "${next[0]}"</span>` : '<span class="muted">أعلى مستوى</span>'}</div>
   <div class="bar"><span style="width:${pct}%"></span></div>
   <span class="tiny muted" style="line-height:1.7">10 نقاط لكل طلب يكتمل، و5 إذا قيّمت. التاجر يشوف مستواك مع طلبك ويطمئن لك، خصوصاً في الطلبات الكبيرة.</span></div>
 </div>

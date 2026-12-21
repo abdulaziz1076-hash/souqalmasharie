@@ -1,4 +1,4 @@
-import { sb, $, $$, esc, ic, qs, money, n, ago, dateAr, whenAr, dayAr, toast, sheet, confirmBox, share, copy, busy, errMsg, waLink, waShare, normPhone, localPhone, thumb, initial, loadCats, brand, logout as doLogout, EMIRATES, MODES, ORDER_STATUS, OPEN_STATUSES, FULFILL, PLANS, PRICES, LEVELS, ALLERGENS, FOOD_CATS, CASE_KINDS, kindOf, EX, exFor, optGroups, missingInfo, storeUrl, trackUrl, levelBadge, stars, SUPPORT_WHATSAPP, setTitle, CONFIGURED } from '../core.js?v=24';
+import { sb, $, $$, esc, ic, qs, money, n, ago, dateAr, whenAr, dayAr, toast, sheet, confirmBox, share, copy, busy, errMsg, waLink, waShare, normPhone, localPhone, thumb, initial, loadCats, brand, logout as doLogout, EMIRATES, MODES, ORDER_STATUS, OPEN_STATUSES, FULFILL, PLANS, PRICES, LEVELS, ALLERGENS, FOOD_CATS, CASE_KINDS, kindOf, EX, exFor, optGroups, missingInfo, storeUrl, trackUrl, levelBadge, stars, SUPPORT_WHATSAPP, setTitle, CONFIGURED, countAr } from '../core.js?v=24';
 import { uploadImage, removeImage, compress } from '../image.js?v=24';
 import { pickMap, gmaps } from '../map.js?v=24';
 import { supportList, newTicket } from '../support.js?v=24';
@@ -129,20 +129,20 @@ ${w ? `<div class="note n-ok" style="margin-bottom:14px">${w === 'claim' ? `مب
 ${S.status === 'expired' ? `<div class="note n-bad" style="margin-bottom:14px">متجرك مخفي من السوق لأن فترة التجربة خلصت بدون رخصة معتمدة. <a href="#license"><b>ارفع رخصتك</b></a> ويرجع يظهر بعد الاعتماد.</div>`
       : S.status === 'suspended' ? `<div class="note n-bad" style="margin-bottom:14px">متجرك موقوف من الإدارة${S.status_reason ? ': ' + esc(S.status_reason) : ''}. <a href="#support"><b>تواصل مع الدعم</b></a></div>`
       : S.status === 'disabled' ? `<div class="note n-warn" style="margin-bottom:14px">متجرك مخفي بطلبك. تقدر ترجعه من <a href="#ops">التوصيل والسياسات</a>.</div>`
-      : !S.approved_at ? `<div class="note ${trialLeft <= 2 ? 'n-warn' : 'n-gold'}" style="margin-bottom:14px">${ic('clock', 16)} متجرك في فترة التجربة: باقي <b>${Math.max(0, trialLeft)} يوم</b>. ${S.license_status === 'pending' ? 'رخصتك قيد المراجعة.' : '<a href="#license"><b>ارفع رخصتك</b></a> عشان يبقى متجرك ظاهر.'}</div>` : ''}
-${licLeft != null && licLeft <= 30 ? `<div class="note ${licLeft < 0 ? 'n-bad' : 'n-warn'}" style="margin-bottom:14px">${ic('shield', 16)} ${licLeft < 0 ? 'رخصتك انتهت وانشالت شارة "مرخص".' : `رخصتك تنتهي بعد ${licLeft} يوم.`} <a href="#license"><b>ارفع الرخصة الجديدة</b></a></div>` : ''}
-${st.orders_new ? `<a class="lvlcard" href="#orders" style="margin-bottom:14px;background:var(--g);border-color:var(--g);color:#fff">${ic('orders', 22)}<span class="grow"><b>عندك ${st.orders_new} طلب جديد ينتظر تأكيدك</b><span class="small" style="display:block;color:#CFE0D6">الطلب ينلغي إذا ما رديت خلال 24 ساعة</span></span>${ic('fwd', 18)}</a>` : ''}
-${st.cases_open ? `<a class="lvlcard" href="#reviews" style="margin-bottom:14px;background:var(--badb);border-color:#F0C4C4;color:var(--bad)">${ic('flag', 22)}<span class="grow"><b>فيه ${st.cases_open} مشكلة على طلبات تنتظر ردك</b><span class="small" style="display:block">عندك 48 ساعة ترد قبل ما يقدر العميل يحولها للإدارة</span></span>${ic('fwd', 18)}</a>` : ''}
-<a class="lvlcard" href="#reviews" style="margin-bottom:14px">${ic('trophy', 22)}<span class="grow"><b>مستواك: ${LEVELS[S.level][0]} · ${n(S.points)} نقطة</b><span class="small" style="display:block">${nx ? `للمستوى "${nx[0]}": ${nx[1]}` : 'أعلى مستوى. متجرك يطلع أول في السوق.'}</span></span>${ic('fwd', 18)}</a>
-${H('نظرة سريعة', '', isPaid() ? `<div class="seg" style="min-width:210px">${[7, 30, 90].map(d => `<button data-days="${d}" class="${d === days ? 'on' : ''}">${d} يوم</button>`).join('')}</div>` : '')}
+      : !S.approved_at ? `<div class="note ${trialLeft <= 2 ? 'n-warn' : 'n-gold'}" style="margin-bottom:14px">${ic('clock', 16)} متجرك في فترة التجربة: باقي <b>${countAr(Math.max(0, trialLeft), 'يوم')}</b>. ${S.license_status === 'pending' ? 'رخصتك قيد المراجعة.' : '<a href="#license"><b>ارفع رخصتك</b></a> عشان يبقى متجرك ظاهر.'}</div>` : ''}
+${licLeft != null && licLeft <= 30 ? `<div class="note ${licLeft < 0 ? 'n-bad' : 'n-warn'}" style="margin-bottom:14px">${ic('shield', 16)} ${licLeft < 0 ? 'رخصتك انتهت وانشالت شارة "مرخص".' : `رخصتك تنتهي بعد ${countAr(licLeft, 'يوم')}.`} <a href="#license"><b>ارفع الرخصة الجديدة</b></a></div>` : ''}
+${st.orders_new ? `<a class="lvlcard" href="#orders" style="margin-bottom:14px;background:var(--g);border-color:var(--g);color:#fff">${ic('orders', 22)}<span class="grow"><b>عندك ${countAr(st.orders_new, 'طلب')} جديد ينتظر تأكيدك</b><span class="small" style="display:block;color:#CFE0D6">الطلب ينلغي إذا ما رديت خلال 24 ساعة</span></span>${ic('fwd', 18)}</a>` : ''}
+${st.cases_open ? `<a class="lvlcard" href="#reviews" style="margin-bottom:14px;background:var(--badb);border-color:#F0C4C4;color:var(--bad)">${ic('flag', 22)}<span class="grow"><b>فيه ${countAr(st.cases_open, 'مشكلة')} على طلبات تنتظر ردك</b><span class="small" style="display:block">عندك 48 ساعة ترد قبل ما يقدر العميل يحولها للإدارة</span></span>${ic('fwd', 18)}</a>` : ''}
+<a class="lvlcard" href="#reviews" style="margin-bottom:14px">${ic('trophy', 22)}<span class="grow"><b>مستواك: ${LEVELS[S.level][0]} · ${countAr(S.points, 'نقطة')}</b><span class="small" style="display:block">${nx ? `للمستوى "${nx[0]}": ${nx[1]}` : 'أعلى مستوى. متجرك يطلع أول في السوق.'}</span></span>${ic('fwd', 18)}</a>
+${H('نظرة سريعة', '', isPaid() ? `<div class="seg" style="min-width:210px">${[7, 30, 90].map(d => `<button data-days="${d}" class="${d === days ? 'on' : ''}">${countAr(d, 'يوم')}</button>`).join('')}</div>` : '')}
 <div class="g sm-2 lg-4" style="gap:12px;margin-bottom:14px">
-  <a class="card kpi" href="#orders" style="text-decoration:none"><span>طلبات جارية</span><b class="num">${n(st.orders_open)}</b><span class="tiny muted">${n(st.orders)} طلب آخر ${days} أيام</span></a>
+  <a class="card kpi" href="#orders" style="text-decoration:none"><span>طلبات جارية</span><b class="num">${n(st.orders_open)}</b><span class="tiny muted">${countAr(st.orders, 'طلب')} آخر ${days} أيام</span></a>
   <div class="card kpi"><span>تم التسليم</span><b class="num">${n(st.delivered)}</b><span class="tiny muted">${st.revenue ? money(st.revenue) + ' مبيعات' : 'آخر ' + days + ' أيام'}</span></div>
-  <div class="card kpi"><span>الزيارات</span><b class="num">${n(st.views)}</b>${tr != null ? `<span class="trend ${tr >= 0 ? 'up' : 'dn'}">${tr >= 0 ? '▲' : '▼'} ${Math.abs(tr)}% عن الفترة اللي قبل</span>` : `<span class="tiny muted">${n(st.visitors)} زائر مختلف</span>`}</div>
+  <div class="card kpi"><span>الزيارات</span><b class="num">${n(st.views)}</b>${tr != null ? `<span class="trend ${tr >= 0 ? 'up' : 'dn'}">${tr >= 0 ? '▲' : '▼'} ${Math.abs(tr)}% عن الفترة اللي قبل</span>` : `<span class="tiny muted">${countAr(st.visitors, 'زائر')} مختلف</span>`}</div>
   <div class="card kpi"><span>التقييم</span><b class="num">${S.rating_count ? (S.rating_sum / S.rating_count).toFixed(1) : '—'}</b><span class="tiny muted">${S.rating_count ? n(S.rating_count) + ' تقييم' : 'من الطلبات المكتملة'}</span></div>
 </div>
 <div class="g lg-2" style="gap:14px">
-  <div class="card pad"><div class="row between"><b class="h3">الزيارات اليومية</b><span class="tiny muted">آخر ${Math.min(days, 14)} يوم</span></div>
+  <div class="card pad"><div class="row between"><b class="h3">الزيارات اليومية</b><span class="tiny muted">آخر ${countAr(Math.min(days, 14), 'يوم')}</span></div>
     <div class="bars" role="img" aria-label="رسم الزيارات اليومية">${st.series.slice(-14).map(x => `<div title="${x.day}: ${x.views}"><span class="num" style="font-size:10px">${x.views || ''}</span><i style="height:${Math.round(x.views / max * 100)}%"></i><span>${new Date(x.day).getDate()}</span></div>`).join('')}</div></div>
   <div class="card pad col" style="gap:10px"><div class="row between"><b class="h3">جاهزية متجرك</b><span class="small" style="font-weight:800;color:var(--g)">${done}/${checks.length}</span></div>
     <div class="bar"><span style="width:${done / checks.length * 100}%"></span></div>
@@ -186,7 +186,7 @@ async function vOrders() {
   $$('[data-act]').forEach(b => b.onclick = () => orderAction(window.__orders.find(o => o.id === b.dataset.o), b.dataset.act, b));
 }
 function custLine(o) {
-  return `<div class="row wrapx" style="gap:6px;align-items:center"><b>${esc(o.customer_name || 'عميل')}</b>${o.customer_level !== 'new' ? levelBadge(o.customer_level) : '<span class="badge b-new">عميل جديد</span>'}${o.customer_noshows ? `<span class="badge b-bad">${o.customer_noshows} طلب ما انستلم</span>` : ''}<a class="small" href="${waLink(o.customer_whatsapp)}" target="_blank" rel="noopener" dir="ltr">${esc(localPhone(o.customer_whatsapp))}</a></div>`;
+  return `<div class="row wrapx" style="gap:6px;align-items:center"><b>${esc(o.customer_name || 'عميل')}</b>${o.customer_level !== 'new' ? levelBadge(o.customer_level) : '<span class="badge b-new">عميل جديد</span>'}${o.customer_noshows ? `<span class="badge b-bad">${countAr(o.customer_noshows, 'طلب')} ما انستلم</span>` : ''}<a class="small" href="${waLink(o.customer_whatsapp)}" target="_blank" rel="noopener" dir="ltr">${esc(localPhone(o.customer_whatsapp))}</a></div>`;
 }
 function orderCard(o) {
   const [lbl, cls] = ORDER_STATUS[o.status];
@@ -320,12 +320,12 @@ async function vProducts() {
   const limit = null;
   const food = FOOD_CATS.includes(S.category);
   const noIng = PRODS.filter(p => p.is_available && missingInfo(p, p.category || S.category).length).length;
-  $('#view').innerHTML = `${H('المنتجات', limit ? `${PRODS.length} من ${limit} في الباقة المجانية` : `${PRODS.length} منتج`, `<button class="btn btn-p" id="addP" ${limit && PRODS.length >= limit ? 'disabled' : ''}>${ic('plus', 18)} منتج جديد</button>`)}
-${noIng ? `<div class="note n-warn small" style="margin-bottom:12px">${ic('alert', 14)} ${noIng} منتج بياناته ناقصة (صورة، وصف، سعر أو ${esc(exFor(S.category).ingL)}). كمّلها عشان العميل يقدر يختار ويطلب بثقة.</div>` : ''}
+  $('#view').innerHTML = `${H('المنتجات', limit ? `${PRODS.length} من ${limit} في الباقة المجانية` : `${countAr(PRODS.length, 'منتج')}`, `<button class="btn btn-p" id="addP" ${limit && PRODS.length >= limit ? 'disabled' : ''}>${ic('plus', 18)} منتج جديد</button>`)}
+${noIng ? `<div class="note n-warn small" style="margin-bottom:12px">${ic('alert', 14)} ${countAr(noIng, 'منتج')} بياناته ناقصة (صورة، وصف، سعر أو ${esc(exFor(S.category).ingL)}). كمّلها عشان العميل يقدر يختار ويطلب بثقة.</div>` : ''}
 <div class="col" style="gap:10px" id="plist">${PRODS.length ? PRODS.map((p, i) => `<div class="card row" style="padding:10px;gap:12px">
   <span style="width:64px;height:64px;border-radius:10px;overflow:hidden;background:var(--sand);flex:none;display:flex;align-items:center;justify-content:center;font-weight:800;color:#7A6A44">${p.images[0] ? `<img src="${esc(thumb(p.images[0]))}" alt="" loading="lazy" style="width:100%;height:100%;object-fit:cover" onerror="this.onerror=null;this.src='${esc(p.images[0])}'">` : initial(p.name)}</span>
   <div class="grow col" style="gap:3px;min-width:0"><b class="clamp1">${esc(p.name)}</b><span class="small"><span class="price" style="font-size:13.5px">${p.price != null ? money(p.price) : 'حسب الطلب'}</span>${p.old_price ? ` <span class="oldp">${money(p.old_price)}</span>` : ''}${p.section ? ` · <span class="muted">${esc(p.section)}</span>` : ''}</span>
-  <span class="row wrapx" style="gap:4px">${p.stock != null ? `<span class="badge ${p.stock ? 'b-new' : 'b-bad'}">${p.stock ? 'باقي ' + p.stock : 'نفدت'}</span>` : ''}${p.prep_days ? `<span class="badge b-gold">طلب مسبق ${p.prep_days} يوم</span>` : ''}${optGroups(p).length ? `<span class="badge b-new">${optGroups(p).map(g => esc(g.n)).join(' + ')}</span>` : ''}${p.is_available && missingInfo(p, p.category || S.category).length ? `<span class="badge b-warn">ناقص: ${esc(missingInfo(p, p.category || S.category).join('، '))}</span>` : ''}</span>
+  <span class="row wrapx" style="gap:4px">${p.stock != null ? `<span class="badge ${p.stock ? 'b-new' : 'b-bad'}">${p.stock ? 'باقي ' + p.stock : 'نفدت'}</span>` : ''}${p.prep_days ? `<span class="badge b-gold">طلب مسبق ${countAr(p.prep_days, 'يوم')}</span>` : ''}${optGroups(p).length ? `<span class="badge b-new">${optGroups(p).map(g => esc(g.n)).join(' + ')}</span>` : ''}${p.is_available && missingInfo(p, p.category || S.category).length ? `<span class="badge b-warn">ناقص: ${esc(missingInfo(p, p.category || S.category).join('، '))}</span>` : ''}</span>
   <label class="switch small" style="font-weight:700"><input type="checkbox" data-av="${p.id}" ${p.is_available ? 'checked' : ''}><span class="tr"></span><span>${p.is_available ? 'متوفر' : 'غير متوفر'}</span></label></div>
   <div class="col" style="gap:4px"><button class="ibtn" data-ed="${p.id}" aria-label="تعديل ${esc(p.name)}">${ic('edit', 18)}</button>
   <div class="row" style="gap:4px"><button class="ibtn" style="width:36px;height:36px" data-mv="${i}" data-d="-1" ${i ? '' : 'disabled'} aria-label="لفوق">${ic('back', 16, 'style="transform:rotate(-90deg)"')}</button><button class="ibtn" style="width:36px;height:36px" data-mv="${i}" data-d="1" ${i < PRODS.length - 1 ? '' : 'disabled'} aria-label="لتحت">${ic('back', 16, 'style="transform:rotate(90deg)"')}</button></div></div>
@@ -630,7 +630,7 @@ async function vReviews() {
   const decl = S.orders_done + S.orders_declined ? Math.round(S.orders_declined / (S.orders_done + S.orders_declined) * 100) : 0;
   const CS = { open: ['تنتظر ردك', 'b-bad'], replied: ['رديت', 'b-new'], escalated: ['عند الإدارة', 'b-bad'], resolved: ['انحلت', 'b-ok'], closed: ['مغلقة', 'b-ok'] };
   $('#view').innerHTML = `${H('التقييمات والمشاكل', 'كيف يشوفك العملاء، ووش تحتاج عشان يرتفع مستواك')}
-<div class="card pad col" style="gap:12px;margin-bottom:14px"><div class="row between"><b class="h3">مستواك: ${LEVELS[S.level][0]}</b><span class="badge ${LEVELS[S.level][1]}">${n(S.points)} نقطة</span></div>
+<div class="card pad col" style="gap:12px;margin-bottom:14px"><div class="row between"><b class="h3">مستواك: ${LEVELS[S.level][0]}</b><span class="badge ${LEVELS[S.level][1]}">${countAr(S.points, 'نقطة')}</span></div>
 <div class="g sm-2 md-4" style="gap:10px">
   <div class="kpi" style="background:var(--cream);border-radius:12px"><span>طلبات مكتملة</span><b class="num">${n(S.orders_done)}</b></div>
   <div class="kpi" style="background:var(--cream);border-radius:12px"><span>تأكيد خلال ساعتين</span><b class="num">${rate == null ? '—' : rate + '%'}</b></div>
@@ -664,7 +664,7 @@ async function vLicense() {
   $('#view').innerHTML = `${H('الرخصة', 'الرخصة المعتمدة تعطي متجرك شارة "مرخص" وتخليه ظاهر بشكل دائم')}
 <div class="card pad col" style="gap:12px">
   <div class="row between"><b class="h3">حالة الرخصة</b><span class="badge ${st[1]}">${st[0]}</span></div>
-  ${S.license_expires ? `<span class="small ${left != null && left <= 30 ? 'err' : 'muted'}">${ic('clock', 14)} تنتهي ${dateAr(S.license_expires)}${left != null && left >= 0 ? ` (باقي ${left} يوم)` : ''}</span>` : ''}
+  ${S.license_expires ? `<span class="small ${left != null && left <= 30 ? 'err' : 'muted'}">${ic('clock', 14)} تنتهي ${dateAr(S.license_expires)}${left != null && left >= 0 ? ` (باقي ${countAr(left, 'يوم')})` : ''}</span>` : ''}
   ${S.license_status === 'rejected' && S.license_note ? `<div class="note n-bad small">سبب الرفض: ${esc(S.license_note)}</div>` : ''}
   ${S.license_status === 'approved' ? `<div class="note n-ok small">${ic('shield', 15)} متجرك موثّق. شارة "مرخص" ظاهرة للعملاء.</div>` : ''}
   ${S.license_status === 'pending' ? '<div class="note n-info small">استلمنا رخصتك وبنراجعها خلال يوم عمل. بيوصلك التحديث هني.</div>' : ''}

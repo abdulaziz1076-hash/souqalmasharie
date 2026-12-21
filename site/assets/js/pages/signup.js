@@ -1,4 +1,4 @@
-import { sb, $, esc, ic, qs, errMsg, busy, loadCats, EMIRATES, normPhone, siteUrl, toast, brand, CONFIGURED } from '../core.js?v=24';
+import { sb, $, esc, ic, qs, errMsg, busy, loadCats, EMIRATES, normPhone, siteUrl, toast, brand, CONFIGURED, countAr, GOOGLE_LOGIN, GOOGLE_ICON } from '../core.js?v=24';
 
 // صفحة بدون هيدر كامل: تركيز على التسجيل
 document.body.insertAdjacentHTML('afterbegin', `<header class="hdr"><div class="wrap"><div class="hdr-in">${brand('افتح متجرك')}<span class="grow"></span><a class="acct" href="login.html?next=${encodeURIComponent('signup.html' + location.search)}">${ic('user', 18)}<span>عندي حساب</span></a></div></div></header>`);
@@ -69,6 +69,7 @@ function stepAccount() {
   </form>`);
   $('#em').focus();
   $('#eye').onclick = () => { const p = $('#pw'); p.type = p.type === 'password' ? 'text' : 'password'; };
+  const gg = $('#gg'); if (gg) gg.onclick = async () => { busy(gg, true); localStorage.setItem(PK, JSON.stringify({ claim })); const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: siteUrl() + 'signup.html?auto=1&claim=' + encodeURIComponent(claim) } }); if (error) { busy(gg, false); toast(errMsg(error), true); } };
   const bk = $('#back'); if (bk) bk.onclick = () => stepStore(false);
   $('#f').onsubmit = async ev => {
     ev.preventDefault();
@@ -134,7 +135,7 @@ async function createStore(btn) {
   location.replace('dashboard.html?welcome=1');
 }
 
-const storeBox = () => `<div class="card row" style="gap:12px;padding:12px;background:var(--cream)"><span style="width:56px;height:56px;border-radius:50%;overflow:hidden;background:#fff;border:2px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.1);flex:none;display:flex;align-items:center;justify-content:center;font-weight:800;color:var(--g)">${CI.logo_url ? `<img src="${esc(CI.logo_url)}" alt="" style="width:100%;height:100%;object-fit:cover">` : esc((CI.name || '?')[0])}</span><span class="col" style="gap:2px"><b>${esc(CI.name)}</b><span class="small muted">${esc(CI.emirate || '')}${CI.products ? ` · ${CI.products} منتج جاهز` : ''}</span></span></div>`;
+const storeBox = () => `<div class="card row" style="gap:12px;padding:12px;background:var(--cream)"><span style="width:56px;height:56px;border-radius:50%;overflow:hidden;background:#fff;border:2px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.1);flex:none;display:flex;align-items:center;justify-content:center;font-weight:800;color:var(--g)">${CI.logo_url ? `<img src="${esc(CI.logo_url)}" alt="" style="width:100%;height:100%;object-fit:cover">` : esc((CI.name || '?')[0])}</span><span class="col" style="gap:2px"><b>${esc(CI.name)}</b><span class="small muted">${esc(CI.emirate || '')}${CI.products ? ` · ${countAr(CI.products, 'منتج')} جاهز` : ''}</span></span></div>`;
 function claimFail(m) {
   app.innerHTML = `<div class="wrap sec" style="max-width:560px"><div class="card empty"><b>ما قدرنا نسلمك المتجر</b>${esc(m)}<div style="margin-top:14px"><a class="btn btn-p" href="index.html">الرئيسية</a></div></div></div>`;
 }
@@ -149,6 +150,7 @@ async function claimLoggedIn(session) {
 }
 function claimForm() {
   shell(0, `<div><h1 class="h2">استلم متجرك</h1><p class="small muted" style="margin:4px 0 0;line-height:1.8">جهزنا متجرك بمنتجاته. اكتب إيميلك واختر كلمة مرور، وتدخل لوحة متجرك على طول.</p></div>${storeBox()}
+  ${GOOGLE_LOGIN ? `<button class="btn btn-o" id="gg" type="button" style="border-color:var(--line2)">${GOOGLE_ICON} استلم متجرك بحساب Google</button><div class="row small muted" style="gap:10px"><span class="grow" style="height:1px;background:var(--line2)"></span>أو<span class="grow" style="height:1px;background:var(--line2)"></span></div>` : ''}
   <form id="f" class="col" novalidate>
     <div class="field"><label class="label" for="em">إيميلك</label><input class="input" id="em" type="email" autocomplete="email" dir="ltr" style="text-align:right" required></div>
     <div class="field"><label class="label" for="pw">كلمة مرور جديدة <span class="tiny muted" style="font-weight:400">(8 أحرف أو أكثر)</span></label><div style="position:relative"><input class="input" id="pw" type="password" autocomplete="new-password" minlength="8" required style="padding-left:52px"><button type="button" class="ibtn" id="eye" aria-label="إظهار كلمة المرور" style="position:absolute;left:2px;top:2px;border:0;background:transparent">${ic('eye', 18)}</button></div></div>

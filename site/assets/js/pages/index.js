@@ -72,7 +72,13 @@ async function load() {
   const stores = st.data || [];
   $('#stores').innerHTML = stores.map(s => storeCard(s)).join('');
   const t = (td.data || []).filter(p => !products.slice(0, 4).some(x => x.id === p.id));
-  if (t.length) { $('#todayWrap').hidden = false; $('#today').innerHTML = t.map(p => prodCard(p)).join(''); bindAdds($('#today'), t); }
+  if (t.length) {
+    // ما نخلي أعمدة فاضية: آخر خانة دايماً "شوف الكل"، وعدد الأعمدة على قد المنتجات
+    const show = t.slice(0, 5), tot = show.length + 1, el = $('#today');
+    el.className = `g sm-2 md-${tot % 3 === 0 ? 3 : 2} lg-${tot}`;
+    el.innerHTML = show.map(p => prodCard(p)).join('') + `<a class="card col" href="market.html?f=today" style="align-items:center;justify-content:center;gap:10px;text-align:center;padding:18px;background:#FBF3DF;border-color:#F1DEB0;color:#8A6510;text-decoration:none;min-height:180px"><span style="width:52px;height:52px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center">${ic('clock', 24)}</span><b>شوف كل الجاهز اليوم</b><span class="small">${ic('back', 14)}</span></a>`;
+    $('#todayWrap').hidden = false; bindAdds(el, show);
+  }
   const o = (off.data || [])[0];
   if (o) {
     $('#offerWrap').hidden = false;

@@ -1,4 +1,4 @@
-import { sb, $, $$, esc, ic, chrome, qs, EMIRATES, errMsg, busy, toast, waLink, skel, setTitle, sheet, CONFIGURED } from '../core.js?v=24';
+import { sb, $, $$, esc, ic, chrome, qs, EMIRATES, errMsg, busy, toast, waLink, skel, setTitle, sheet, CONFIGURED, countAr } from '../core.js?v=24';
 
 chrome({ active: 'partners', tab: 'acct', search: false, ad: true });
 setTitle('الشركاء');
@@ -49,7 +49,7 @@ function draw() {
   $('#en').textContent = em.length || ''; $('#ebtn').classList.toggle('on', em.length > 0);
   $('#pills').innerHTML = em.map(e => `<button class="chip on" data-rm="${esc(e)}">${esc(e)} ${ic('x', 14)}</button>`).join('');
   $$('#pills [data-rm]').forEach(b => b.onclick = () => { em = em.filter(x => x !== b.dataset.rm); sync(); });
-  $('#cnt').textContent = ALL.length ? `${list.length} شريك` : '';
+  $('#cnt').textContent = ALL.length ? `${countAr(list.length, 'شريك')}` : '';
   $('#list').innerHTML = list.length ? list.map(p => {
     const k = KINDS[p.kind];
     const msg = p.kind === 'supplier' ? `السلام عليكم، شفتكم في دليل شركاء سوق المشاريع. عندي مشروع منزلي وأبي عرض سعر على:` : p.kind === 'sponsor' ? 'السلام عليكم، شفتكم في دليل شركاء سوق المشاريع، وأبي أعرف عن برامجكم.' : 'السلام عليكم، شفتكم في دليل شركاء سوق المشاريع. عندي طلبات أبي أوصلها، كم الأسعار؟';
