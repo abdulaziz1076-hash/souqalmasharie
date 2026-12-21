@@ -81,18 +81,32 @@ function stepAccount() {
     const { data: res, error } = await sb.auth.signUp({ email, password, options: { emailRedirectTo: siteUrl() + 'dashboard.html', data: { pending_store: pend } } });
     busy(b, false);
     if (error) { $('#er').textContent = errMsg(error); return; }
-    if (!res.session) return checkEmail(email);
+    if (!res.session) return checkEmail(email, password);
     claim ? doClaim() : createStore();
   };
 }
 
-function checkEmail(email) {
+function checkEmail(email, password) {
   shell(1, `<div class="col" style="gap:12px;text-align:center;align-items:center">
   <span class="ring" style="background:var(--licb)">${ic('mail', 30)}</span>
   <h1 class="h2">باقي خطوة وحدة</h1>
-  <p class="lead" style="margin:0">أرسلنا رابط تفعيل إلى <b dir="ltr">${esc(email)}</b>. افتحه، ومتجرك ينفتح تلقائياً.</p>
+  <p class="lead" style="margin:0">أرسلنا رابط تأكيد إلى <b dir="ltr">${esc(email)}</b>. افتح الإيميل واضغط الزر اللي فيه.</p>
+  <div class="note n-info small row" style="gap:8px;align-items:center" id="wait"><span class="spin" aria-hidden="true"></span><span>خل هالصفحة مفتوحة: أول ما تأكد، تتحدث بروحها و${claim ? 'تفتح لك متجرك' : 'ينفتح متجرك'}، حتى لو أكدت من جوالك.</span></div>
   <span class="small muted">ما وصلك؟ شوف مجلد الرسائل غير المرغوبة (Spam).</span>
-  <button class="btn btn-l" id="rs">أرسل الرابط مرة ثانية</button></div>`);
+  <div class="row wrapx" style="gap:8px;justify-content:center"><button class="btn btn-p" id="ck">أكدت، كمّل</button><button class="btn btn-l" id="rs">أرسل الرابط مرة ثانية</button></div></div>`);
+  let done = false, busyTry = false, tries = 0;
+  const finish = () => { if (done) return; done = true; clearInterval(t); $('#wait').innerHTML = `${ic('check', 18)} <b>تأكد إيميلك! نفتح ${claim ? 'متجرك' : 'متجرك'}…</b>`; claim ? doClaim() : createStore(); };
+  const tryIn = async manual => {
+    if (done || busyTry || !password) return; busyTry = true;
+    const { data: r, error } = await sb.auth.signInWithPassword({ email, password }); busyTry = false;
+    if (r?.session) return finish();
+    if (manual) toast(error && /confirm/i.test(error.message) ? 'ما تأكد الإيميل للحين. افتح الرسالة واضغط الزر' : errMsg(error), true);
+  };
+  sb.auth.onAuthStateChange((ev, ses) => { if (ses && (ev === 'SIGNED_IN' || ev === 'INITIAL_SESSION')) finish(); });
+  const t = setInterval(() => { if (++tries > 120) return clearInterval(t); if (!document.hidden) tryIn(false); }, 15000);
+  addEventListener('focus', () => tryIn(false));
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) tryIn(false); });
+  $('#ck').onclick = () => tryIn(true);
   $('#rs').onclick = async e => { busy(e.target, true); const { error } = await sb.auth.resend({ type: 'signup', email, options: { emailRedirectTo: siteUrl() + 'dashboard.html' } }); busy(e.target, false); toast(error ? errMsg(error) : 'أرسلناه مرة ثانية', !!error); };
 }
 
@@ -140,7 +154,7 @@ function claimForm() {
     busy(b, false);
     if (error) { $('#er').innerHTML = /already|registered/i.test(error.message) ? `هذا الإيميل مسجل من قبل. <a href="login.html?next=${encodeURIComponent('signup.html?claim=' + claim)}">ادخل بحسابك</a> وبعدها تستلم المتجر.` : esc(errMsg(error)); return; }
     if (res.user && Array.isArray(res.user.identities) && !res.user.identities.length) { $('#er').innerHTML = `هذا الإيميل مسجل من قبل. <a href="login.html?next=${encodeURIComponent('signup.html?claim=' + claim)}">ادخل بحسابك</a> (وإذا نسيت كلمة المرور، من صفحة الدخول اضغط "نسيت كلمة المرور").`; return; }
-    if (!res.session) return checkEmail(email);
+    if (!res.session) return checkEmail(email, password);
     doClaim();
   };
 }
