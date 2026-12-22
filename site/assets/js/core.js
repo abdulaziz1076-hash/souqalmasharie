@@ -453,7 +453,7 @@ export function chrome({ active = '', tab = '', search = true, bottom = true, ad
   const hdr = document.createElement('header'); hdr.className = 'hdr';
   hdr.innerHTML = `<div class="wrap"><div class="hdr-in">
 ${brand()}
-<nav class="nav md-up" aria-label="القائمة الرئيسية">${a('market', 'السوق', '/market')}${a('offers', 'العروض', '/market?f=offers')}${a('partners', 'الشركاء', '/partners')}${a('blog', 'المدونة', '/blog')}</nav>
+<nav class="nav md-up" aria-label="القائمة الرئيسية">${a('market', 'السوق', '/market')}${a('offers', 'العروض', '/market?f=offers')}${a('partners', 'الشركاء', '/partners').replace('<a ', '<a data-auth hidden ')}${a('blog', 'المدونة', '/blog')}</nav>
 <span class="grow"></span>
 <form class="hsearch hsearch-d lg-up" action="/market" role="search">${ic('search', 18)}<label class="sr" for="hq">ابحث</label><input id="hq" name="q" value="${q}" placeholder="ابحث عن منتج أو متجر" enterkeyhint="search"></form>
 <a href="/favorites" class="ibtn md-up" aria-label="المفضلة">${ic('heart')}<span class="cnt" data-fav-count></span></a>
@@ -469,7 +469,7 @@ ${brand()}
 <div class="col" style="gap:10px"><img src="assets/img/logo-w.webp" alt="سوق المشاريع" width="84" height="60" style="width:84px;height:auto"><span class="small" style="line-height:1.8">سوق للمشاريع المنزلية في الإمارات: تطلب من صاحب المشروع مباشرة، وتتابع طلبك خطوة بخطوة.</span></div>
 <div class="col" style="gap:8px"><strong>للعملاء</strong><a href="/market">السوق</a><a href="/market?f=offers">العروض</a><a href="/orders">طلباتي</a><a href="/guide?to=order">كيف تطلب؟</a></div>
 <div class="col" style="gap:8px"><strong>للتجار</strong><a href="/merchants">افتح متجرك مجاناً</a><a href="/post/home-business-licenses-uae">دليل التراخيص</a><a href="/login">دخول لوحة المتجر</a></div>
-<div class="col" style="gap:8px"><strong>الشركاء</strong><a href="/partners?k=delivery">شركات التوصيل والمناديب</a><a href="/partners?k=supplier">الموردين</a><a href="/partners?to=join">انضم كشريك</a></div>
+<div class="col" style="gap:8px"><strong>الشركاء</strong><a data-auth hidden href="/partners?k=delivery">شركات التوصيل والمناديب</a><a data-auth hidden href="/partners?k=supplier">الموردين</a><a href="/partners?to=join">انضم كشريك</a></div>
 <div class="col" style="gap:8px"><strong>عن المنصة</strong><a href="/blog">المدونة والنقاشات</a><a href="/guide?to=about">من نحن</a><a href="${waLink(SUPPORT_WHATSAPP)}" target="_blank" rel="noopener">تواصل معنا</a><a href="#feedback" data-feedback>شكوى أو اقتراح</a><a href="/terms">الشروط</a><a href="/privacy">الخصوصية</a></div>
 </div>
 <div class="row wrapx between" style="margin-top:22px;padding-top:14px;border-top:1px solid rgba(255,255,255,.12);font-size:12px;color:#A9C2B5;gap:8px"><span>© ${new Date().getFullYear()} سوق المشاريع</span><span class="badge" style="background:rgba(212,175,55,.16);color:var(--gold2)">${VERSION_NOTE}</span></div></div>`;
@@ -490,6 +490,7 @@ ${brand()}
   if (ad) ads();
   myRole().then(r => {
     if (!r) return;
+    $$('[data-auth]').forEach(e => e.hidden = false);
     $$('[data-acct]').forEach(e => { e.href = homeFor(r); e.querySelector('span').textContent = r.admin ? 'الإدارة' : r.store ? 'لوحة متجري' : 'حسابي'; });
     fav.sync(r.uid);
   }).catch(() => {});

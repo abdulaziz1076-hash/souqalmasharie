@@ -25,3 +25,36 @@ const urls = [
 ];
 writeFileSync('site/sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join('\n')}\n</urlset>\n`);
 console.log(`sitemap: ${stores.length} stores, ${prods.length} products, ${posts.length} posts`);
+
+// ===== معاينة الروابط (واتساب وغيره) =====
+// صفحة لكل متجر ومنتج فيها اسمه وصورته، والموقع يشتغل فيها عادي
+import { rmSync, mkdirSync } from 'node:fs';
+const attr = s => String(s ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/\s+/g, ' ').trim();
+const cut = (s, n) => { s = String(s ?? '').replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n - 1) + '…' : s; };
+const abs = u => !u ? `${SITE}/assets/img/icon-512.png` : /^https?:/.test(u) ? u : `${SITE}/${u.replace(/^\//, '')}`;
+function page(tpl, { title, desc, img, url }) {
+  const T = attr(title), D = attr(desc);
+  return tpl
+    .replace(/<title>[^<]*<\/title>/, `<title>${T}</title>`)
+    .replace(/<meta name="description" content="[^"]*">/, `<meta name="description" content="${D}">`)
+    .replace(/<meta property="og:title" content="[^"]*">/, `<meta property="og:title" content="${T}">`)
+    .replace(/<meta property="og:description" content="[^"]*">/, `<meta property="og:description" content="${D}">\n<meta property="og:url" content="${attr(url)}">`)
+    .replace(/<meta property="og:image" content="[^"]*">/, `<meta property="og:image" content="${attr(abs(img))}">`);
+}
+const save = (dir, html) => { mkdirSync(dir, { recursive: true }); writeFileSync(`${dir}/index.html`, html); };
+const tplS = readFileSync('site/store.html', 'utf8'), tplP = readFileSync('site/product.html', 'utf8');
+const full = await api('stores?select=id,slug,name,tagline,about,emirate,logo_url,cover_url&status=eq.active');
+const byId = new Map(full.map(s => [s.id, s]));
+const items = (await api('products?select=id,store_id,name,description,price,images&is_available=eq.true')).filter(p => byId.has(p.store_id));
+rmSync('site/store', { recursive: true, force: true }); rmSync('site/product', { recursive: true, force: true });
+for (const s of full) save(`site/store/${s.slug}`, page(tplS, {
+  title: `${s.name} · سوق المشاريع`,
+  desc: cut(s.tagline || s.about || `متجر منزلي${s.emirate ? ' في ' + s.emirate : ''} على سوق المشاريع`, 160),
+  img: s.cover_url || s.logo_url, url: `${SITE}/store/${encodeURIComponent(s.slug)}`
+}));
+for (const p of items) { const s = byId.get(p.store_id); save(`site/product/${p.id}`, page(tplP, {
+  title: p.name === s.name ? `${p.name} · سوق المشاريع` : `${p.name} · ${s.name}`,
+  desc: cut([p.price ? `${Number(p.price)} درهم` : '', p.description || s.tagline || ''].filter(Boolean).join(' · ') || `من ${s.name} على سوق المشاريع`, 160),
+  img: (p.images || [])[0] || s.cover_url || s.logo_url, url: `${SITE}/product/${p.id}`
+})); }
+console.log(`previews: ${full.length} stores, ${items.length} products`);

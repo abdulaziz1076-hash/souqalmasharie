@@ -1,4 +1,4 @@
-import { sb, $, $$, esc, ic, chrome, qs, EMIRATES, errMsg, busy, toast, waLink, skel, setTitle, sheet, CONFIGURED, countAr } from '../core.js?v=24';
+import { sb, $, $$, esc, ic, chrome, qs, EMIRATES, errMsg, busy, toast, waLink, skel, setTitle, sheet, CONFIGURED, countAr, myRole } from '../core.js?v=24';
 
 chrome({ active: 'partners', tab: 'acct', search: false, ad: true });
 setTitle('الشركاء');
@@ -11,15 +11,16 @@ const TABS = [['', 'الكل'], ['delivery', 'التوصيل والمناديب'
 let tab = ['delivery', 'courier', 'supplier'].includes(qs('k')) ? (qs('k') === 'courier' ? 'delivery' : qs('k')) : '';
 let em = (qs('em') || '').split(',').filter(e => EMIRATES.includes(e)), joinKind = qs('k') && KINDS[qs('k')] ? qs('k') : 'delivery', ALL = [];
 const app = $('#app');
+// الدليل للمسجلين بس، ونموذج "انضم كشريك" مفتوح للكل
+const R = CONFIGURED ? await myRole().catch(() => null) : null;
 
 app.innerHTML = `<div class="pagehead"><div class="wrap col" style="gap:6px"><h1 class="h2">دليل الشركاء</h1><p class="small">شركات توصيل ومناديب وموردين، يخدمون المشاريع المنزلية في الإمارات.</p></div></div>
 <div class="wrap col" style="padding-block:16px;gap:14px">
-  <div class="scroll-x" id="tabs" role="tablist">${TABS.map(([k, l]) => `<button class="chip" role="tab" data-k="${k}">${l}</button>`).join('')}</div>
+${R ? `  <div class="scroll-x" id="tabs" role="tablist">${TABS.map(([k, l]) => `<button class="chip" role="tab" data-k="${k}">${l}</button>`).join('')}</div>
   <div class="mk-bar" style="display:flex"><button class="mk-btn" id="ebtn" type="button">${ic('pin', 18)}<span>الإمارة</span><b class="mk-n" id="en"></b></button></div>
   <div class="mk-sub" style="display:flex"><div class="mk-pills" id="pills"></div><span class="tiny muted" id="cnt"></span></div>
   <div class="g md-2 lg-3" id="list">${skel(3, 150)}</div>
-  <div class="note n-info small">الشركاء في الدليل يتفقون مع التاجر مباشرة على الأسعار والتفاصيل. إذا صارت مشكلة مع شريك، بلغنا على واتساب الدعم.</div>
-
+  <div class="note n-info small">الشركاء في الدليل يتفقون مع التاجر مباشرة على الأسعار والتفاصيل. إذا صارت مشكلة مع شريك، بلغنا على واتساب الدعم.</div>` : `<div class="card pad col" style="gap:10px;align-items:center;text-align:center"><span class="ring" style="background:#EAF2EE;color:var(--g)">${ic('users', 26)}</span><b>دليل الشركاء للأعضاء</b><p class="small muted" style="margin:0;line-height:1.9">سجّل دخول عشان تشوف شركات التوصيل والمناديب والموردين.</p><a class="btn btn-p" href="/login?next=${encodeURIComponent('/partners')}">سجّل دخول</a></div>`}
   <section id="join" class="g lg-2" style="gap:16px;align-items:start;scroll-margin-top:90px;margin-top:10px">
     <div class="card pad col" style="gap:12px"><h2 class="h3">انضم كشريك</h2>
       <p style="margin:0;line-height:1.9;color:var(--ink2)">التجار عندنا يحتاجون توصيل يومي، ومواد تغليف ومواد خام، ودعم يكبر مشاريعهم. سجل بياناتك، ونراجعها ونضيفك في الدليل، والتجار يتواصلون معك مباشرة.</p>
@@ -63,9 +64,9 @@ ${p.about ? `<p class="small muted clamp2" style="margin:0;line-height:1.8">${es
 </article>`;
   }).join('') : `<div class="card empty" style="grid-column:1/-1"><b>الدليل في بدايته</b>${ALL.length ? 'ما فيه شركاء بهذا الفلتر. جرّب إمارة ثانية.' : 'نراجع طلبات الشركاء الحين. إذا عندك شركة توصيل أو كنت مندوب أو مورد، سجل تحت وكن من أول الشركاء.'}<div style="margin-top:12px"><a class="btn btn-l" href="#join">انضم كشريك</a></div></div>`;
 }
-$$('[data-k]').forEach(b => b.onclick = () => { tab = b.dataset.k; sync(); });
+if (R) $$('[data-k]').forEach(b => b.onclick = () => { tab = b.dataset.k; sync(); });
 function sync() { const q = new URLSearchParams(); if (tab) q.set('k', tab); if (em.length) q.set('em', em.join(',')); history.replaceState(null, '', '/partners' + (q.toString() ? '?' + q : '')); draw(); }
-$('#ebtn').onclick = () => {
+if (R) $('#ebtn').onclick = () => {
   let sel = [...em];
   const sh = sheet('الإمارة', `<div class="col" style="gap:14px"><p class="tiny muted" style="margin:0">تقدر تختار أكثر من إمارة. نعرض الشركاء اللي يغطونها.</p><div class="mk-grid multi">${['', ...EMIRATES].map(e => `<button type="button" class="mk-opt" data-e="${e}"><i></i><span>${e || 'كل الإمارات'}</span></button>`).join('')}</div>
 <div class="mk-foot"><button class="btn btn-l" id="eclr" type="button">مسح</button><button class="btn btn-p grow" id="eok" type="button">اعرض</button></div></div>`);
@@ -91,9 +92,9 @@ $('#pf').onsubmit = async ev => {
   toast('وصلنا طلبك');
 };
 
-if (CONFIGURED) {
+if (R) {
   const { data } = await sb.from('partners').select('*').eq('is_active', true).order('is_featured', { ascending: false }).order('created_at', { ascending: false });
   ALL = data || [];
 }
-draw();
+if (R) draw();
 
