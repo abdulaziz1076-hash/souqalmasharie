@@ -1,9 +1,9 @@
-import { sb, $, $$, esc, ic, chrome, qs, money, img, thumb, initial, tint, cart, toast, sheet, share, track, waLink, visitor, errMsg, busy, storeUrl, productUrl, setTitle, prodCard, bindAdds, favBtn, bindFavs, licBadge, levelBadge, stars, ALLERGENS, FOOD_CATS, MODES, dayAr, optGroups, optLabel, exFor, kindOf, CONFIGURED, countAr } from '../core.js?v=24';
+import { sb, $, $$, esc, ic, chrome, qs, money, img, thumb, initial, tint, cart, toast, sheet, share, track, waLink, visitor, errMsg, busy, storeUrl, productUrl, setTitle, prodCard, bindAdds, favBtn, bindFavs, licBadge, levelBadge, stars, ALLERGENS, FOOD_CATS, MODES, dayAr, optGroups, optLabel, exFor, kindOf, CONFIGURED, countAr, pathParam } from '../core.js?v=24';
 
 chrome({ active: 'market', tab: 'market', search: false });
 const app = $('#app');
 app.innerHTML = `<div class="wrap g prod-layout" style="padding-top:16px;gap:16px"><div class="sk" style="aspect-ratio:1/1"></div><div class="col"><div class="sk" style="height:40px"></div><div class="sk" style="height:120px"></div><div class="sk" style="height:200px"></div></div></div>`;
-const id = qs('id');
+const id = pathParam('product') || qs('id');
 let P, S, qty = 1, picks = null, shown = 0;
 
 if (CONFIGURED) init();
@@ -34,7 +34,7 @@ ${list.length ? `${!mine.length ? '<span class="tiny muted">تقييمات ال�
 }
 function gone() {
   setTitle('المنتج غير متاح');
-  app.innerHTML = `<div class="wrap sec"><div class="card empty"><b>المنتج غير متاح</b>يمكن انحذف، أو المتجر متوقف حالياً.<div style="margin-top:14px"><a class="btn btn-p" href="market.html">ارجع للسوق</a></div></div></div>`;
+  app.innerHTML = `<div class="wrap sec"><div class="card empty"><b>المنتج غير متاح</b>يمكن انحذف، أو المتجر متوقف حالياً.<div style="margin-top:14px"><a class="btn btn-p" href="/market">ارجع للسوق</a></div></div></div>`;
 }
 
 function render() {
@@ -55,7 +55,7 @@ function render() {
     ['alert', 'إذا فيه مشكلة', S.policy_return || 'تفتح مشكلة على الطلب خلال 48 ساعة من الاستلام، ونتابعها معك.']
   ];
   app.innerHTML = `<div class="wrap" style="padding-top:12px">
-<nav class="small muted" aria-label="المسار" style="margin-bottom:10px"><a href="market.html">السوق</a> / <a href="${storeUrl(S.slug)}">${esc(S.name)}</a></nav>
+<nav class="small muted" aria-label="المسار" style="margin-bottom:10px"><a href="/market">السوق</a> / <a href="${storeUrl(S.slug)}">${esc(S.name)}</a></nav>
 <div class="g prod-layout" style="gap:18px">
 <div>
   <div class="gallery">${imgs.length ? `<img id="gimg" src="${esc(imgs[0])}" alt="${esc(P.name)}" fetchpriority="high">` : `<span class="ph" style="background:${tint(S.id)};font-size:60px">${initial(P.name)}</span>`}
@@ -118,7 +118,7 @@ ${canBuy ? `<div class="sticky-buy sm-only"><div class="qty"><button data-q="1" 
     const note = $('#pnote').value.trim();
     cart.add({ id: P.id, name: P.name, price: P.price, images: P.images }, S, qty, opt, groups.length ? [...picks] : null);
     if (note) { const k = 'sq_note_' + S.id; const prev = sessionStorage.getItem(k) || ''; sessionStorage.setItem(k, (prev ? prev + '\n' : '') + `${P.name}: ${note}`); }
-    const s = sheet('انضاف للسلة', `<div class="col" style="gap:12px"><div class="row" style="gap:10px">${imgs[0] ? `<img src="${esc(thumb(imgs[0]))}" alt="" style="width:56px;height:56px;border-radius:10px;object-fit:cover">` : ''}<div class="col" style="gap:2px"><b>${esc(P.name)}${opt ? ` (${esc(opt)})` : ''}</b><span class="small muted">الكمية: ${qty}</span></div></div><div class="g sm-2" style="gap:8px"><a class="btn btn-p" href="cart.html#s${S.id}">أكمل الطلب</a><button class="btn btn-l" data-close>كمّل التسوق</button></div></div>`);
+    const s = sheet('انضاف للسلة', `<div class="col" style="gap:12px"><div class="row" style="gap:10px">${imgs[0] ? `<img src="${esc(thumb(imgs[0]))}" alt="" style="width:56px;height:56px;border-radius:10px;object-fit:cover">` : ''}<div class="col" style="gap:2px"><b>${esc(P.name)}${opt ? ` (${esc(opt)})` : ''}</b><span class="small muted">الكمية: ${qty}</span></div></div><div class="g sm-2" style="gap:8px"><a class="btn btn-p" href="/cart?to=s${S.id}">أكمل الطلب</a><button class="btn btn-l" data-close>كمّل التسوق</button></div></div>`);
     qty = 1; $$('[data-qv]').forEach(e => e.textContent = 1); $$('[data-tot]').forEach(e => e.textContent = money(P.price));
   });
   $('#shareP').onclick = () => { track(S.id, 'share'); share(P.name, location.href, `${P.name} من ${S.name}`); };

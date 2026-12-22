@@ -1,4 +1,4 @@
-import { sb, $, $$, esc, ic, qs, money, n, ago, dateAr, whenAr, dayAr, toast, sheet, confirmBox, share, copy, busy, errMsg, waLink, waShare, normPhone, localPhone, thumb, initial, loadCats, brand, logout as doLogout, EMIRATES, MODES, ORDER_STATUS, OPEN_STATUSES, FULFILL, PLANS, PRICES, LEVELS, ALLERGENS, FOOD_CATS, CASE_KINDS, kindOf, EX, exFor, optGroups, missingInfo, storeUrl, trackUrl, levelBadge, stars, SUPPORT_WHATSAPP, setTitle, CONFIGURED, countAr } from '../core.js?v=24';
+import { sb, $, $$, esc, ic, qs, money, n, ago, dateAr, whenAr, dayAr, toast, sheet, confirmBox, share, copy, busy, errMsg, waLink, waShare, normPhone, localPhone, thumb, initial, loadCats, brand, logout as doLogout, EMIRATES, MODES, ORDER_STATUS, OPEN_STATUSES, FULFILL, PLANS, PRICES, LEVELS, ALLERGENS, FOOD_CATS, CASE_KINDS, kindOf, EX, exFor, optGroups, missingInfo, storeUrl, trackUrl, levelBadge, stars, SUPPORT_WHATSAPP, setTitle, CONFIGURED, countAr, viewRouter } from '../core.js?v=24';
 import { uploadImage, removeImage, compress } from '../image.js?v=24';
 import { pickMap, gmaps } from '../map.js?v=24';
 import { supportList, newTicket } from '../support.js?v=24';
@@ -14,32 +14,35 @@ const isPaid = () => true; // الباقات مؤجلة: كل الميزات م�
 const logout = () => doLogout();
 
 // ---------- التشغيل ----------
+let CUR = () => 'home', SUPPORT = false;
 async function boot() {
   if (!CONFIGURED) { app.innerHTML = '<div class="wrap sec"><div class="note n-warn">الموقع غير مربوط بقاعدة البيانات بعد.</div></div>'; return; }
   const { data: { session } } = await sb.auth.getSession();
-  if (!session) { location.replace('login.html?next=' + encodeURIComponent('dashboard.html' + location.hash)); return; }
+  if (!session) { location.replace('/login?next=' + encodeURIComponent(location.pathname)); return; }
   U = session.user;
   await loadStore();
   if (!S) {
     // بيانات المتجر محفوظة في المتصفح، وفي الحساب نفسه لو فتح رابط التفعيل من جهاز ثاني
     let pending = null; try { pending = JSON.parse(localStorage.getItem('sq_pending_store') || 'null'); } catch { }
     pending = pending || U.user_metadata?.pending_store || null;
-    if (pending?.claim) { location.replace('signup.html?auto=1&claim=' + encodeURIComponent(pending.claim)); return; }
+    if (pending?.claim) { location.replace('/signup?auto=1&claim=' + encodeURIComponent(pending.claim)); return; }
     if (pending?.name) {
       const { error } = await sb.rpc('create_my_store', { p_name: pending.name, p_category: pending.category, p_emirate: pending.emirate, p_whatsapp: pending.whatsapp });
-      if (!error || /has_store/.test(error.message)) { localStorage.removeItem('sq_pending_store'); sessionStorage.removeItem('sq_role'); sb.auth.updateUser({ data: { pending_store: null } }).catch(() => {}); await loadStore(); history.replaceState(null, '', 'dashboard.html?welcome=1'); }
+      if (!error || /has_store/.test(error.message)) { localStorage.removeItem('sq_pending_store'); sessionStorage.removeItem('sq_role'); sb.auth.updateUser({ data: { pending_store: null } }).catch(() => {}); await loadStore(); history.replaceState(null, '', '/dashboard?welcome=1'); }
       else toast(errMsg(error), true);
     }
   }
-  if (!S) { location.replace('account.html'); return; }
+  if (!S) { location.replace('/account'); return; }
   CATS = await loadCats();
   frame();
-  addEventListener('hashchange', route);
+  CUR = viewRouter('dashboard', VIEWS, route);
   route();
   refreshBadges(); setInterval(refreshBadges, 60000);
 }
 async function loadStore() {
-  const { data } = await sb.from('stores').select('*').eq('owner_id', U.id).neq('status', 'deleted').maybeSingle();
+  const sid = qs('store');
+  const { data } = sid ? await sb.from('stores').select('*').eq('id', sid).maybeSingle() : await sb.from('stores').select('*').eq('owner_id', U.id).neq('status', 'deleted').maybeSingle();
+  SUPPORT = !!(sid && data && data.owner_id !== U.id);
   S = data;
   if (S) { const { data: l } = await sb.from('store_locations').select('*').eq('store_id', S.id).maybeSingle(); LOC = l; }
 }
@@ -52,12 +55,16 @@ async function refreshBadges() {
   const prev = COUNTS.orders;
   COUNTS = { orders: o || 0, support: t || 0, reviews: c || 0 };
   $$('[data-badge]').forEach(e => e.textContent = COUNTS[e.dataset.badge] || '');
-  if (prev != null && COUNTS.orders > prev) { toast('وصلك طلب جديد'); if ((location.hash || '#home') === '#orders') vOrders(); }
+  if (prev != null && COUNTS.orders > prev) { toast('وصلك طلب جديد'); if (CUR() === 'orders') vOrders(); }
   document.title = (COUNTS.orders ? `(${COUNTS.orders}) ` : '') + 'لوحة ' + S.name + ' · سوق المشاريع';
 }
 
 function frame() {
   setTitle('لوحة ' + S.name);
+  if (SUPPORT) {
+    const ok = S.support_until && new Date(S.support_until) > new Date();
+    document.body.insertAdjacentHTML('afterbegin', `<div style="position:sticky;top:0;z-index:60;background:${ok ? '#0F3D2E' : '#8A1F1F'};color:#fff;padding:8px 14px;font-size:13px;text-align:center">${ok ? `وضع الدعم: تعدل متجر "${esc(S.name)}" بإذن صاحبه لين ${new Date(S.support_until).toLocaleString('ar-AE', { hour: 'numeric', minute: '2-digit', day: 'numeric', month: 'short' })}. كل تعديل ينسجل باسمك.` : `ما عندك إذن تعدل متجر "${esc(S.name)}". تقدر تشوف بس، واطلب من صاحبه يسمح للدعم من لوحته.`} <a href="/admin/stores" style="color:#fff;text-decoration:underline">ارجع للإدارة</a></div>`);
+  }
   document.body.insertAdjacentHTML('afterbegin', `<header class="hdr"><div class="wrap"><div class="hdr-in">
 ${brand('لوحة التاجر')}
 <span class="grow row" style="gap:8px;min-width:0;justify-content:flex-end"><span style="width:34px;height:34px;border-radius:50%;background:var(--cream);overflow:hidden;flex:none;display:flex;align-items:center;justify-content:center;color:var(--g);font-weight:800" id="hLogo"></span><b class="clamp1 md-up" id="hName" style="font-size:15px"></b></span>
@@ -68,7 +75,7 @@ ${brand('لوحة التاجر')}
   const badge = k => ['orders', 'support', 'reviews'].includes(k) ? `<span class="dot" data-badge="${k}"></span>` : '';
   app.innerHTML = `<div class="wrap dash">
 <nav class="dnav" aria-label="أقسام اللوحة">${NAV.map(([k, l, i]) => `<a href="#${k}" data-nav="${k}">${ic(i, 19)}<span>${l}</span>${badge(k)}</a>`).join('')}
-<div class="hr" style="margin:8px 0"></div><a href="account.html">${ic('user', 19)}<span>حسابي كعميل</span></a><button id="lo1">${ic('logout', 19)}<span>خروج</span></button></nav>
+<div class="hr" style="margin:8px 0"></div><a href="/account">${ic('user', 19)}<span>حسابي كعميل</span></a><button id="lo1">${ic('logout', 19)}<span>خروج</span></button></nav>
 <div><nav class="scroll-x dash-tabs" style="display:none;margin-bottom:14px" aria-label="أقسام اللوحة">${NAV.map(([k, l]) => `<a class="chip" href="#${k}" data-nav="${k}">${l}${badge(k).replace('class="dot"', 'class="cnt" style="position:static"')}</a>`).join('')}</nav>
 <section id="view" aria-live="polite"></section></div></div>
 <nav class="botnav" aria-label="التنقل">${[['home', 'الرئيسية', 'home'], ['orders', 'الطلبات', 'orders'], ['products', 'المنتجات', 'box'], ['store', 'المتجر', 'store']].map(([k, l, i]) => `<a href="#${k}" data-nav="${k}">${ic(i, 22)}${k === 'orders' ? '<span class="cnt" data-badge="orders"></span>' : ''}${l}</a>`).join('')}<button id="moreBtn" data-nav="more">${ic('more', 22)}<span class="cnt" data-badge="reviews"></span>المزيد</button></nav>`;
@@ -77,9 +84,9 @@ ${brand('لوحة التاجر')}
   $('#moreBtn').onclick = () => {
     const s = sheet('المزيد', `<div class="menu-list">${NAV.slice(4).map(([k, l, i]) => `<a href="#${k}">${ic(i)}<span class="grow">${l}</span>${COUNTS[k] ? `<span class="badge b-warn">${COUNTS[k]}</span>` : ''}</a>`).join('')}
       <a href="${storeUrl(S.slug)}" target="_blank" rel="noopener">${ic('eye')}<span class="grow">عرض متجري</span></a>
-      <a href="partners.html?k=delivery" target="_blank" rel="noopener">${ic('truck')}<span class="grow">دليل التوصيل والمناديب</span></a>
+      <a href="/partners?k=delivery" target="_blank" rel="noopener">${ic('truck')}<span class="grow">دليل التوصيل والمناديب</span></a>
       <a href="${waLink(SUPPORT_WHATSAPP, 'السلام عليكم، أنا صاحب متجر ' + S.name + ' في سوق المشاريع')}" target="_blank" rel="noopener">${ic('wa')}<span class="grow">كلم الإدارة على واتساب</span></a>
-      <a href="account.html">${ic('user')}<span class="grow">حسابي كعميل</span></a>
+      <a href="/account">${ic('user')}<span class="grow">حسابي كعميل</span></a>
       <button id="lo2">${ic('logout')}<span class="grow">خروج</span></button></div>`);
     $$('a[href^="#"]', s.body).forEach(a => a.addEventListener('click', () => s.close()));
     $('#lo2', s.body).onclick = logout;
@@ -93,8 +100,7 @@ function hdr() {
 }
 function route() {
   $$('.ovl').forEach(o => o.remove()); document.body.style.overflow = '';
-  const k = (location.hash || '#home').slice(1);
-  const v = VIEWS[k] ? k : 'home';
+  const v = CUR();
   $$('[data-nav]').forEach(a => { const on = a.dataset.nav === v || (a.dataset.nav === 'more' && NAV.slice(4).some(x => x[0] === v)); a.classList.toggle('on', on); on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
   $('#view').innerHTML = '<div class="sk" style="height:180px"></div>';
   scrollTo(0, 0);
@@ -110,6 +116,7 @@ async function vHome() {
     sb.rpc('store_stats', { p_store: S.id, p_days: days }),
     sb.from('products').select('id', { count: 'exact', head: true }).eq('store_id', S.id)
   ]);
+  if (CUR() !== 'home') return;
   const w = qs('welcome');
   const delivSet = S.delivers || S.pickup || S.courier_ok;
   const checks = [
@@ -164,7 +171,7 @@ ${st.top_products.length ? `<div class="card pad" style="margin-top:14px"><b cla
     if (error) return toast(errMsg(error), true);
     S = data; hdr(); toast(mode === 'open' ? 'متجرك يستقبل طلبات' : 'وقفت الطلبات مؤقتاً'); vHome();
   };
-  if (w) history.replaceState(null, '', 'dashboard.html' + location.hash);
+  if (w) history.replaceState(null, '', location.pathname);
 }
 
 // ---------- الطلبات: رحلة الطلب ----------
@@ -178,11 +185,12 @@ async function vOrders() {
   ]);
   if (error) throw error;
   window.__orders = data;
-  $('#view').innerHTML = `${H('الطلبات', 'أكد الطلب وحدد موعده، والعميل يشوف كل خطوة في رابط طلبه', '<button class="btn btn-l btn-sm" id="blk">' + ic('ban', 16) + ' الأرقام المحظورة</button>')}
+  $('#view').innerHTML = `${H('الطلبات', 'أكد الطلب وحدد موعده، والعميل يشوف كل خطوة في رابط طلبه', '<button class="btn btn-l btn-sm" id="xls">' + ic('download', 16) + ' تصدير Excel</button><button class="btn btn-l btn-sm" id="blk">' + ic('ban', 16) + ' الأرقام المحظورة</button>')}
 <div class="tabs" role="tablist" style="max-width:420px;margin-bottom:14px">${ORD_TABS.map(([k, l], i) => `<button role="tab" data-t="${k}" aria-selected="${k === ordTab}">${l}${cnt[i] ? ` (${cnt[i]})` : ''}</button>`).join('')}</div>
 <div class="col" style="gap:12px">${data.length ? data.map(orderCard).join('') : `<div class="card empty"><b>${ordTab === 'new' ? 'ما فيه طلبات جديدة' : ordTab === 'active' ? 'ما فيه طلبات جارية' : 'ما فيه طلبات منتهية بعد'}</b>${ordTab === 'new' ? 'أول ما يوصلك طلب، يطلع هني وتوصلك علامة على الأيقونة.' : ''}<div style="margin-top:12px"><a class="btn btn-l" href="#share">شارك متجرك</a></div></div>`}</div>`;
   $$('[data-t]').forEach(b => b.onclick = () => { ordTab = b.dataset.t; vOrders(); });
   $('#blk').onclick = blocksSheet;
+  $('#xls').onclick = exportOrders;
   $$('[data-act]').forEach(b => b.onclick = () => orderAction(window.__orders.find(o => o.id === b.dataset.o), b.dataset.act, b));
 }
 function custLine(o) {
@@ -207,7 +215,7 @@ ${B('confirm', ic('check', 18) + ' أكّد الطلب', 'btn-p btn-block')}<div
     : `<div class="g sm-2" style="gap:8px">${B('out', o.fulfillment === 'courier' ? 'سلمته للمندوب' : 'طلع للتوصيل', 'btn-p')}${B('courier', ic('truck', 16) + ' أرسل للمندوب', 'btn-l')}</div><div class="g sm-2" style="gap:8px">${B('delivered', 'تم التسليم')}${B('no_show', 'ما استلم', 'btn-bad')}</div>`;
   else if (o.status === 'out') acts = `${B('delivered', ic('check', 18) + ' تم التسليم', 'btn-p btn-block')}${B('no_show', 'العميل ما استلم', 'btn-bad btn-block')}`;
   return `<article class="card ocard">
-<div class="oh"><b class="num" style="font-size:16px">${esc(o.number)}</b><span class="badge ${cls}">${lbl}</span>${pend ? '<span class="badge b-gold">تعديل ينتظر العميل</span>' : o.proposal_status === 'rejected' && OPEN_STATUSES.includes(o.status) ? '<span class="badge b-warn">رفض التعديل</span>' : ''}<span class="grow"></span><span class="small muted">${ago(o.created_at)}</span></div>
+<div class="oh"><b class="num" style="font-size:16px">${esc(o.number)}</b><span class="badge ${cls}">${lbl}</span>${o.edited_at && o.status === 'new' ? '<span class="badge b-warn">العميل عدّل الطلب</span>' : ''}${pend ? '<span class="badge b-gold">تعديل ينتظر العميل</span>' : o.proposal_status === 'rejected' && OPEN_STATUSES.includes(o.status) ? '<span class="badge b-warn">رفض التعديل</span>' : ''}<span class="grow"></span><span class="small muted">${ago(o.created_at)}</span></div>
 <div class="ob">
 ${OPEN_STATUSES.includes(o.status) && o.status !== 'new' ? `<div class="progress6" aria-label="مرحلة الطلب">${steps.map((s, i) => `<i class="${i <= at ? 'on' : ''}"></i>`).join('')}</div>` : ''}
 ${custLine(o)}
@@ -300,7 +308,7 @@ async function courierSheet(o) {
 ${LOC ? '' : `<div class="note n-warn small">ما حددت موقعك للحين. <a href="#ops">حدده من التوصيل والسياسات</a> عشان يوصل للمندوب.</div>`}
 <div class="field"><label class="label" for="cm">الرسالة</label><textarea class="textarea" id="cm" style="min-height:140px">${esc(msg)}</textarea><span class="hint">رقم العميل ما ينضاف تلقائياً. أضفه إذا المندوب يحتاجه.</span></div>
 <a class="btn btn-wa" id="anyC" href="#" target="_blank" rel="noopener">${ic('wa', 18)} أرسل لمندوبك (اختر من واتساب)</a>
-${list.length ? `<b class="h3" style="font-size:15px">من دليل الشركاء (${esc(S.emirate)})</b><div class="col" style="gap:8px">${list.map(p => `<div class="card row" style="padding:10px;gap:10px"><span class="grow col" style="gap:2px"><b class="small">${esc(p.name)}</b><span class="tiny muted">${p.kind === 'courier' ? 'مندوب مستقل' : 'شركة توصيل'}${p.services ? ' · ' + esc(p.services) : ''}</span></span>${p.whatsapp ? `<a class="btn btn-wa btn-sm" data-cw="${esc(p.whatsapp)}" href="#" target="_blank" rel="noopener">${ic('wa', 16)}</a>` : ''}</div>`).join('')}</div>` : `<p class="small muted" style="margin:0">ما فيه شركاء توصيل في إمارتك بالدليل للحين. <a href="partners.html?k=delivery" target="_blank" rel="noopener">شوف الدليل</a></p>`}
+${list.length ? `<b class="h3" style="font-size:15px">من دليل الشركاء (${esc(S.emirate)})</b><div class="col" style="gap:8px">${list.map(p => `<div class="card row" style="padding:10px;gap:10px"><span class="grow col" style="gap:2px"><b class="small">${esc(p.name)}</b><span class="tiny muted">${p.kind === 'courier' ? 'مندوب مستقل' : 'شركة توصيل'}${p.services ? ' · ' + esc(p.services) : ''}</span></span>${p.whatsapp ? `<a class="btn btn-wa btn-sm" data-cw="${esc(p.whatsapp)}" href="#" target="_blank" rel="noopener">${ic('wa', 16)}</a>` : ''}</div>`).join('')}</div>` : `<p class="small muted" style="margin:0">ما فيه شركاء توصيل في إمارتك بالدليل للحين. <a href="/partners?k=delivery" target="_blank" rel="noopener">شوف الدليل</a></p>`}
 </div>`);
   const m = () => $('#cm').value;
   $('#anyC').onclick = e => { e.currentTarget.href = waShare(m()); };
@@ -326,7 +334,7 @@ ${noIng ? `<div class="note n-warn small" style="margin-bottom:12px">${ic('alert
   <span style="width:64px;height:64px;border-radius:10px;overflow:hidden;background:var(--sand);flex:none;display:flex;align-items:center;justify-content:center;font-weight:800;color:#7A6A44">${p.images[0] ? `<img src="${esc(thumb(p.images[0]))}" alt="" loading="lazy" style="width:100%;height:100%;object-fit:cover" onerror="this.onerror=null;this.src='${esc(p.images[0])}'">` : initial(p.name)}</span>
   <div class="grow col" style="gap:3px;min-width:0"><b class="clamp1">${esc(p.name)}</b><span class="small"><span class="price" style="font-size:13.5px">${p.price != null ? money(p.price) : 'حسب الطلب'}</span>${p.old_price ? ` <span class="oldp">${money(p.old_price)}</span>` : ''}${p.section ? ` · <span class="muted">${esc(p.section)}</span>` : ''}</span>
   <span class="row wrapx" style="gap:4px">${p.stock != null ? `<span class="badge ${p.stock ? 'b-new' : 'b-bad'}">${p.stock ? 'باقي ' + p.stock : 'نفدت'}</span>` : ''}${p.prep_days ? `<span class="badge b-gold">طلب مسبق ${countAr(p.prep_days, 'يوم')}</span>` : ''}${optGroups(p).length ? `<span class="badge b-new">${optGroups(p).map(g => esc(g.n)).join(' + ')}</span>` : ''}${p.is_available && missingInfo(p, p.category || S.category).length ? `<span class="badge b-warn">ناقص: ${esc(missingInfo(p, p.category || S.category).join('، '))}</span>` : ''}</span>
-  <label class="switch small" style="font-weight:700"><input type="checkbox" data-av="${p.id}" ${p.is_available ? 'checked' : ''}><span class="tr"></span><span>${p.is_available ? 'متوفر' : 'غير متوفر'}</span></label></div>
+  ${p.blocked_reason ? `<span class="badge b-bad">مخفي من الإدارة: ${esc(p.blocked_reason)}</span>` : ''}<label class="switch small" style="font-weight:700"><input type="checkbox" data-av="${p.id}" ${p.is_available ? 'checked' : ''} ${p.blocked_reason ? 'disabled' : ''}><span class="tr"></span><span>${p.is_available ? 'متوفر' : 'غير متوفر'}</span></label></div>
   <div class="col" style="gap:4px"><button class="ibtn" data-ed="${p.id}" aria-label="تعديل ${esc(p.name)}">${ic('edit', 18)}</button>
   <div class="row" style="gap:4px"><button class="ibtn" style="width:36px;height:36px" data-mv="${i}" data-d="-1" ${i ? '' : 'disabled'} aria-label="لفوق">${ic('back', 16, 'style="transform:rotate(-90deg)"')}</button><button class="ibtn" style="width:36px;height:36px" data-mv="${i}" data-d="1" ${i < PRODS.length - 1 ? '' : 'disabled'} aria-label="لتحت">${ic('back', 16, 'style="transform:rotate(90deg)"')}</button></div></div>
 </div>`).join('') : `<div class="card empty"><b>ما أضفت منتجات بعد</b>أضف أول منتج بصورته وسعره، ويطلع فوراً في متجرك.</div>`}</div>`;
@@ -371,7 +379,7 @@ function editProduct(p) {
   <div class="g sm-2" style="gap:10px">
     <div class="field"><label class="label" for="ppd">يحتاج تحضير مسبق</label><select class="select" id="ppd">${[0, 1, 2, 3, 5, 7, 14].map(d => `<option value="${d}" ${(p?.prep_days || 0) === d ? 'selected' : ''}>${d ? `${d} ${d === 1 ? 'يوم' : 'أيام'} قبل` : 'لا، متوفر نفس اليوم'}</option>`).join('')}</select></div>
     <div class="field"><label class="label" for="pst">الكمية المتوفرة</label><input class="input" id="pst" inputmode="numeric" value="${p?.stock ?? ''}" placeholder="فاضي = بدون حد"><span class="hint">تنقص تلقائياً مع كل طلب، وترجع إذا انلغى.</span></div></div>
-  <label class="switch"><input type="checkbox" id="pa" ${!p || p.is_available ? 'checked' : ''}><span class="tr"></span><span>متوفر للطلب</span></label>
+  ${p?.blocked_reason ? `<div class="note n-bad small">${ic('alert', 14)} الإدارة أخفت هالمنتج: ${esc(p.blocked_reason)}. عدّله، وبعدها تواصل مع الدعم يرجعونه.</div>` : ''}<label class="switch"><input type="checkbox" id="pa" ${p?.blocked_reason ? 'disabled' : ''} ${!p?.blocked_reason && (!p || p.is_available) ? 'checked' : ''}><span class="tr"></span><span>متوفر للطلب</span></label>
   <div class="err" id="perr" role="alert"></div>
   <div class="row" style="gap:8px"><button class="btn btn-p grow" id="psave">${isNew ? 'أضف المنتج' : 'احفظ التعديل'}</button>${isNew ? '' : `<button type="button" class="btn btn-bad" id="pdel" aria-label="حذف المنتج">${ic('trash', 18)}</button>`}</div>
 </form>`, { onClose: () => { if (!saved) added.forEach(removeImage); } });
@@ -467,7 +475,7 @@ async function vStore() {
   <span class="hint">الشعار يتقص مربع، والغلاف يطلع عريض أعلى صفحتك. الصور تنضغط تلقائياً.</span></div>
 <div class="card pad col" style="gap:12px"><b class="h3">المعلومات</b>
   ${f('sn', 'اسم المشروع', S.name, 'maxlength="60" required')}
-  <div class="field"><label class="label" for="sl">رابط متجرك</label><div class="row" style="gap:0;direction:ltr"><span class="small muted" style="padding:0 10px;white-space:nowrap;border:1px solid var(--line2);border-right:0;border-radius:12px 0 0 12px;min-height:48px;display:flex;align-items:center;background:var(--cream)">store.html?s=</span><input class="input" id="sl" value="${esc(S.slug)}" style="border-radius:0 12px 12px 0;text-align:left" maxlength="40" pattern="[a-z0-9-]+"></div><span class="hint">إنجليزي صغير وأرقام وشرطة (-) بس. مثال: um-salem</span></div>
+  <div class="field"><label class="label" for="sl">رابط متجرك</label><div class="row" style="gap:0;direction:ltr"><span class="small muted" style="padding:0 10px;white-space:nowrap;border:1px solid var(--line2);border-right:0;border-radius:12px 0 0 12px;min-height:48px;display:flex;align-items:center;background:var(--cream)">store/</span><input class="input" id="sl" value="${esc(S.slug)}" style="border-radius:0 12px 12px 0;text-align:left" maxlength="40" pattern="[a-z0-9-]+"></div><span class="hint">إنجليزي صغير وأرقام وشرطة (-) بس. مثال: um-salem</span></div>
   ${f('st', 'وصف قصير (يطلع تحت الاسم)', S.tagline, 'maxlength="120"')}
   <div class="field"><label class="label" for="sa">عن المتجر</label><textarea class="textarea" id="sa" maxlength="1500">${esc(S.about || '')}</textarea></div>
   <div class="g sm-2" style="gap:10px">
@@ -676,7 +684,7 @@ async function vLicense() {
   <p class="tiny muted" style="margin:0">${ic('lock', 12)} الرخصة تنحفظ في مكان خاص، ما يشوفها إلا أنت وإدارة المنصة.</p>
 </div>
 ${reqs?.length ? `<div class="card pad" style="margin-top:14px"><b class="h3">السجل</b><div class="col" style="gap:8px;margin-top:10px">${reqs.map(r => `<div class="row between small"><span>${dateAr(r.created_at)}${r.note ? ' · ' + esc(r.note) : ''}</span><span class="badge ${{ pending: 'b-new', approved: 'b-ok', rejected: 'b-bad' }[r.status]}">${{ pending: 'قيد المراجعة', approved: 'معتمدة', rejected: 'مرفوضة' }[r.status]}</span></div>`).join('')}</div></div>` : ''}
-<div class="card pad col" style="gap:6px;margin-top:14px"><b class="h3">ما عندك رخصة؟</b><p class="small muted" style="margin:0">أغلب الإمارات عندها رخص منزلية بإجراءات بسيطة. <a href="guide.html#license">شوف دليل التراخيص</a>.</p></div>`;
+<div class="card pad col" style="gap:6px;margin-top:14px"><b class="h3">ما عندك رخصة؟</b><p class="small muted" style="margin:0">أغلب الإمارات عندها رخص منزلية بإجراءات بسيطة. <a href="/guide?to=license">شوف دليل التراخيص</a>.</p></div>`;
   const lf = $('#lf'); if (!lf) return;
   lf.onchange = async e => {
     const file = e.target.files[0]; e.target.value = ''; if (!file) return;
@@ -764,9 +772,35 @@ async function drawQR(cv, url) {
 }
 function roundRect(x, a, b, w, h, r) { x.beginPath(); x.moveTo(a + r, b); x.arcTo(a + w, b, a + w, b + h, r); x.arcTo(a + w, b + h, a, b + h, r); x.arcTo(a, b + h, a, b, r); x.arcTo(a, b, a + w, b, r); x.closePath(); }
 
+// تصدير كل الطلبات لملف يفتح في Excel
+async function exportOrders() {
+  const b = $('#xls'); busy(b, true);
+  const { data, error } = await sb.from('orders').select('number,created_at,status,customer_name,customer_whatsapp,customer_area,fulfillment,items,subtotal,delivery_fee,customer_note,decline_reason').eq('store_id', S.id).order('created_at', { ascending: false }).limit(5000);
+  busy(b, false); if (error) return toast(errMsg(error), true);
+  if (!data.length) return toast('ما عندك طلبات للتصدير', true);
+  const F = { delivery: 'توصيل', pickup: 'استلام', courier: 'مندوب العميل' };
+  const q = v => `"${String(v ?? '').replace(/"/g, '""').replace(/\r?\n/g, ' ')}"`;
+  const rows = [['رقم الطلب', 'التاريخ', 'الحالة', 'العميل', 'الجوال', 'المنطقة', 'الاستلام', 'المنتجات', 'المجموع', 'التوصيل', 'الإجمالي', 'ملاحظة العميل', 'سبب الإلغاء']]
+    .concat(data.map(o => [o.number, new Date(o.created_at).toLocaleString('en-GB'), ORDER_STATUS[o.status]?.[0] || o.status, o.customer_name, o.customer_whatsapp, o.customer_area, F[o.fulfillment] || o.fulfillment,
+      (o.items || []).map(i => `${i.name}${i.opt ? ' (' + i.opt + ')' : ''} × ${i.qty}`).join(' | '), o.subtotal, o.delivery_fee ?? '', Number(o.subtotal || 0) + Number(o.delivery_fee || 0), o.customer_note, o.decline_reason]));
+  const csv = '\ufeff' + rows.map(r => r.map(q).join(',')).join('\r\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+  a.download = `طلبات-${S.slug}-${new Date().toISOString().slice(0, 10)}.csv`; document.body.appendChild(a); a.click(); a.remove();
+  toast(`صدّرنا ${countAr(data.length, 'طلب')}`);
+}
+
 // ---------- الدعم ----------
 async function vSupport() {
   $('#view').innerHTML = `${H('الدعم الفني', 'نرد عليك هنا وعادة خلال يوم عمل', '<button class="btn btn-p" id="nt">' + ic('plus', 18) + ' تذكرة جديدة</button>')}<div id="tl">${'<div class="card" style="height:70px"></div>'}</div>`;
+  const sa = () => { const ok = S.support_until && new Date(S.support_until) > new Date();
+    return `<div class="card pad col" style="gap:8px;margin-bottom:14px"><b>${ic('lock', 16)} دخول الدعم لمتجرك</b><p class="small muted" style="margin:0">إذا تبي الدعم يعدل لك شي في متجرك أو منتجاتك، اسمح له مؤقتاً. كل تعديل يسويه ينسجل باسمه، والإذن ينتهي بروحه.</p>
+${ok ? `<div class="note n-ok small">الدعم يقدر يعدل متجرك لين ${new Date(S.support_until).toLocaleString('ar-AE', { hour: 'numeric', minute: '2-digit', day: 'numeric', month: 'short' })}</div><button class="btn btn-l btn-sm" id="sa0" style="align-self:flex-start">ألغِ الإذن الحين</button>`
+     : `<div class="row wrapx" style="gap:8px"><button class="btn btn-l btn-sm" data-sa="24">اسمح 24 ساعة</button><button class="btn btn-l btn-sm" data-sa="72">اسمح 3 أيام</button></div>`}</div>`; };
+  const bindSa = () => {
+    $$('[data-sa]').forEach(b => b.onclick = async () => { const { data, error } = await sb.rpc('grant_support', { p_hours: +b.dataset.sa }); if (error) return toast(errMsg(error), true); S.support_until = data; $('#sab').innerHTML = sa(); bindSa(); toast('سمحت للدعم'); });
+    const z = $('#sa0'); if (z) z.onclick = async () => { const { error } = await sb.rpc('grant_support', { p_hours: 0 }); if (error) return toast(errMsg(error), true); S.support_until = null; $('#sab').innerHTML = sa(); bindSa(); toast('لغيت الإذن'); };
+  };
+  if (!SUPPORT) { $('#tl').insertAdjacentHTML('beforebegin', `<div id="sab">${sa()}</div>`); bindSa(); }
   const { data: { user } } = await sb.auth.getUser();
   const go = () => supportList($('#tl'), { uid: user.id, storeId: S.id, onChange: refreshBadges });
   $('#nt').onclick = () => newTicket({ kind: 'store', onDone: go });

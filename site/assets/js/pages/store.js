@@ -1,4 +1,4 @@
-import { sb, $, $$, esc, ic, chrome, money, img, initial, tint, cart, toast, sheet, share, track, waLink, qs, catName, loadCats, MODES, visitor, errMsg, busy, storeUrl, setTitle, prodCard, bindAdds, favBtn, bindFavs, licBadge, levelBadge, stars, productUrl, CONFIGURED, countAr } from '../core.js?v=24';
+import { sb, $, $$, esc, ic, chrome, money, img, initial, tint, cart, toast, sheet, share, track, waLink, qs, catName, loadCats, MODES, visitor, errMsg, busy, storeUrl, setTitle, prodCard, bindAdds, favBtn, bindFavs, licBadge, levelBadge, stars, productUrl, CONFIGURED, countAr, pathParam } from '../core.js?v=24';
 import { showMap, gmaps } from '../map.js?v=24';
 
 chrome({ active: 'market', tab: 'market', search: false });
@@ -6,7 +6,7 @@ const app = $('#app');
 app.innerHTML = `<div class="sk" style="height:200px;border-radius:0"></div><div class="wrap" style="padding-top:16px"><div class="sk" style="height:90px;margin-bottom:14px"></div><div class="g sm-2 md-3 lg-4">${'<div class="sk" style="height:240px"></div>'.repeat(4)}</div></div>`;
 
 let S, LOC = null, PRODUCTS = [], REVIEWS = [], section = '', term = '';
-const slug = qs('s'), id = qs('id');
+const slug = pathParam('store') || qs('s'), id = qs('id');
 if (qs('p')) location.replace(productUrl(qs('p')));
 else if (CONFIGURED) init();
 
@@ -16,7 +16,7 @@ async function init() {
   q = slug ? q.eq('slug', slug) : q.eq('id', Number(id) || 0);
   const { data } = await q.maybeSingle();
   if (!data) {
-    app.innerHTML = `<div class="wrap sec"><div class="card empty"><b>المتجر غير متاح</b>يمكن الرابط غلط، أو المتجر متوقف حالياً.<div style="margin-top:14px"><a class="btn btn-p" href="market.html">ارجع للسوق</a></div></div></div>`;
+    app.innerHTML = `<div class="wrap sec"><div class="card empty"><b>المتجر غير متاح</b>يمكن الرابط غلط، أو المتجر متوقف حالياً.<div style="margin-top:14px"><a class="btn btn-p" href="/market">ارجع للسوق</a></div></div></div>`;
     setTitle('المتجر غير متاح'); return;
   }
   S = data;
@@ -126,7 +126,7 @@ function cartBar() {
   const el = $('#cartbar'); if (!el) return;
   if (!items.length) { el.innerHTML = ''; return; }
   const q = items.reduce((a, i) => a + i.qty, 0), t = items.reduce((a, i) => a + (i.price || 0) * i.qty, 0);
-  el.innerHTML = `<div style="position:fixed;inset-inline:12px;bottom:calc(var(--bn) + 10px + env(safe-area-inset-bottom));z-index:44;max-width:560px;margin-inline:auto" class="cbar"><a href="cart.html#s${S.id}" class="btn btn-p btn-block" style="justify-content:space-between;box-shadow:0 8px 24px rgba(15,61,46,.3);min-height:54px"><span class="row" style="gap:8px">${ic('cart', 20)} السلة (${q})</span><span>${t ? money(t) + ' · ' : ''}أكمل الطلب</span></a></div>`;
+  el.innerHTML = `<div style="position:fixed;inset-inline:12px;bottom:calc(var(--bn) + 10px + env(safe-area-inset-bottom));z-index:44;max-width:560px;margin-inline:auto" class="cbar"><a href="/cart?to=s${S.id}" class="btn btn-p btn-block" style="justify-content:space-between;box-shadow:0 8px 24px rgba(15,61,46,.3);min-height:54px"><span class="row" style="gap:8px">${ic('cart', 20)} السلة (${q})</span><span>${t ? money(t) + ' · ' : ''}أكمل الطلب</span></a></div>`;
 }
 const st = document.createElement('style'); st.textContent = '@media(min-width:700px){.cbar{bottom:20px!important}}.cvimg{width:100%;height:100%;object-fit:cover}';
 document.head.appendChild(st);

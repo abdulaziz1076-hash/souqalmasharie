@@ -1,4 +1,4 @@
-import { sb, $, $$, esc, ic, chrome, qs, ago, n, md, toast, busy, errMsg, myRole, share, confirmBox, setTitle, CONFIGURED } from '../core.js?v=24';
+import { sb, $, $$, esc, ic, chrome, qs, ago, n, md, toast, busy, errMsg, myRole, share, confirmBox, setTitle, CONFIGURED, pathParam } from '../core.js?v=24';
 
 chrome({ active: 'blog', tab: 'acct', search: false, ad: true });
 const app = $('#app');
@@ -8,8 +8,8 @@ let P, ROLE, MY = 0;
 app.innerHTML = `<div class="wrap" style="max-width:820px;padding-top:18px"><div class="sk" style="height:60px;margin-bottom:12px"></div><div class="sk" style="height:400px"></div></div>`;
 
 async function init() {
-  const { data } = await sb.from('posts').select('*').eq('slug', qs('s') || '').maybeSingle();
-  if (!data) { setTitle('غير موجود'); app.innerHTML = '<div class="wrap sec"><div class="card empty"><b>الموضوع غير موجود</b><div style="margin-top:12px"><a class="btn btn-p" href="blog.html">المدونة</a></div></div></div>'; return; }
+  const { data } = await sb.from('posts').select('*').eq('slug', pathParam('post') || qs('s') || '').maybeSingle();
+  if (!data) { setTitle('غير موجود'); app.innerHTML = '<div class="wrap sec"><div class="card empty"><b>الموضوع غير موجود</b><div style="margin-top:12px"><a class="btn btn-p" href="/blog">المدونة</a></div></div></div>'; return; }
   P = data; setTitle(P.title);
   const mdesc = document.querySelector('meta[name=description]'); if (mdesc && P.excerpt) mdesc.content = P.excerpt;
   ROLE = await myRole().catch(() => null);
@@ -20,11 +20,11 @@ async function init() {
 function votes() {
   return `<div class="card pad col" style="gap:10px;background:#FFFBF2;border-color:#F1DEB0"><b class="h3" style="font-size:15px">وش رأيك؟</b>
 <div class="g sm-2" style="gap:8px"><button class="btn ${MY === 1 ? 'btn-p' : 'btn-l'}" data-v="1">${ic('check', 18)} أؤيد (${n(P.votes_up)})</button><button class="btn ${MY === -1 ? 'btn-bad' : 'btn-l'}" data-v="-1">${ic('x', 18)} ما أؤيد (${n(P.votes_down)})</button></div>
-${ROLE ? '<span class="tiny muted">تقدر تغير صوتك أي وقت، واكتب سببك في التعليقات.</span>' : `<span class="tiny muted"><a href="login.html?next=${encodeURIComponent('post.html?s=' + P.slug)}">سجل دخول</a> عشان تصوت وتعلق.</span>`}</div>`;
+${ROLE ? '<span class="tiny muted">تقدر تغير صوتك أي وقت، واكتب سببك في التعليقات.</span>' : `<span class="tiny muted"><a href="/login?next=${encodeURIComponent('/post/' + P.slug)}">سجل دخول</a> عشان تصوت وتعلق.</span>`}</div>`;
 }
 function render() {
   app.innerHTML = `<article class="wrap col" style="max-width:820px;padding-block:18px;gap:14px">
-<nav class="small muted"><a href="blog.html">المدونة</a> / ${K[P.kind][0]}</nav>
+<nav class="small muted"><a href="/blog">المدونة</a> / ${K[P.kind][0]}</nav>
 <header class="col" style="gap:8px"><div class="row wrapx" style="gap:6px"><span class="badge ${K[P.kind][1]}">${K[P.kind][0]}</span><span class="tiny muted">${new Date(P.published_at || P.created_at).toLocaleDateString('ar-AE', { day: 'numeric', month: 'long', year: 'numeric' })} · ${n(P.views)} مشاهدة</span></div>
 <h1 class="h1" style="font-size:26px;line-height:1.5">${esc(P.title)}</h1>${P.excerpt ? `<p class="lead" style="margin:0">${esc(P.excerpt)}</p>` : ''}</header>
 ${P.cover_url ? `<img src="${esc(P.cover_url)}" alt="" style="width:100%;border-radius:16px">` : ''}
@@ -33,9 +33,9 @@ ${P.kind === 'discussion' ? `<div id="votes">${votes()}</div>` : ''}
 <div class="row wrapx" style="gap:8px"><button class="btn btn-l btn-sm" id="sh">${ic('share', 16)} مشاركة</button></div>
 <section class="card pad col" style="gap:12px" aria-labelledby="ch"><h2 class="h3" id="ch">التعليقات (<span id="cc">${n(P.comments_count)}</span>)</h2>
 ${P.allow_comments ? (ROLE ? `<form class="col" id="cf" style="gap:8px"><label class="sr" for="cb">تعليقك</label><textarea class="textarea" id="cb" maxlength="1500" placeholder="${P.kind === 'discussion' ? 'اكتب رأيك واقتراحك' : 'عندك سؤال أو إضافة مفيدة؟'}" style="min-height:90px"></textarea><div class="row between"><span class="tiny muted">يطلع باسمك الأول${ROLE.store ? ' (أو اسم متجرك)' : ''}. خلك محترم 🌿</span><button class="btn btn-p btn-sm">أرسل</button></div></form>`
-      : `<div class="note n-info small">${ic('user', 15)} <a href="login.html?next=${encodeURIComponent('post.html?s=' + P.slug)}"><b>سجل دخول</b></a> أو <a href="login.html?mode=signup&next=${encodeURIComponent('post.html?s=' + P.slug)}"><b>سو حساب</b></a> عشان تعلق. ياخذ دقيقة.</div>`) : '<div class="note small">التعليقات مقفلة على هذا الموضوع.</div>'}
+      : `<div class="note n-info small">${ic('user', 15)} <a href="/login?next=${encodeURIComponent('/post/' + P.slug)}"><b>سجل دخول</b></a> أو <a href="/login?mode=signup&next=${encodeURIComponent('/post/' + P.slug)}"><b>سو حساب</b></a> عشان تعلق. ياخذ دقيقة.</div>`) : '<div class="note small">التعليقات مقفلة على هذا الموضوع.</div>'}
 <div id="cl" class="col"></div></section>
-<a href="blog.html" class="small" style="text-align:center">كل المواضيع</a></article>`;
+<a href="/blog" class="small" style="text-align:center">كل المواضيع</a></article>`;
   $('#sh').onclick = () => share(P.title, location.href, P.excerpt || '');
   bindVotes();
   const f = $('#cf'); if (f) f.onsubmit = async e => {
@@ -47,7 +47,7 @@ ${P.allow_comments ? (ROLE ? `<form class="col" id="cf" style="gap:8px"><label c
 }
 function bindVotes() {
   $$('[data-v]').forEach(b => b.onclick = async () => {
-    if (!ROLE) { location.href = 'login.html?next=' + encodeURIComponent('post.html?s=' + P.slug); return; }
+    if (!ROLE) { location.href = '/login?next=' + encodeURIComponent('/post/' + P.slug); return; }
     const v = +b.dataset.v === MY ? 0 : +b.dataset.v;
     const { data, error } = await sb.rpc('vote_post', { p_post: P.id, p_value: v });
     if (error) return toast(errMsg(error), true);

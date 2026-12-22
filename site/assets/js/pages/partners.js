@@ -64,7 +64,7 @@ ${p.about ? `<p class="small muted clamp2" style="margin:0;line-height:1.8">${es
   }).join('') : `<div class="card empty" style="grid-column:1/-1"><b>الدليل في بدايته</b>${ALL.length ? 'ما فيه شركاء بهذا الفلتر. جرّب إمارة ثانية.' : 'نراجع طلبات الشركاء الحين. إذا عندك شركة توصيل أو كنت مندوب أو مورد، سجل تحت وكن من أول الشركاء.'}<div style="margin-top:12px"><a class="btn btn-l" href="#join">انضم كشريك</a></div></div>`;
 }
 $$('[data-k]').forEach(b => b.onclick = () => { tab = b.dataset.k; sync(); });
-function sync() { const q = new URLSearchParams(); if (tab) q.set('k', tab); if (em.length) q.set('em', em.join(',')); history.replaceState(null, '', 'partners.html' + (q.toString() ? '?' + q : '')); draw(); }
+function sync() { const q = new URLSearchParams(); if (tab) q.set('k', tab); if (em.length) q.set('em', em.join(',')); history.replaceState(null, '', '/partners' + (q.toString() ? '?' + q : '')); draw(); }
 $('#ebtn').onclick = () => {
   let sel = [...em];
   const sh = sheet('الإمارة', `<div class="col" style="gap:14px"><p class="tiny muted" style="margin:0">تقدر تختار أكثر من إمارة. نعرض الشركاء اللي يغطونها.</p><div class="mk-grid multi">${['', ...EMIRATES].map(e => `<button type="button" class="mk-opt" data-e="${e}"><i></i><span>${e || 'كل الإمارات'}</span></button>`).join('')}</div>
@@ -96,4 +96,4 @@ if (CONFIGURED) {
   ALL = data || [];
 }
 draw();
-if (location.hash === '#join') $('#join').scrollIntoView();
+

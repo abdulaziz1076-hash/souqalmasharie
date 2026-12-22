@@ -8,7 +8,7 @@ app.innerHTML = `
     <span class="kicker" style="color:var(--gold2)">لأصحاب المشاريع المنزلية في الإمارات</span>
     <h1 class="h1" style="color:#fff">متجرك جاهز خلال 5 دقائق، والطلبات توصلك مرتبة وواضحة</h1>
     <p class="lead" style="color:#CFE0D6">بدل ما ترسل صور منتجاتك وأسعارها لكل عميل، عطه رابط متجرك. يختار ويرسل لك طلب كامل برقم مرجعي. بدون عمولة على مبيعاتك.</p>
-    <div class="row wrapx"><a class="btn btn-g" href="signup.html" id="cta1" style="min-height:54px;font-size:16px;min-width:210px">افتح متجرك مجاناً</a><a class="btn" href="#how" style="border:1.5px solid rgba(255,255,255,.4);color:#fff;min-height:54px">كيف أبدأ؟</a></div>
+    <div class="row wrapx"><a class="btn btn-g" href="/signup" id="cta1" style="min-height:54px;font-size:16px;min-width:210px">افتح متجرك مجاناً</a><a class="btn" href="#how" style="border:1.5px solid rgba(255,255,255,.4);color:#fff;min-height:54px">كيف أبدأ؟</a></div>
     <span class="small" style="color:var(--gold2);font-weight:800">مجاني بالكامل بكل الميزات، وبدون عمولة على مبيعاتك.</span>
   </div>
   <div class="card pad col" style="gap:12px;color:var(--ink)">
@@ -20,7 +20,7 @@ app.innerHTML = `
         <span id="pvAv" style="width:56px;height:56px;border-radius:50%;border:3px solid #fff;background:var(--g);color:var(--gold);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:22px">م</span>
         <b id="pvName" style="font-size:17px;color:var(--g)">اسم مشروعك</b>
         <div class="row" style="gap:6px"><span class="badge b-lic">${ic('shield', 13)} مشروع مرخص</span><span class="badge b-ok">مفتوح</span></div>
-        <div class="tiny muted" dir="ltr" style="text-align:right" id="pvUrl">souq.../store.html?s=…</div>
+        <div class="tiny muted" dir="ltr" style="text-align:right" id="pvUrl">souq.../store/…</div>
         <div class="btn btn-wa btn-sm" style="pointer-events:none">${ic('wa', 16)} تواصل واتساب</div>
       </div>
     </div>
@@ -68,7 +68,7 @@ app.innerHTML = `
     ${[['هل فيه عمولة على المبيعات؟', 'لا. البيع بينك وبين العميل مباشرة، وما ناخذ أي نسبة.'],
        ['أحتاج رخصة؟', 'تقدر تفتح متجرك وتجربه 7 أيام. عشان يبقى ظاهر لازم ترفع رخصة منزلية سارية من إمارتك.'],
        ['كيف أستلم الفلوس؟', 'تتفق مع العميل على طريقة الدفع اللي تناسبك: تحويل، كاش عند الاستلام، أو غيرها.'],
-       ['كم السعر؟', 'السوق مجاني بالكامل الحين، بكل الميزات وبدون حد للمنتجات. وأي قرار عن الباقات مستقبلاً نناقشه معكم في <a href="post.html?s=discussion-plans">المدونة</a> قبل.'],
+       ['كم السعر؟', 'السوق مجاني بالكامل الحين، بكل الميزات وبدون حد للمنتجات. وأي قرار عن الباقات مستقبلاً نناقشه معكم في <a href="/post/discussion-plans">المدونة</a> قبل.'],
        ['مين يوصل الطلبات؟', 'أنت تحدد: توصيل بنفسك، استلام من عندك، أو مندوب. وتقدر ترسل الطلب لشركات التوصيل والمناديب في دليل الشركاء بضغطة.']]
       .map(([q, a]) => `<details style="border-bottom:1px solid #F0EBE2;padding:10px 0"><summary style="cursor:pointer;font-weight:800;color:var(--g)">${q}</summary><p class="small" style="margin:8px 0 0;line-height:1.9;color:var(--ink2)">${a}</p></details>`).join('')}
   </div>
@@ -76,13 +76,13 @@ app.innerHTML = `
 
 <section style="padding-bottom:28px"><div class="wrap"><div class="card pad row wrapx between" style="gap:12px;background:var(--licb);border-color:#EBDDB8">
   <div><strong class="h3">جاهز تبدأ؟</strong><div class="small" style="color:#5A430A">التسجيل مجاني وما يحتاج بطاقة.</div></div>
-  <a class="btn btn-p" href="signup.html">افتح متجرك الحين</a></div></div></section>`;
+  <a class="btn btn-p" href="/signup">افتح متجرك الحين</a></div></div></section>`;
 
 const pv = $('#pv');
 pv.oninput = () => {
   const v = pv.value.trim();
   $('#pvName').textContent = v || 'اسم مشروعك';
   $('#pvAv').innerHTML = v ? initial(v) : 'م';
-  $('#pvUrl').textContent = location.host + '/store.html?s=…';
+  $('#pvUrl').textContent = location.host + '/store/…';
 };
-$('#cta2').onclick = () => { location.href = 'signup.html' + (pv.value.trim() ? '?name=' + encodeURIComponent(pv.value.trim()) : ''); };
+$('#cta2').onclick = () => { location.href = '/signup' + (pv.value.trim() ? '?name=' + encodeURIComponent(pv.value.trim()) : ''); };

@@ -1,3 +1,14 @@
 import { $, chrome } from '../core.js?v=24';
+// احتياط: لو قواعد Render ما انضافت، نحول الرابط النظيف للصفحة الصحيحة
+{
+  const P = ['market', 'store', 'product', 'cart', 'track', 'orders', 'favorites', 'account', 'login', 'signup', 'dashboard', 'admin', 'merchants', 'partners', 'blog', 'post', 'guide', 'terms', 'privacy', 'more', 'confirmed'];
+  const [a, b] = location.pathname.replace(/^\/+|\/+$/g, '').split('/');
+  const q = new URLSearchParams(location.search);
+  if (a === 'store' && b) q.set('s', decodeURIComponent(b));
+  if (a === 'product' && b) q.set('id', decodeURIComponent(b));
+  if (a === 'post' && b) q.set('s', decodeURIComponent(b));
+  if ((a === 'dashboard' || a === 'admin') && b) q.set('v', b);
+  if (P.includes(a) && !location.pathname.endsWith('.html')) { location.replace(`/${a}.html${q.toString() ? '?' + q : ''}${location.hash}`); await new Promise(() => {}); }
+}
 chrome({ search: false });
-$('#app').innerHTML = `<div class="wrap sec"><div class="card empty"><b style="font-size:40px">404</b><p>الصفحة اللي تدورها مو موجودة.</p><div class="row" style="justify-content:center;gap:8px"><a class="btn btn-p" href="index.html">الرئيسية</a><a class="btn btn-o" href="market.html">السوق</a></div></div></div>`;
+$('#app').innerHTML = `<div class="wrap sec"><div class="card empty"><b style="font-size:40px">404</b><p>الصفحة اللي تدورها مو موجودة.</p><div class="row" style="justify-content:center;gap:8px"><a class="btn btn-p" href="/">الرئيسية</a><a class="btn btn-o" href="/market">السوق</a></div></div></div>`;

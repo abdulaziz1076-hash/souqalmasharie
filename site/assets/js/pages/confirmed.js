@@ -4,7 +4,7 @@ import { sb, $, ic, brand, CONFIGURED } from '../core.js?v=24';
 document.body.insertAdjacentHTML('afterbegin', `<header class="hdr"><div class="wrap"><div class="hdr-in">${brand('')}</div></div></header>`);
 const app = $('#app');
 const h = new URLSearchParams(location.hash.slice(1)), q = new URLSearchParams(location.search);
-const next = q.get('next'), cont = 'login.html' + (next ? '?next=' + encodeURIComponent(next) : '');
+const next = q.get('next'), cont = '/login' + (next ? '?next=' + encodeURIComponent(next) : '');
 const bad = h.get('error') || h.get('error_code') || q.get('error');
 
 async function start() {
@@ -28,7 +28,7 @@ async function start() {
 <span class="ring" style="background:var(--licb)">${ic('alert', 34)}</span>
 <h1 class="h2" style="margin:0">الرابط قديم أو انستخدم قبل</h1>
 <p class="lead" style="margin:0;line-height:1.9">إذا أكدت إيميلك قبل، ارجع للصفحة اللي سجلت منها وبتلقاها فتحت متجرك.<br>وإذا لا، ادخل بإيميلك وكلمة المرور ونرسل لك إيميل تأكيد جديد.</p>
-<a class="btn btn-p" href="login.html">ادخل بحسابي</a>${why ? `<span class="tiny muted" dir="ltr">${why.replace(/[<>&]/g, '')}</span>` : ''}</div></div>`;
+<a class="btn btn-p" href="/login">ادخل بحسابي</a>${why ? `<span class="tiny muted" dir="ltr">${why.replace(/[<>&]/g, '')}</span>` : ''}</div></div>`;
     return;
   }
   history.replaceState(null, '', location.pathname);

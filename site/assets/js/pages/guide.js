@@ -35,7 +35,7 @@ $('#app').innerHTML = `<div class="wrap col" style="padding-block:18px;gap:16px;
 <li>تكتب تاريخ انتهاء الرخصة، ونذكرك قبلها بشهر، والشارة تنشال تلقائياً إذا انتهت.</li>
 <li>الرخصة تنحفظ في مكان خاص، ما يشوفها إلا إدارة المنصة.</li>
 </ul>
-<div class="row wrapx" style="gap:8px"><a class="btn btn-p" href="dashboard.html#license">ارفع رخصتك من لوحتك</a><a class="btn btn-l" href="post.html?s=home-business-licenses-uae">الدليل الكامل لكل إمارة</a></div>
+<div class="row wrapx" style="gap:8px"><a class="btn btn-p" href="/dashboard/license">ارفع رخصتك من لوحتك</a><a class="btn btn-l" href="/post/home-business-licenses-uae">الدليل الكامل لكل إمارة</a></div>
 </section>
 
 <section id="about" class="card pad col" style="gap:10px;scroll-margin-top:90px">
@@ -43,4 +43,4 @@ $('#app').innerHTML = `<div class="wrap col" style="padding-block:18px;gap:16px;
 <p style="margin:0;line-height:1.9;color:var(--ink2)">سوق المشاريع منصة إماراتية تجمع المشاريع المنزلية في مكان واحد: العميل يلقى اللي يبيه من أسر منتجة قريبة منه، وصاحب المشروع يحصل صفحة مرتبة وطلبات واضحة بدون عمولة. وهدفنا نربط التجار بشركات التوصيل والموردين والجهات الداعمة عشان المشروع الصغير يكبر.</p>
 </section>
 </div>`;
-if (location.hash) setTimeout(() => { const t = document.querySelector(location.hash); t && t.scrollIntoView(); }, 50);
+

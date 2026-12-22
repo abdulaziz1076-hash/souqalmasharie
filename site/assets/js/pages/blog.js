@@ -3,26 +3,27 @@ import { sb, $, $$, esc, ic, chrome, ago, n, skel, setTitle, CONFIGURED } from '
 chrome({ active: 'blog', tab: 'acct', search: false, ad: true });
 setTitle('المدونة');
 const K = { article: ['دليل', 'b-new'], discussion: ['نقاش مفتوح', 'b-gold'], news: ['خبر', 'b-ok'] };
-let tab = ['article', 'discussion', 'news'].includes(location.hash.slice(1)) ? location.hash.slice(1) : '';
+const qt = new URLSearchParams(location.search).get('t');
+let tab = ['article', 'discussion', 'news'].includes(qt) ? qt : '';
 const app = $('#app');
 app.innerHTML = `<div class="pagehead"><div class="wrap col" style="gap:6px"><h1 class="h2">المدونة والنقاشات</h1><p class="small">أدلة للمشاريع المنزلية، وأخبار السوق، ونقاشات مفتوحة نقرر فيها معكم.</p></div></div>
 <div class="wrap col" style="padding-block:16px;gap:14px">
 <div class="tabs" role="tablist" style="max-width:520px">${[['', 'الكل'], ['article', 'الأدلة'], ['discussion', 'النقاشات'], ['news', 'الأخبار']].map(([k, l]) => `<button role="tab" data-k="${k}">${l}</button>`).join('')}</div>
 <div class="col" style="gap:12px" id="list">${skel(3, 120)}</div>
-<div class="note n-info small">${ic('help', 15)} عندك فكرة أو اقتراح؟ اكتبه في <a href="post.html?s=discussion-features"><b>نقاش الخدمات</b></a>، نقرأ كل تعليق.</div>
+<div class="note n-info small">${ic('help', 15)} عندك فكرة أو اقتراح؟ اكتبه في <a href="/post/discussion-features"><b>نقاش الخدمات</b></a>، نقرأ كل تعليق.</div>
 </div>`;
 let ALL = [];
 function draw() {
   $$('[data-k]').forEach(b => b.setAttribute('aria-selected', b.dataset.k === tab));
   const list = ALL.filter(p => !tab || p.kind === tab);
-  $('#list').innerHTML = list.length ? list.map(p => `<a class="card pad col" href="post.html?s=${encodeURIComponent(p.slug)}" style="gap:8px;text-decoration:none;color:var(--ink)">
+  $('#list').innerHTML = list.length ? list.map(p => `<a class="card pad col" href="/post/${encodeURIComponent(p.slug)}" style="gap:8px;text-decoration:none;color:var(--ink)">
 <div class="row wrapx" style="gap:6px"><span class="badge ${K[p.kind][1]}">${K[p.kind][0]}</span>${p.pinned ? `<span class="badge b-feat">${ic('star', 11, 'fill="currentColor"')} مثبت</span>` : ''}<span class="tiny muted">${ago(p.published_at || p.created_at)}</span></div>
 <b style="font-size:17px;color:var(--g);line-height:1.5">${esc(p.title)}</b>
 ${p.excerpt ? `<span class="small muted clamp2" style="line-height:1.8">${esc(p.excerpt)}</span>` : ''}
 <span class="row tiny muted" style="gap:14px">${ic('users', 14)} ${n(p.comments_count)} تعليق${p.kind === 'discussion' ? ` · ${ic('check', 14)} ${n(p.votes_up)} يؤيد · ${n(p.votes_down)} ما يؤيد` : ''} · ${ic('eye', 14)} ${n(p.views)}</span></a>`).join('')
     : '<div class="card empty"><b>ما فيه مواضيع هني للحين</b></div>';
 }
-$$('[data-k]').forEach(b => b.onclick = () => { tab = b.dataset.k; history.replaceState(null, '', tab ? '#' + tab : 'blog.html'); draw(); });
+$$('[data-k]').forEach(b => b.onclick = () => { tab = b.dataset.k; history.replaceState(null, '', tab ? '/blog?t=' + tab : '/blog'); draw(); });
 if (CONFIGURED) {
   const { data } = await sb.from('posts').select('id,slug,kind,title,excerpt,pinned,comments_count,votes_up,votes_down,views,created_at,published_at').eq('status', 'published').order('pinned', { ascending: false }).order('published_at', { ascending: false }).limit(100);
   ALL = data || [];

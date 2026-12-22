@@ -1,10 +1,12 @@
 User-agent: *
-Disallow: /dashboard.html
-Disallow: /admin.html
-Disallow: /cart.html
-Disallow: /track.html
-Disallow: /orders.html
-Disallow: /account.html
-Disallow: /auth/
+Disallow: /dashboard
+Disallow: /admin
+Disallow: /cart
+Disallow: /track
+Disallow: /orders
+Disallow: /account
+Disallow: /login
+Disallow: /signup
+Disallow: /confirmed
 
 Sitemap: https://souqalmasharie.onrender.com/sitemap.xml

@@ -1,1 +1,1 @@
-location.replace('account.html');
+location.replace('/account');

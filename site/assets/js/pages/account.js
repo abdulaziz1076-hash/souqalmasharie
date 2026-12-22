@@ -6,8 +6,8 @@ setTitle('حسابي');
 const app = $('#app');
 const L = (i, t, h, ext = false, color = '') => `<a href="${h}"${ext ? ' target="_blank" rel="noopener"' : ''}${color ? ` style="color:${color}"` : ''}>${ic(i)}<span class="grow">${t}</span>${ic('fwd', 16)}</a>`;
 const general = `<div class="card" style="padding:4px 16px"><div class="menu-list">
-${L('heart', 'المفضلة', 'favorites.html')}${L('orders', 'طلباتي', 'orders.html')}${L('help', 'كيف تطلب؟', 'guide.html#order')}${L('users', 'دليل الشركاء', 'partners.html')}
-${L('store', 'عندك مشروع؟ افتح متجرك', 'merchants.html')}<a href="#feedback" data-feedback>${ic('help')}<span class="grow">شكوى أو اقتراح</span>${ic('fwd', 16)}</a>${L('wa', 'تواصل معنا', waLink(SUPPORT_WHATSAPP, 'السلام عليكم، عندي استفسار عن سوق المشاريع'), true)}${L('shield', 'الشروط', 'terms.html')}${L('lock', 'الخصوصية', 'privacy.html')}</div></div>`;
+${L('heart', 'المفضلة', '/favorites')}${L('orders', 'طلباتي', '/orders')}${L('help', 'كيف تطلب؟', '/guide?to=order')}${L('users', 'دليل الشركاء', '/partners')}
+${L('store', 'عندك مشروع؟ افتح متجرك', '/merchants')}<a href="#feedback" data-feedback>${ic('help')}<span class="grow">شكوى أو اقتراح</span>${ic('fwd', 16)}</a>${L('wa', 'تواصل معنا', waLink(SUPPORT_WHATSAPP, 'السلام عليكم، عندي استفسار عن سوق المشاريع'), true)}${L('shield', 'الشروط', '/terms')}${L('lock', 'الخصوصية', '/privacy')}</div></div>`;
 
 async function boot() {
   app.innerHTML = `<div class="wrap" style="max-width:720px;padding-top:18px">${skel(3, 120)}</div>`;
@@ -20,8 +20,8 @@ async function boot() {
   const next = lv === 'new' ? ['موثوق', 3] : lv === 'trusted' ? ['نجم', 15] : null;
   const pct = next ? Math.min(100, Math.round(prof.orders_done / next[1] * 100)) : 100;
   app.innerHTML = `<div class="wrap col" style="max-width:720px;padding-block:18px;gap:14px">
-${r.admin ? `<a class="lvlcard" href="admin.html">${ic('shield', 22)}<span class="grow"><b>لوحة الإدارة</b><span class="small" style="display:block">أنت مشرف في سوق المشاريع</span></span>${ic('fwd', 18)}</a>` : ''}
-${r.store ? `<a class="lvlcard" href="dashboard.html" style="background:#EAF2EE;border-color:#CFE3D7;color:var(--g)">${ic('store', 22)}<span class="grow"><b>لوحة متجري: ${esc(r.store.name)}</b><span class="small" style="display:block">الطلبات والمنتجات والإعدادات</span></span>${ic('fwd', 18)}</a>` : ''}
+${r.admin ? `<a class="lvlcard" href="/admin">${ic('shield', 22)}<span class="grow"><b>لوحة الإدارة</b><span class="small" style="display:block">أنت مشرف في سوق المشاريع</span></span>${ic('fwd', 18)}</a>` : ''}
+${r.store ? `<a class="lvlcard" href="/dashboard" style="background:#EAF2EE;border-color:#CFE3D7;color:var(--g)">${ic('store', 22)}<span class="grow"><b>لوحة متجري: ${esc(r.store.name)}</b><span class="small" style="display:block">الطلبات والمنتجات والإعدادات</span></span>${ic('fwd', 18)}</a>` : ''}
 <div class="card pad col" style="gap:12px">
   <div class="row" style="gap:12px"><span class="ring" style="width:54px;height:54px;background:#EAF2EE">${ic('user', 26)}</span>
   <div class="grow col" style="gap:4px"><b style="font-size:17px">${esc(prof.name || 'بدون اسم')}</b><span class="tiny muted" dir="ltr" style="text-align:right">${esc(r.email || '')}</span></div><span class="badge ${LEVELS[lv][1]}">${LEVELS[lv][0]}</span></div>
@@ -30,11 +30,11 @@ ${r.store ? `<a class="lvlcard" href="dashboard.html" style="background:#EAF2EE;
   <span class="tiny muted" style="line-height:1.7">10 نقاط لكل طلب يكتمل، و5 إذا قيّمت. التاجر يشوف مستواك مع طلبك ويطمئن لك، خصوصاً في الطلبات الكبيرة.</span></div>
 </div>
 
-<section class="col" style="gap:10px"><div class="row between"><h2 class="h3">المفضلة</h2><a href="favorites.html" class="small">الكل</a></div>
+<section class="col" style="gap:10px"><div class="row between"><h2 class="h3">المفضلة</h2><a href="/favorites" class="small">الكل</a></div>
 <div class="tabs" role="tablist"><button role="tab" aria-selected="true" data-t="product">المنتجات (${fav.all('product').length})</button><button role="tab" aria-selected="false" data-t="store">المتاجر (${fav.all('store').length})</button></div>
 <div class="g sm-2 md-3" id="favs"></div></section>
 
-<section class="card" style="padding:12px 16px 4px"><div class="row between"><h2 class="h3">آخر طلباتي</h2><a href="orders.html" class="small">الكل</a></div><div id="ords" class="menu-list">${skel(2, 50)}</div></section>
+<section class="card" style="padding:12px 16px 4px"><div class="row between"><h2 class="h3">آخر طلباتي</h2><a href="/orders" class="small">الكل</a></div><div id="ords" class="menu-list">${skel(2, 50)}</div></section>
 
 <section class="card" style="padding:4px 16px"><div class="menu-list">
 <button id="edit">${ic('edit')}<span class="grow">اسمي ورقم جوالي</span>${ic('fwd', 16)}</button>
@@ -67,7 +67,7 @@ ${general.match(/<div class="menu-list">([\s\S]*)<\/div><\/div>$/)[1]}
 
   sb.rpc('my_orders').then(({ data }) => {
     const list = (data || []).slice(0, 3);
-    $('#ords').innerHTML = list.length ? list.map(o => `<a href="track.html?t=${encodeURIComponent(o.token)}"><span class="grow col" style="gap:2px"><b class="small">${esc(o.number)} · ${esc(o.store_name)}</b><span class="tiny muted">${ago(o.created_at)}</span></span><span class="badge ${ORDER_STATUS[o.status][1]}">${ORDER_STATUS[o.status][0]}</span></a>`).join('') : '<p class="small muted" style="padding:8px 0;margin:0">ما فيه طلبات على حسابك للحين.</p>';
+    $('#ords').innerHTML = list.length ? list.map(o => `<a href="/track?t=${encodeURIComponent(o.token)}"><span class="grow col" style="gap:2px"><b class="small">${esc(o.number)} · ${esc(o.store_name)}</b><span class="tiny muted">${ago(o.created_at)}</span></span><span class="badge ${ORDER_STATUS[o.status][1]}">${ORDER_STATUS[o.status][0]}</span></a>`).join('') : '<p class="small muted" style="padding:8px 0;margin:0">ما فيه طلبات على حسابك للحين.</p>';
   });
 
   $('#out').onclick = () => logout();
@@ -109,7 +109,7 @@ function guest() {
   <span class="ring" style="background:#EAF2EE">${ic('user', 30)}</span>
   <h1 class="h2">حسابك في سوق المشاريع</h1>
   <p class="lead" style="margin:0">تقدر تطلب بدون حساب. الحساب يخلي طلباتك ومفضلتك معك في أي جهاز، وتجمع نقاط ويطلع مستواك للتجار.</p>
-  <div class="g sm-2" style="gap:8px;width:100%;max-width:420px"><a class="btn btn-p" href="login.html?next=account.html">دخول</a><a class="btn btn-l" href="login.html?mode=signup&next=account.html">حساب جديد</a></div>
+  <div class="g sm-2" style="gap:8px;width:100%;max-width:420px"><a class="btn btn-p" href="/login?next=/account">دخول</a><a class="btn btn-l" href="/login?mode=signup&next=/account">حساب جديد</a></div>
   <span class="tiny muted">التجار والمشرفين يدخلون من نفس المكان، ونوديهم للوحتهم.</span>
 </div>
 ${general}</div>`;

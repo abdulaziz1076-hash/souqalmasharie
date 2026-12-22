@@ -1,7 +1,7 @@
 import { sb, $, esc, ic, qs, errMsg, busy, loadCats, EMIRATES, normPhone, siteUrl, toast, brand, CONFIGURED, countAr, GOOGLE_LOGIN, GOOGLE_ICON } from '../core.js?v=24';
 
 // صفحة بدون هيدر كامل: تركيز على التسجيل
-document.body.insertAdjacentHTML('afterbegin', `<header class="hdr"><div class="wrap"><div class="hdr-in">${brand('افتح متجرك')}<span class="grow"></span><a class="acct" href="login.html?next=${encodeURIComponent('signup.html' + location.search)}">${ic('user', 18)}<span>عندي حساب</span></a></div></div></header>`);
+document.body.insertAdjacentHTML('afterbegin', `<header class="hdr"><div class="wrap"><div class="hdr-in">${brand('افتح متجرك')}<span class="grow"></span><a class="acct" href="/login?next=${encodeURIComponent('/signup' + location.search)}">${ic('user', 18)}<span>عندي حساب</span></a></div></div></header>`);
 const app = $('#app');
 const claim = (qs('claim') || '').trim().toUpperCase();
 const PK = 'sq_pending_store';
@@ -20,7 +20,7 @@ async function start() {
   }
   if (session) {
     const { data: st } = await sb.from('stores').select('id').eq('owner_id', session.user.id).maybeSingle();
-    if (st) { location.replace('dashboard.html'); return; }
+    if (st) { location.replace('/dashboard'); return; }
     if (claim) return doClaim();
     return stepStore(true);
   }
@@ -32,7 +32,7 @@ function shell(step, inner) {
   app.innerHTML = `<div class="wrap" style="max-width:560px;padding-block:22px">
   <div class="row" style="gap:8px;margin-bottom:16px" aria-label="الخطوات">${steps.map((s, i) => `<div class="grow col" style="gap:6px"><div style="height:6px;border-radius:4px;background:${i <= step ? 'var(--g)' : 'var(--line2)'}"></div><span class="tiny ${i === step ? '' : 'muted'}" style="font-weight:700">${i + 1}. ${s}</span></div>`).join('')}</div>
   <div class="card pad col" style="gap:14px;padding:20px">${inner}</div>
-  <p class="tiny muted" style="text-align:center;margin-top:14px">بالتسجيل توافق على <a href="terms.html">الشروط</a> و<a href="privacy.html">سياسة الخصوصية</a>.</p></div>`;
+  <p class="tiny muted" style="text-align:center;margin-top:14px">بالتسجيل توافق على <a href="/terms">الشروط</a> و<a href="/privacy">سياسة الخصوصية</a>.</p></div>`;
 }
 
 async function stepStore(loggedIn) {
@@ -59,7 +59,7 @@ async function stepStore(loggedIn) {
 
 function stepAccount() {
   if (claim) return claimForm();
-  shell(claim ? 0 : 1, `<div><h1 class="h2">${claim ? 'استلم متجرك' : 'سوّ حسابك'}</h1><p class="small muted" style="margin:4px 0 0">${claim ? 'سوّ حساب بإيميلك عشان نربط متجرك فيه. إذا عندك حساب، <a href="login.html?next=' + encodeURIComponent('signup.html?claim=' + claim) + '">سجل دخول</a>.' : 'بهذا الإيميل وكلمة المرور تدخل لوحة متجرك.'}</p></div>
+  shell(claim ? 0 : 1, `<div><h1 class="h2">${claim ? 'استلم متجرك' : 'سوّ حسابك'}</h1><p class="small muted" style="margin:4px 0 0">${claim ? 'سوّ حساب بإيميلك عشان نربط متجرك فيه. إذا عندك حساب، <a href="/login?next=' + encodeURIComponent('/signup?claim=' + claim) + '">سجل دخول</a>.' : 'بهذا الإيميل وكلمة المرور تدخل لوحة متجرك.'}</p></div>
   <form id="f" class="col" novalidate>
     <div class="field"><label class="label" for="em">الإيميل</label><input class="input" id="em" type="email" autocomplete="email" dir="ltr" style="text-align:right" required></div>
     <div class="field"><label class="label" for="pw">كلمة المرور</label><div style="position:relative"><input class="input" id="pw" type="password" autocomplete="new-password" minlength="8" required style="padding-left:52px"><button type="button" class="ibtn" id="eye" aria-label="إظهار كلمة المرور" style="position:absolute;left:2px;top:2px;border:0;background:transparent">${ic('eye', 18)}</button></div><span class="hint">8 أحرف أو أكثر.</span></div>
@@ -69,7 +69,7 @@ function stepAccount() {
   </form>`);
   $('#em').focus();
   $('#eye').onclick = () => { const p = $('#pw'); p.type = p.type === 'password' ? 'text' : 'password'; };
-  const gg = $('#gg'); if (gg) gg.onclick = async () => { busy(gg, true); localStorage.setItem(PK, JSON.stringify({ claim })); const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: siteUrl() + 'signup.html?auto=1&claim=' + encodeURIComponent(claim) } }); if (error) { busy(gg, false); toast(errMsg(error), true); } };
+  const gg = $('#gg'); if (gg) gg.onclick = async () => { busy(gg, true); localStorage.setItem(PK, JSON.stringify({ claim })); const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: siteUrl() + 'signup?auto=1&claim=' + encodeURIComponent(claim) } }); if (error) { busy(gg, false); toast(errMsg(error), true); } };
   const bk = $('#back'); if (bk) bk.onclick = () => stepStore(false);
   $('#f').onsubmit = async ev => {
     ev.preventDefault();
@@ -79,7 +79,7 @@ function stepAccount() {
     const b = ev.submitter; busy(b, true, 'نسوي حسابك…'); $('#er').textContent = '';
     localStorage.setItem(PK, JSON.stringify(claim ? { claim } : data));
     const pend = claim ? { claim } : { name: data.name, category: data.category, emirate: data.emirate, whatsapp: data.whatsapp };
-    const { data: res, error } = await sb.auth.signUp({ email, password, options: { emailRedirectTo: siteUrl() + 'confirmed.html', data: { pending_store: pend } } });
+    const { data: res, error } = await sb.auth.signUp({ email, password, options: { emailRedirectTo: siteUrl() + 'confirmed', data: { pending_store: pend } } });
     busy(b, false);
     if (error) { $('#er').textContent = errMsg(error); return; }
     if (!res.session) return checkEmail(email, password);
@@ -123,7 +123,7 @@ function checkEmail(email, password) {
   addEventListener('storage', e => { if (e.key && /auth-token/.test(e.key) && e.newValue) tryIn(false); });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) tryIn(false); });
   $('#ck').onclick = () => tryIn(true);
-  $('#rs').onclick = async e => { busy(e.target, true); const { error } = await sb.auth.resend({ type: 'signup', email, options: { emailRedirectTo: siteUrl() + 'confirmed.html' } }); busy(e.target, false); toast(error ? errMsg(error) : 'أرسلنا إيميل جديد. استخدم هذا الأخير', !!error); };
+  $('#rs').onclick = async e => { busy(e.target, true); const { error } = await sb.auth.resend({ type: 'signup', email, options: { emailRedirectTo: siteUrl() + 'confirmed' } }); busy(e.target, false); toast(error ? errMsg(error) : 'أرسلنا إيميل جديد. استخدم هذا الأخير', !!error); };
 }
 
 async function createStore(btn) {
@@ -132,12 +132,12 @@ async function createStore(btn) {
   busy(btn, false);
   if (error) { toast(errMsg(error), true); return; }
   localStorage.removeItem(PK);
-  location.replace('dashboard.html?welcome=1');
+  location.replace('/dashboard?welcome=1');
 }
 
 const storeBox = () => `<div class="card row" style="gap:12px;padding:12px;background:var(--cream)"><span style="width:56px;height:56px;border-radius:50%;overflow:hidden;background:#fff;border:2px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.1);flex:none;display:flex;align-items:center;justify-content:center;font-weight:800;color:var(--g)">${CI.logo_url ? `<img src="${esc(CI.logo_url)}" alt="" style="width:100%;height:100%;object-fit:cover">` : esc((CI.name || '?')[0])}</span><span class="col" style="gap:2px"><b>${esc(CI.name)}</b><span class="small muted">${esc(CI.emirate || '')}${CI.products ? ` · ${countAr(CI.products, 'منتج')} جاهز` : ''}</span></span></div>`;
 function claimFail(m) {
-  app.innerHTML = `<div class="wrap sec" style="max-width:560px"><div class="card empty"><b>ما قدرنا نسلمك المتجر</b>${esc(m)}<div style="margin-top:14px"><a class="btn btn-p" href="index.html">الرئيسية</a></div></div></div>`;
+  app.innerHTML = `<div class="wrap sec" style="max-width:560px"><div class="card empty"><b>ما قدرنا نسلمك المتجر</b>${esc(m)}<div style="margin-top:14px"><a class="btn btn-p" href="/">الرئيسية</a></div></div></div>`;
 }
 async function claimLoggedIn(session) {
   const { data: st } = await sb.from('stores').select('id,name').eq('owner_id', session.user.id).maybeSingle();
@@ -156,7 +156,7 @@ function claimForm() {
     <div class="field"><label class="label" for="pw">كلمة مرور جديدة <span class="tiny muted" style="font-weight:400">(8 أحرف أو أكثر)</span></label><div style="position:relative"><input class="input" id="pw" type="password" autocomplete="new-password" minlength="8" required style="padding-left:52px"><button type="button" class="ibtn" id="eye" aria-label="إظهار كلمة المرور" style="position:absolute;left:2px;top:2px;border:0;background:transparent">${ic('eye', 18)}</button></div></div>
     <div class="err" id="er" role="alert"></div>
     <button class="btn btn-p">استلم متجري</button>
-    <span class="tiny muted" style="text-align:center">سجلت قبل بهذا الإيميل؟ <a href="login.html?next=${encodeURIComponent('signup.html?claim=' + claim)}">ادخل بحسابك</a></span>
+    <span class="tiny muted" style="text-align:center">سجلت قبل بهذا الإيميل؟ <a href="/login?next=${encodeURIComponent('/signup?claim=' + claim)}">ادخل بحسابك</a></span>
   </form>`);
   $('#em').focus();
   $('#eye').onclick = () => { const p = $('#pw'); p.type = p.type === 'password' ? 'text' : 'password'; };
@@ -167,10 +167,10 @@ function claimForm() {
     if (password.length < 8) return $('#er').textContent = 'كلمة المرور لازم 8 أحرف أو أكثر';
     const b = ev.submitter; busy(b, true, 'نجهز حسابك…'); $('#er').textContent = '';
     localStorage.setItem(PK, JSON.stringify({ claim }));
-    const { data: res, error } = await sb.auth.signUp({ email, password, options: { emailRedirectTo: siteUrl() + 'confirmed.html', data: { pending_store: { claim } } } });
+    const { data: res, error } = await sb.auth.signUp({ email, password, options: { emailRedirectTo: siteUrl() + 'confirmed', data: { pending_store: { claim } } } });
     busy(b, false);
-    if (error) { $('#er').innerHTML = /already|registered/i.test(error.message) ? `هذا الإيميل مسجل من قبل. <a href="login.html?next=${encodeURIComponent('signup.html?claim=' + claim)}">ادخل بحسابك</a> وبعدها تستلم المتجر.` : esc(errMsg(error)); return; }
-    if (res.user && Array.isArray(res.user.identities) && !res.user.identities.length) { $('#er').innerHTML = `هذا الإيميل مسجل من قبل. <a href="login.html?next=${encodeURIComponent('signup.html?claim=' + claim)}">ادخل بحسابك</a> (وإذا نسيت كلمة المرور، من صفحة الدخول اضغط "نسيت كلمة المرور").`; return; }
+    if (error) { $('#er').innerHTML = /already|registered/i.test(error.message) ? `هذا الإيميل مسجل من قبل. <a href="/login?next=${encodeURIComponent('/signup?claim=' + claim)}">ادخل بحسابك</a> وبعدها تستلم المتجر.` : esc(errMsg(error)); return; }
+    if (res.user && Array.isArray(res.user.identities) && !res.user.identities.length) { $('#er').innerHTML = `هذا الإيميل مسجل من قبل. <a href="/login?next=${encodeURIComponent('/signup?claim=' + claim)}">ادخل بحسابك</a> (وإذا نسيت كلمة المرور، من صفحة الدخول اضغط "نسيت كلمة المرور").`; return; }
     if (!res.session) return checkEmail(email, password);
     doClaim();
   };
@@ -180,11 +180,11 @@ async function doClaim() {
   const { data: st, error } = await sb.rpc('claim_store', { p_code: claim });
   if (error) {
     const m = /bad_code/.test(error.message) ? 'رابط التسليم غير صحيح أو انتهى. تواصل مع إدارة سوق المشاريع.' : /already_claimed/.test(error.message) ? 'هذا المتجر مستلم من قبل.' : /has_store/.test(error.message) ? 'حسابك مربوط بمتجر ثاني. سجل بإيميل ثاني لاستلام هذا المتجر.' : errMsg(error);
-    app.innerHTML = `<div class="wrap sec" style="max-width:560px"><div class="card empty"><b>ما قدرنا نسلمك المتجر</b>${esc(m)}<div style="margin-top:14px"><a class="btn btn-p" href="dashboard.html">لوحتي</a></div></div></div>`;
+    app.innerHTML = `<div class="wrap sec" style="max-width:560px"><div class="card empty"><b>ما قدرنا نسلمك المتجر</b>${esc(m)}<div style="margin-top:14px"><a class="btn btn-p" href="/dashboard">لوحتي</a></div></div></div>`;
     localStorage.removeItem(PK); return;
   }
   localStorage.removeItem(PK);
-  location.replace('dashboard.html?welcome=claim&n=' + encodeURIComponent(st.name));
+  location.replace('/dashboard?welcome=claim&n=' + encodeURIComponent(st.name));
 }
 
 start();

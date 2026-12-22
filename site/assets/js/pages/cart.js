@@ -32,7 +32,7 @@ function feeOf(s, total, f) {
 function draw() {
   const items = cart.all();
   if (!items.length) {
-    app.innerHTML = `<div class="wrap sec"><div class="card empty"><span style="display:inline-flex;color:var(--gold);margin-bottom:8px">${ic('cart', 40)}</span><b>سلتك فاضية</b>تصفح السوق وأضف اللي يعجبك.<div class="row" style="justify-content:center;gap:8px;margin-top:16px"><a class="btn btn-p" href="market.html">ادخل السوق</a>${myOrders.all().length ? '<a class="btn btn-l" href="orders.html">طلباتي</a>' : ''}</div></div></div>`;
+    app.innerHTML = `<div class="wrap sec"><div class="card empty"><span style="display:inline-flex;color:var(--gold);margin-bottom:8px">${ic('cart', 40)}</span><b>سلتك فاضية</b>تصفح السوق وأضف اللي يعجبك.<div class="row" style="justify-content:center;gap:8px;margin-top:16px"><a class="btn btn-p" href="/market">ادخل السوق</a>${myOrders.all().length ? '<a class="btn btn-l" href="/orders">طلباتي</a>' : ''}</div></div></div>`;
     return;
   }
   const groups = {};
@@ -78,11 +78,11 @@ function group(sid, list) {
   const algs = [...new Set(list.flatMap(i => LIVE[i.id]?.allergens || []))];
   const note = sessionStorage.getItem('sq_note_' + sid) || '';
   return `<section class="card" id="s${sid}" aria-label="طلب ${esc(name)}" data-sid="${sid}">
-<div class="row between pad" style="border-bottom:1px solid var(--line);padding-block:12px"><a href="store.html?s=${encodeURIComponent(s?.slug || list[0].store_slug)}" class="row" style="text-decoration:none;color:var(--ink);gap:8px">${ic('store', 18, 'style="color:var(--g)"')}<strong>${esc(name)}</strong></a><span class="row" style="gap:4px">${licBadge(s?.license_status === 'approved')}${s ? `<span class="badge ${MODES[s.mode][1]}">${MODES[s.mode][0].split(' ')[0]}</span>` : '<span class="badge b-bad">غير متاح</span>'}</span></div>
+<div class="row between pad" style="border-bottom:1px solid var(--line);padding-block:12px"><a href="/store/${encodeURIComponent(s?.slug || list[0].store_slug)}" class="row" style="text-decoration:none;color:var(--ink);gap:8px">${ic('store', 18, 'style="color:var(--g)"')}<strong>${esc(name)}</strong></a><span class="row" style="gap:4px">${licBadge(s?.license_status === 'approved')}${s ? `<span class="badge ${MODES[s.mode][1]}">${MODES[s.mode][0].split(' ')[0]}</span>` : '<span class="badge b-bad">غير متاح</span>'}</span></div>
 <div class="col" style="gap:0">${list.map(i => {
     const lp = LIVE[i.id]; const bad = gone.includes(i);
     return `<div class="row pad" style="gap:12px;border-bottom:1px solid #F3EEE6;padding-block:12px">
-<a href="product.html?id=${i.id}" style="width:60px;height:60px;border-radius:10px;overflow:hidden;background:var(--sand);flex:none;display:flex;align-items:center;justify-content:center;font-weight:800;color:#7A6A44;text-decoration:none">${i.img ? `<img src="${esc(thumb(i.img))}" alt="" loading="lazy" style="width:100%;height:100%;object-fit:cover" onerror="this.onerror=null;this.src='${esc(i.img)}'">` : initial(i.name)}</a>
+<a href="/product/${i.id}" style="width:60px;height:60px;border-radius:10px;overflow:hidden;background:var(--sand);flex:none;display:flex;align-items:center;justify-content:center;font-weight:800;color:#7A6A44;text-decoration:none">${i.img ? `<img src="${esc(thumb(i.img))}" alt="" loading="lazy" style="width:100%;height:100%;object-fit:cover" onerror="this.onerror=null;this.src='${esc(i.img)}'">` : initial(i.name)}</a>
 <div class="grow col" style="gap:3px"><strong class="clamp2" style="font-size:14px">${esc(i.name)}${i.opt ? ` <span class="badge b-new">${esc(i.opt)}</span>` : ''}</strong>
 <span class="small ${bad ? 'err' : 'muted'}">${bad ? (lp && lp.stock != null && lp.stock > 0 ? `متوفر ${lp.stock} بس` : 'غير متوفر الحين') : i.price != null ? money(i.price) : 'السعر حسب الطلب'}</span></div>
 <div class="qty"><button data-q="${esc(i.key)}" data-d="1" aria-label="زيادة">${ic('plus', 16)}</button><b class="num">${i.qty}</b><button data-q="${esc(i.key)}" data-d="-1" aria-label="${i.qty > 1 ? 'نقص' : 'حذف'}">${ic(i.qty > 1 ? 'minus' : 'trash', 16)}</button></div></div>`;
@@ -102,7 +102,7 @@ ${opts.length ? `<fieldset style="border:0;padding:0;margin:0" class="col"><lege
 </div>
 ${below ? `<div class="note n-warn small">أقل طلب عند هذا المتجر ${money(s.min_order)}</div>` : ''}
 ${closed ? `<div class="note n-bad small">${s ? 'المتجر مغلق مؤقتاً وما يستقبل طلبات.' : 'المتجر غير متاح حالياً.'}</div>`
-      : `<label class="check small"><input type="checkbox" data-agree="${sid}"><span>قريت <a href="store.html?s=${encodeURIComponent(s.slug)}#policy" target="_blank" rel="noopener">سياسة المتجر</a>، وفاهم إن الدفع مع التاجر مباشرة والسعر ينقفل وقت الطلب.</span></label>
+      : `<label class="check small"><input type="checkbox" data-agree="${sid}"><span>قريت <a href="/store/${encodeURIComponent(s.slug)}?to=policy" target="_blank" rel="noopener">سياسة المتجر</a>، وفاهم إن الدفع مع التاجر مباشرة والسعر ينقفل وقت الطلب.</span></label>
 <button class="btn btn-p btn-block" data-send="${sid}" ${gone.length || below || !opts.length ? 'disabled' : ''} style="min-height:54px;font-size:16px">أرسل الطلب لـ ${esc(name)}</button>`}
 </div></section>`;
 }
@@ -117,7 +117,7 @@ function bind() {
   $('#cwhen').value = ME.when; $('#cwhen').oninput = e => ME.when = e.target.value.trim();
   bindLoc();
   $$('[data-send]').forEach(b => b.onclick = () => send(+b.dataset.send, b));
-  if (location.hash) { const t = $(location.hash); t && t.scrollIntoView({ block: 'start' }); }
+
 }
 function bindLoc() {
   const lb = $('#locBtn'), lx = $('#locX');
@@ -157,7 +157,7 @@ async function send(sid, btn) {
 <span style="margin:auto;width:64px;height:64px;border-radius:50%;background:var(--okb);color:var(--ok);display:flex;align-items:center;justify-content:center">${ic('check', 32)}</span>
 <div><div class="muted small">رقم طلبك</div><b style="font-size:26px;color:var(--g)" class="num">${esc(data.number)}</b></div>
 <p class="lead" style="margin:0">الطلب وصل لـ <b>${esc(data.store_name)}</b>. الخطوة الجاية: التاجر يأكد ويحدد الموعد، وتشوف كل تحديث في صفحة طلبك.</p>
-<a class="btn btn-p btn-block" href="track.html?t=${encodeURIComponent(data.token)}" style="min-height:54px">${ic('orders', 18)} تابع طلبك</a>
+<a class="btn btn-p btn-block" href="/track?t=${encodeURIComponent(data.token)}" style="min-height:54px">${ic('orders', 18)} تابع طلبك</a>
 ${data.store_whatsapp ? `<a class="btn btn-wa btn-block" href="${esc(waLink(data.store_whatsapp, msg))}" target="_blank" rel="noopener">${ic('wa')} نبّه التاجر على واتساب</a><span class="tiny muted">اختياري: يوصله تنبيه أسرع على جواله.</span>` : ''}
 <span class="tiny muted">احفظ رابط المتابعة. تلقاه بعدين في "طلباتي" على هذا الجهاز، أو برقم الطلب وجوالك.</span></div>`, { onClose: () => load() });
 }

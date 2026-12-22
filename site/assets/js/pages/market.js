@@ -30,7 +30,7 @@ app.innerHTML = `<div class="wrap mk" style="padding-top:16px">
 </div>
 <div class="sm-only mk-sub"><div class="mk-pills" id="pills"></div><span class="tiny muted" id="count2"></span></div>
 
-${st.q ? `<div class="row small" style="gap:8px;margin-bottom:8px">نتائج البحث عن: <b>${esc(st.q)}</b> <a href="market.html" class="small">مسح</a></div>` : ''}
+${st.q ? `<div class="row small" style="gap:8px;margin-bottom:8px">نتائج البحث عن: <b>${esc(st.q)}</b> <a href="/market" class="small">مسح</a></div>` : ''}
 <p class="small muted" id="count" style="margin:0 0 10px" aria-live="polite"></p>
 <div class="g sm-2 md-3 lg-5" id="grid">${skel(8, 260)}</div>
 <div style="text-align:center;padding:18px 0"><button class="btn btn-l" id="more" hidden>اعرض أكثر</button></div>
@@ -56,7 +56,7 @@ function syncUi() {
   const p = new URLSearchParams();
   if (st.view === 'stores') p.set('v', 'stores'); if (st.q) p.set('q', st.q); if (st.cat) p.set('cat', st.cat); if (st.em.length) p.set('em', st.em.join(',')); if (st.f.length) p.set('f', st.f.join(','));
   if (st.sort !== sorts()[0][0]) p.set('sort', st.sort);
-  history.replaceState(null, '', 'market.html' + (p.toString() ? '?' + p : ''));
+  history.replaceState(null, '', '/market' + (p.toString() ? '?' + p : ''));
 }
 function reset() { st.page = 0; st.done = false; ITEMS = []; syncUi(); load(true); }
 
@@ -84,7 +84,7 @@ async function load(first = false) {
   const html = list.map(x => st.view === 'stores' ? storeCard(x) : prodCard(x)).join('');
   if (first) $('#grid').innerHTML = '';
   $('#grid').insertAdjacentHTML('beforeend', html);
-  if (first && !list.length) $('#grid').innerHTML = `<div class="card empty" style="grid-column:1/-1"><b>ما لقينا نتائج</b>${st.q || st.cat || st.em.length || st.f.length ? 'جرّب كلمة ثانية أو شيل الفلاتر.<div style="margin-top:12px"><a class="btn btn-l" href="market.html">شيل الفلاتر</a></div>' : 'السوق في بدايته، المتاجر الأولى قريب.'}</div>`;
+  if (first && !list.length) $('#grid').innerHTML = `<div class="card empty" style="grid-column:1/-1"><b>ما لقينا نتائج</b>${st.q || st.cat || st.em.length || st.f.length ? 'جرّب كلمة ثانية أو شيل الفلاتر.<div style="margin-top:12px"><a class="btn btn-l" href="/market">شيل الفلاتر</a></div>' : 'السوق في بدايته، المتاجر الأولى قريب.'}</div>`;
   if (st.view === 'products') bindAdds($('#grid'), ITEMS);
   st.page++; st.done = list.length < PER;
   $('#more').hidden = st.done;

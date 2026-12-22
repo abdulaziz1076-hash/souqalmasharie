@@ -15,7 +15,7 @@ ${msg ? `<div class="note n-bad small">${esc(msg)}</div>` : ''}
 <div class="field"><label class="label" for="on">رقم الطلب</label><input class="input" id="on" placeholder="SQ-1024" dir="ltr" style="text-align:right" required></div>
 <div class="field"><label class="label" for="op">الجوال</label><input class="input" id="op" inputmode="tel" dir="ltr" style="text-align:right" placeholder="05xxxxxxxx" value="${esc(m.phone)}" required></div>
 <button class="btn btn-p">اعرض الطلب</button></form>
-<a href="orders.html" class="small" style="text-align:center">طلباتي على هذا الجهاز</a></div></div>`;
+<a href="/orders" class="small" style="text-align:center">طلباتي على هذا الجهاز</a></div></div>`;
   $('#lf').onsubmit = async e => {
     e.preventDefault();
     if (!$('#on').value.trim() || normPhone($('#op').value).length < 9) return toast('اكتب رقم الطلب والجوال', true);
@@ -23,7 +23,7 @@ ${msg ? `<div class="note n-bad small">${esc(msg)}</div>` : ''}
     const { data, error } = await sb.rpc('find_order', { p_number: $('#on').value, p_phone: normPhone($('#op').value) });
     busy(b, false);
     if (error) return toast(errMsg(error), true);
-    token = data; history.replaceState(null, '', 'track.html?t=' + encodeURIComponent(token)); load();
+    token = data; history.replaceState(null, '', '/track?t=' + encodeURIComponent(token)); load();
   };
 }
 
@@ -86,6 +86,7 @@ ${O.pickup_location ? `<div class="card pad col" style="gap:8px"><b class="h3">$
 
 <div class="g sm-2" style="gap:8px">
   ${O.store.whatsapp ? `<a class="btn btn-wa" href="${waLink(O.store.whatsapp, ask)}" target="_blank" rel="noopener">${ic('wa', 18)} كلّم التاجر</a>` : O.store.phone ? `<a class="btn btn-o" href="tel:${esc(O.store.phone)}">${ic('phone', 18)} اتصل بالتاجر</a>` : ''}
+  ${O.status === 'new' && O.proposal_status !== 'pending' ? `<button class="btn btn-l" id="editO">${ic('edit', 18)} عدّل طلبك</button>` : ''}
   ${O.can_cancel ? '<button class="btn btn-l" id="cancel">ألغِ الطلب</button>' : ''}
   ${O.can_case ? `<button class="btn btn-l" id="caseBtn">${ic('flag', 18)} عندي مشكلة</button>` : ''}
   <button class="btn btn-l" id="cpLink">${ic('link', 18)} انسخ رابط الطلب</button>
@@ -111,13 +112,31 @@ ${O.items.map(i => `<div class="kv"><span>${esc(i.name)}${i.opt ? ` (${esc(i.opt
 ${O.proposal_status === 'accepted' ? '<span class="tiny muted">المجموع بعد التعديل اللي وافقت عليه.</span>' : ''}
 <span class="tiny muted row" style="gap:4px">${ic('lock', 12)} السعر مقفول من وقت الطلب ${ago(O.created_at)}. الدفع مع التاجر مباشرة.</span></div>
 ${O.store.policy_cancel || O.store.policy_return ? `<details class="card pad"><summary class="h3" style="cursor:pointer">سياسة المتجر</summary>${O.store.policy_cancel ? `<p class="small" style="margin:8px 0 0"><b>الإلغاء:</b> ${esc(O.store.policy_cancel)}</p>` : ''}${O.store.policy_return ? `<p class="small" style="margin:6px 0 0"><b>المشاكل:</b> ${esc(O.store.policy_return)}</p>` : ''}</details>` : ''}
-<a href="store.html?s=${encodeURIComponent(O.store.slug)}" class="small" style="text-align:center">اطلب مرة ثانية من ${esc(O.store.name)}</a>
+<a href="/store/${encodeURIComponent(O.store.slug)}" class="small" style="text-align:center">اطلب مرة ثانية من ${esc(O.store.name)}</a>
 </div>`;
 
   const act = async (fn, args, ok) => { const { error } = await sb.rpc(fn, { p_token: token, ...args }); if (error) return toast(errMsg(error), true); toast(ok); load(true); };
   $('#cpLink').onclick = () => copy(trackUrl(token), 'نسخنا رابط الطلب');
   const pa = $('#pAcc'); if (pa) pa.onclick = () => act('respond_proposal', { p_accept: true }, 'وافقت على التعديل');
   const pr = $('#pRej'); if (pr) pr.onclick = async () => { if (await confirmBox('نرسل للتاجر إنك تبي الطلب مثل ما طلبته بدون تعديل. هو بعدها يأكده أو يعتذر.', 'تمام، أرسل')) act('respond_proposal', { p_accept: false }, 'وصل ردك للتاجر'); };
+  const eo = $('#editO'); if (eo) eo.onclick = () => {
+    const q = O.items.map(i => i.qty);
+    const s = sheet('عدّل طلبك', `<div class="col" style="gap:12px"><p class="small muted" style="margin:0">تقدر تعدل قبل ما يأكد التاجر. لإضافة منتج جديد، سوّ طلب ثاني.</p>
+<div class="col" style="gap:8px">${O.items.map((i, k) => `<div class="row between" style="gap:8px"><span class="grow small"><b>${esc(i.name)}</b>${i.opt ? ` <span class="muted">(${esc(i.opt)})</span>` : ''}${i.price != null ? `<br><span class="tiny muted">${money(i.price)} للحبة</span>` : ''}</span>
+<div class="qty" role="group" aria-label="كمية ${esc(i.name)}"><button type="button" data-m="${k}" aria-label="أقل">−</button><output id="eq${k}">${i.qty}</output><button type="button" data-p="${k}" aria-label="أكثر">+</button></div></div>`).join('')}</div>
+<div class="field"><label class="label" for="en">ملاحظة للتاجر <span class="tiny muted" style="font-weight:400">(اختياري، تبدّل ملاحظتك القديمة)</span></label><textarea class="textarea" id="en" maxlength="300" style="min-height:70px"></textarea></div>
+<div class="err" id="ee" role="alert"></div><button class="btn btn-p" id="es">احفظ التعديل</button></div>`);
+    const draw = () => O.items.forEach((_, k) => { $(`#eq${k}`, s.body).textContent = q[k] || 'شيله'; });
+    $$('[data-m]', s.body).forEach(b => b.onclick = () => { const k = +b.dataset.m; q[k] = Math.max(0, q[k] - 1); draw(); });
+    $$('[data-p]', s.body).forEach(b => b.onclick = () => { const k = +b.dataset.p; q[k] = Math.min(50, q[k] + 1); draw(); });
+    $('#es', s.body).onclick = async e => {
+      if (!q.some(Boolean)) return $('#ee', s.body).textContent = 'لازم يبقى منتج واحد على الأقل. إذا ما تبي شي، ألغِ الطلب.';
+      busy(e.target, true);
+      const { error } = await sb.rpc('customer_edit_order', { p_token: token, p_qty: q, p_note: $('#en', s.body).value.trim() || null });
+      busy(e.target, false); if (error) return $('#ee', s.body).textContent = errMsg(error);
+      s.close(); toast('انحفظ تعديلك ووصل للتاجر'); load();
+    };
+  };
   const pc = $('#pCan'); if (pc) pc.onclick = () => $('#cancel')?.click();
   const c = $('#cancel'); if (c) c.onclick = () => {
     const s = sheet('إلغاء الطلب', `<form class="col" id="cf"><div class="field"><label class="label" for="cr">السبب (اختياري)</label><input class="input" id="cr" maxlength="200"></div><button class="btn btn-bad">ألغِ الطلب</button></form>`);

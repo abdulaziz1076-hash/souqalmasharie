@@ -3,7 +3,7 @@ import { sb, $, esc, ic, chrome, money, ago, myOrders, myRole, ORDER_STATUS, OPE
 chrome({ tab: 'orders', search: false });
 const app = $('#app');
 app.innerHTML = `<div class="wrap col" style="max-width:720px;padding-block:18px;gap:14px">
-<div class="row between wrapx" style="gap:8px"><h1 class="h2">طلباتي</h1><a class="btn btn-l btn-sm" href="track.html">${ic('search', 16)} دوّر على طلب</a></div>
+<div class="row between wrapx" style="gap:8px"><h1 class="h2">طلباتي</h1><a class="btn btn-l btn-sm" href="/track">${ic('search', 16)} دوّر على طلب</a></div>
 <div id="list" class="col" style="gap:10px">${skel(3, 76)}</div>
 <div id="hint"></div></div>`;
 
@@ -18,11 +18,11 @@ app.innerHTML = `<div class="wrap col" style="max-width:720px;padding-block:18px
   rows = rows.concat(live.filter(Boolean)).sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
   const open = rows.filter(r => OPEN_STATUSES.includes(r.status));
   const done = rows.filter(r => !OPEN_STATUSES.includes(r.status));
-  const row = o => `<a class="card row" href="track.html?t=${encodeURIComponent(o.token)}" style="padding:12px 14px;gap:12px;text-decoration:none;color:var(--ink)">
+  const row = o => `<a class="card row" href="/track?t=${encodeURIComponent(o.token)}" style="padding:12px 14px;gap:12px;text-decoration:none;color:var(--ink)">
 <span class="ring" style="width:44px;height:44px;background:var(--licb);flex:none">${ic('orders', 20)}</span>
 <span class="grow col" style="gap:2px;min-width:0"><b class="clamp1">${esc(o.number)} · ${esc(o.store_name)}</b><span class="tiny muted">${ago(o.created_at)}${Number(o.subtotal) ? ' · ' + money(o.subtotal) : ''}</span></span>
 <span class="badge ${ORDER_STATUS[o.status][1]}">${ORDER_STATUS[o.status][0]}</span>${ic('fwd', 16)}</a>`;
   $('#list').innerHTML = rows.length ? `${open.length ? `<h2 class="h3">جارية (${open.length})</h2>${open.map(row).join('')}` : ''}${done.length ? `<h2 class="h3" style="margin-top:8px">السابقة</h2>${done.map(row).join('')}` : ''}`
-    : `<div class="card empty"><span style="display:inline-flex;color:var(--gold);margin-bottom:8px">${ic('orders', 40)}</span><b>ما فيه طلبات للحين</b>أول ما ترسل طلب، تلقاه هني وتتابعه خطوة بخطوة.<div style="margin-top:14px"><a class="btn btn-p" href="market.html">تصفح السوق</a></div></div>`;
-  $('#hint').innerHTML = role ? '' : `<div class="note n-info small">${ic('user', 15)} الطلبات هني محفوظة على هذا الجهاز. <a href="login.html?next=orders.html"><b>سجل دخول</b></a> عشان تشوف طلباتك من أي جهاز وتجمع نقاط.</div>`;
+    : `<div class="card empty"><span style="display:inline-flex;color:var(--gold);margin-bottom:8px">${ic('orders', 40)}</span><b>ما فيه طلبات للحين</b>أول ما ترسل طلب، تلقاه هني وتتابعه خطوة بخطوة.<div style="margin-top:14px"><a class="btn btn-p" href="/market">تصفح السوق</a></div></div>`;
+  $('#hint').innerHTML = role ? '' : `<div class="note n-info small">${ic('user', 15)} الطلبات هني محفوظة على هذا الجهاز. <a href="/login?next=/orders"><b>سجل دخول</b></a> عشان تشوف طلباتك من أي جهاز وتجمع نقاط.</div>`;
 })();

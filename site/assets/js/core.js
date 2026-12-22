@@ -11,8 +11,8 @@ if (CFG.GA_ID && !/^(localhost|127\.)/.test(location.hostname)) {
 export { SUPPORT_WHATSAPP, SUPPORT_EMAIL, GOOGLE_LOGIN };
 // رابط استرجاع كلمة المرور: لو وصل لأي صفحة غير الدخول (مثلاً لما Supabase يرجع لرابط الموقع الأساسي)، نحوله لصفحة الدخول
 export const RECOVERY = /(^|[#&?])type=recovery(&|$)/.test(location.hash + '&' + location.search);
-if (RECOVERY && !/\/login\.html$/.test(location.pathname)) {
-  location.replace(location.pathname.replace(/[^/]*$/, '') + 'login.html?reset=1' + location.hash);
+if (RECOVERY && !/\/login(\.html)?$/.test(location.pathname)) {
+  location.replace('/login?reset=1' + location.hash);
   await new Promise(() => {});
 }
 export const sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
@@ -31,7 +31,7 @@ function failCard(updating) {
   card.innerHTML = `<div class="wrap" style="max-width:560px;padding-block:40px"><div class="card pad col" style="gap:12px;text-align:center;align-items:center">
 <b style="font-size:18px;color:var(--g)">${updating ? 'الموقع يتحدث الحين' : 'صار خطأ بسيط'}</b>
 <p class="small muted" style="margin:0;line-height:1.9">${updating ? 'نضيف تحديثات جديدة، وبيرجع كل شي يشتغل خلال دقائق. جرب بعد شوي.' : 'ما قدرنا نحمل الصفحة. جرب مرة ثانية، وإذا تكرر كلمنا.'}</p>
-<div class="row wrapx" style="gap:8px;justify-content:center"><button class="btn btn-p" onclick="sessionStorage.clear();location.reload()">جرب مرة ثانية</button><a class="btn btn-l" href="index.html">الرئيسية</a><a class="btn btn-l" href="https://wa.me/${SUPPORT_WHATSAPP}" target="_blank" rel="noopener">واتساب الدعم</a></div></div></div>`;
+<div class="row wrapx" style="gap:8px;justify-content:center"><button class="btn btn-p" onclick="sessionStorage.clear();location.reload()">جرب مرة ثانية</button><a class="btn btn-l" href="/">الرئيسية</a><a class="btn btn-l" href="https://wa.me/${SUPPORT_WHATSAPP}" target="_blank" rel="noopener">واتساب الدعم</a></div></div></div>`;
   app.style.display = 'none'; app.removeAttribute('id'); app.insertAdjacentElement('afterend', card);
 }
 let UPDATING = false;
@@ -52,11 +52,12 @@ export const VERSION_NOTE = 'نسخة تجريبية للتطوير';
 export const $ = (s, r = document) => r.querySelector(s);
 export const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 export const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+export const pathParam = base => { const m = location.pathname.match(new RegExp('^/' + base + '/([^/?#]+)')); return m ? decodeURIComponent(m[1]) : ''; };
 export const qs = k => new URLSearchParams(location.search).get(k);
-export const siteUrl = () => (SITE_URL || location.origin + location.pathname.replace(/[^/]*$/, '')).replace(/\/?$/, '/');
-export const storeUrl = slug => siteUrl() + 'store.html?s=' + encodeURIComponent(slug);
-export const productUrl = id => 'product.html?id=' + encodeURIComponent(id);
-export const trackUrl = token => siteUrl() + 'track.html?t=' + encodeURIComponent(token);
+export const siteUrl = () => (SITE_URL || location.origin).replace(/\/?$/, '/');
+export const storeUrl = slug => siteUrl() + 'store/' + encodeURIComponent(slug);
+export const productUrl = id => '/product/' + encodeURIComponent(id);
+export const trackUrl = token => siteUrl() + 'track?t=' + encodeURIComponent(token);
 const nf = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 });
 export const money = v => v == null || v === '' ? '' : nf.format(Number(v)) + ' د.إ';
 export const n = v => nf.format(Number(v || 0));
@@ -95,7 +96,7 @@ const NOUNS = {
   'مرة': ['مرة', 'مرتين', 'مرات', 'مرة', 'وحدة'], 'ساعة': ['ساعة', 'ساعتين', 'ساعات', 'ساعة', 'وحدة'],
   'دقيقة': ['دقيقة', 'دقيقتين', 'دقائق', 'دقيقة', 'وحدة'], 'تذكرة': ['تذكرة', 'تذكرتين', 'تذاكر', 'تذكرة', 'وحدة'],
   'بلاغ': ['بلاغ', 'بلاغين', 'بلاغات', 'بلاغاً', 'واحد'], 'مشكلة': ['مشكلة', 'مشكلتين', 'مشاكل', 'مشكلة', 'وحدة'],
-  'فلتر': ['فلتر', 'فلترين', 'فلاتر', 'فلتراً', 'واحد'], 'زائر': ['زائر', 'زائرين', 'زوار', 'زائراً', 'واحد']
+  'فلتر': ['فلتر', 'فلترين', 'فلاتر', 'فلتراً', 'واحد'], 'زائر': ['زائر', 'زائرين', 'زوار', 'زائراً', 'واحد'], 'حساب': ['حساب', 'حسابين', 'حسابات', 'حساباً', 'واحد']
 };
 export function countAr(n, w) {
   const f = NOUNS[w], k = Math.round(+String(n ?? 0).replace(/[٠-٩]/g, x => '٠١٢٣٤٥٦٧٨٩'.indexOf(x)).replace(/[^0-9.-]/g, '') || 0), v = nf.format(k);
@@ -150,7 +151,7 @@ const ERR = {
   store_unavailable: 'المتجر غير متاح حالياً', store_closed: 'المتجر مغلق مؤقتاً وما يستقبل طلبات',
   bad_whatsapp: 'رقم الجوال غير صحيح، اكتبه مثل 0501234567', bad_items: 'السلة فاضية', too_many_orders: 'وصلت الحد اليومي للطلبات، جرب بكرة',
   product_unavailable: 'فيه منتج في سلتك صار غير متوفر. حدّث السلة وجرب مرة ثانية',
-  out_of_stock: 'الكمية المتوفرة أقل من طلبك', option_required: 'اختر النوع للمنتج', product_incomplete: 'بيانات المنتج ناقصة', proposal_rejected: 'العميل رفض التعديل',
+  out_of_stock: 'الكمية المتوفرة أقل من طلبك', option_required: 'اختر النوع للمنتج', product_incomplete: 'بيانات المنتج ناقصة', cannot_edit: 'ما تقدر تعدل الطلب بعد ما تأكد', empty_order: 'لازم يبقى منتج واحد على الأقل', product_blocked: 'هذا المنتج مخفي من الإدارة. شوف السبب وعدّله، وبعدها تواصل مع الدعم', support_access_required: 'لازم صاحب المتجر يسمح للدعم أول (من لوحة متجره › الدعم الفني)', proposal_rejected: 'العميل رفض التعديل',
   name_required: 'اكتب اسمك', no_delivery: 'هذا المتجر ما يوصل، اختر الاستلام', no_pickup: 'هذا المتجر ما يوفر الاستلام',
   no_courier: 'هذا المتجر ما يقبل مندوب خارجي', blocked: 'ما نقدر نرسل طلبك لهذا المتجر',
   too_many_noshows: 'رقمك عليه أكثر من طلب ما انستلم، فالطلب متوقف مؤقتاً. تواصل مع الدعم',
@@ -277,8 +278,8 @@ export async function myRole(force = false) {
   sessionStorage.setItem('sq_role', JSON.stringify({ uid: s.user.id, at: Date.now(), r: ROLE }));
   return ROLE;
 }
-export const homeFor = r => !r ? 'login.html' : r.admin ? 'admin.html' : r.store ? 'dashboard.html' : 'account.html';
-export async function logout(to = 'index.html') { await sb.auth.signOut(); sessionStorage.removeItem('sq_role'); location.replace(to); }
+export const homeFor = r => !r ? '/login' : r.admin ? '/admin' : r.store ? '/dashboard' : '/account';
+export async function logout(to = '/') { await sb.auth.signOut(); sessionStorage.removeItem('sq_role'); location.replace(to); }
 
 // ---------- السلة ----------
 const CK = 'sq_cart_v3';
@@ -444,7 +445,7 @@ function ads() {
 
 // ---------- الهيدر والفوتر والشريط السفلي ----------
 export function brand(sub = '') {
-  return `<a class="logo" href="index.html" aria-label="سوق المشاريع، الرئيسية"><img src="assets/img/logo-w.webp" alt="سوق المشاريع" width="62" height="44">${sub ? `<span class="logo-sub md-up">${esc(sub)}</span>` : ''}</a>`;
+  return `<a class="logo" href="/" aria-label="سوق المشاريع، الرئيسية"><img src="assets/img/logo-w.webp" alt="سوق المشاريع" width="62" height="44">${sub ? `<span class="logo-sub md-up">${esc(sub)}</span>` : ''}</a>`;
 }
 export function chrome({ active = '', tab = '', search = true, bottom = true, ad = false } = {}) {
   const a = (k, l, h) => `<a href="${h}"${k === active ? ' class="on" aria-current="page"' : ''}>${l}</a>`;
@@ -452,24 +453,24 @@ export function chrome({ active = '', tab = '', search = true, bottom = true, ad
   const hdr = document.createElement('header'); hdr.className = 'hdr';
   hdr.innerHTML = `<div class="wrap"><div class="hdr-in">
 ${brand()}
-<nav class="nav md-up" aria-label="القائمة الرئيسية">${a('market', 'السوق', 'market.html')}${a('offers', 'العروض', 'market.html?f=offers')}${a('partners', 'الشركاء', 'partners.html')}${a('blog', 'المدونة', 'blog.html')}</nav>
+<nav class="nav md-up" aria-label="القائمة الرئيسية">${a('market', 'السوق', '/market')}${a('offers', 'العروض', '/market?f=offers')}${a('partners', 'الشركاء', '/partners')}${a('blog', 'المدونة', '/blog')}</nav>
 <span class="grow"></span>
-<form class="hsearch hsearch-d lg-up" action="market.html" role="search">${ic('search', 18)}<label class="sr" for="hq">ابحث</label><input id="hq" name="q" value="${q}" placeholder="ابحث عن منتج أو متجر" enterkeyhint="search"></form>
-<a href="favorites.html" class="ibtn md-up" aria-label="المفضلة">${ic('heart')}<span class="cnt" data-fav-count></span></a>
-<a href="orders.html" class="ibtn md-up" aria-label="طلباتي">${ic('orders')}</a>
-<a href="cart.html" class="ibtn md-up" aria-label="السلة">${ic('cart')}<span class="cnt" data-cart-count></span></a>
-<a class="acct" href="login.html" data-acct>${ic('user', 18)}<span>دخول</span></a>
-</div>${search ? `<form class="sm-only" action="market.html" role="search" style="padding-bottom:12px"><div class="hsearch grow">${ic('search', 18)}<label class="sr" for="hq2">ابحث</label><input id="hq2" name="q" value="${q}" placeholder="ابحث عن منتج أو متجر" enterkeyhint="search"></div></form>` : ''}</div>`;
+<form class="hsearch hsearch-d lg-up" action="/market" role="search">${ic('search', 18)}<label class="sr" for="hq">ابحث</label><input id="hq" name="q" value="${q}" placeholder="ابحث عن منتج أو متجر" enterkeyhint="search"></form>
+<a href="/favorites" class="ibtn md-up" aria-label="المفضلة">${ic('heart')}<span class="cnt" data-fav-count></span></a>
+<a href="/orders" class="ibtn md-up" aria-label="طلباتي">${ic('orders')}</a>
+<a href="/cart" class="ibtn md-up" aria-label="السلة">${ic('cart')}<span class="cnt" data-cart-count></span></a>
+<a class="acct" href="/login" data-acct>${ic('user', 18)}<span>دخول</span></a>
+</div>${search ? `<form class="sm-only" action="/market" role="search" style="padding-bottom:12px"><div class="hsearch grow">${ic('search', 18)}<label class="sr" for="hq2">ابحث</label><input id="hq2" name="q" value="${q}" placeholder="ابحث عن منتج أو متجر" enterkeyhint="search"></div></form>` : ''}</div>`;
   document.body.prepend(hdr);
 
   const ftr = document.createElement('footer'); ftr.className = 'ftr';
   ftr.innerHTML = `<div class="wrap" style="padding-block:28px">
 <div class="g sm-2 lg-5" style="gap:22px">
 <div class="col" style="gap:10px"><img src="assets/img/logo-w.webp" alt="سوق المشاريع" width="84" height="60" style="width:84px;height:auto"><span class="small" style="line-height:1.8">سوق للمشاريع المنزلية في الإمارات: تطلب من صاحب المشروع مباشرة، وتتابع طلبك خطوة بخطوة.</span></div>
-<div class="col" style="gap:8px"><strong>للعملاء</strong><a href="market.html">السوق</a><a href="market.html?f=offers">العروض</a><a href="orders.html">طلباتي</a><a href="guide.html#order">كيف تطلب؟</a></div>
-<div class="col" style="gap:8px"><strong>للتجار</strong><a href="merchants.html">افتح متجرك مجاناً</a><a href="post.html?s=home-business-licenses-uae">دليل التراخيص</a><a href="login.html">دخول لوحة المتجر</a></div>
-<div class="col" style="gap:8px"><strong>الشركاء</strong><a href="partners.html?k=delivery">شركات التوصيل والمناديب</a><a href="partners.html?k=supplier">الموردين</a><a href="partners.html#join">انضم كشريك</a></div>
-<div class="col" style="gap:8px"><strong>عن المنصة</strong><a href="blog.html">المدونة والنقاشات</a><a href="guide.html#about">من نحن</a><a href="${waLink(SUPPORT_WHATSAPP)}" target="_blank" rel="noopener">تواصل معنا</a><a href="#feedback" data-feedback>شكوى أو اقتراح</a><a href="terms.html">الشروط</a><a href="privacy.html">الخصوصية</a></div>
+<div class="col" style="gap:8px"><strong>للعملاء</strong><a href="/market">السوق</a><a href="/market?f=offers">العروض</a><a href="/orders">طلباتي</a><a href="/guide?to=order">كيف تطلب؟</a></div>
+<div class="col" style="gap:8px"><strong>للتجار</strong><a href="/merchants">افتح متجرك مجاناً</a><a href="/post/home-business-licenses-uae">دليل التراخيص</a><a href="/login">دخول لوحة المتجر</a></div>
+<div class="col" style="gap:8px"><strong>الشركاء</strong><a href="/partners?k=delivery">شركات التوصيل والمناديب</a><a href="/partners?k=supplier">الموردين</a><a href="/partners?to=join">انضم كشريك</a></div>
+<div class="col" style="gap:8px"><strong>عن المنصة</strong><a href="/blog">المدونة والنقاشات</a><a href="/guide?to=about">من نحن</a><a href="${waLink(SUPPORT_WHATSAPP)}" target="_blank" rel="noopener">تواصل معنا</a><a href="#feedback" data-feedback>شكوى أو اقتراح</a><a href="/terms">الشروط</a><a href="/privacy">الخصوصية</a></div>
 </div>
 <div class="row wrapx between" style="margin-top:22px;padding-top:14px;border-top:1px solid rgba(255,255,255,.12);font-size:12px;color:#A9C2B5;gap:8px"><span>© ${new Date().getFullYear()} سوق المشاريع</span><span class="badge" style="background:rgba(212,175,55,.16);color:var(--gold2)">${VERSION_NOTE}</span></div></div>`;
   document.body.appendChild(ftr);
@@ -477,7 +478,7 @@ ${brand()}
   if (bottom) {
     const t = (k, l, h, i, x = '') => `<a href="${h}"${k === tab ? ' class="on" aria-current="page"' : ''}>${ic(i, 22)}${x}${l}</a>`;
     const bn = document.createElement('nav'); bn.className = 'botnav'; bn.setAttribute('aria-label', 'التنقل');
-    bn.innerHTML = t('home', 'الرئيسية', 'index.html', 'home') + t('market', 'الأقسام', 'market.html', 'grid') + t('fav', 'المفضلة', 'favorites.html', 'heart', '<span class="cnt" data-fav-count></span>') + t('cart', 'السلة', 'cart.html', 'cart', '<span class="cnt" data-cart-count></span>') + t('orders', 'طلباتي', 'orders.html', 'orders');
+    bn.innerHTML = t('home', 'الرئيسية', '/', 'home') + t('market', 'الأقسام', '/market', 'grid') + t('fav', 'المفضلة', '/favorites', 'heart', '<span class="cnt" data-fav-count></span>') + t('cart', 'السلة', '/cart', 'cart', '<span class="cnt" data-cart-count></span>') + t('orders', 'طلباتي', '/orders', 'orders');
     document.body.appendChild(bn); document.body.classList.add('has-bn');
   }
   updateCounts();
@@ -503,7 +504,7 @@ export function stars(r, size = 14) { const v = Math.round(Number(r) || 0); retu
 export function storeCard(s, { sizes } = {}) {
   const lic = s.license_status === 'approved';
   const cat = catName(s.category);
-  return `<a class="card scard" href="store.html?s=${encodeURIComponent(s.slug)}">
+  return `<a class="card scard" href="/store/${encodeURIComponent(s.slug)}">
 <div class="cv">${s.cover_url ? img(s.cover_url, '', { sizes }) : `<div class="ph" style="background:${tint(s.id)}"></div>`}
 <div class="tags">${s.is_featured ? '<span class="badge b-feat">مميز</span>' : ''}${s.mode === 'closed' ? '<span class="badge b-bad">مغلق مؤقتاً</span>' : ''}</div></div>
 <div class="bd"><span class="lg">${s.logo_url ? `<img src="${esc(s.logo_url)}" alt="" loading="lazy">` : initial(s.name)}</span>
@@ -522,7 +523,7 @@ ${favBtn('product', p.id, p.name)}
 <div class="ptags">${off ? `<span class="badge b-gold">-${off}%</span>` : ''}${p.prep_days > 0 ? `<span class="badge b-gold">${countAr(ic('clock', 12), 'طلب')} مسبق</span>` : s.mode !== 'closed' && !soldOut ? '<span class="badge b-ok">متوفر اليوم</span>' : ''}</div>
 ${soldOut ? '<span class="soldout">نفدت الكمية</span>' : ''}
 <div class="bd"><a href="${productUrl(p.id)}" class="nm clamp2">${esc(p.name)}</a>
-${showStore ? `<a href="store.html?s=${encodeURIComponent(s.slug)}" class="tiny muted clamp1" style="text-decoration:none">${esc(s.name)} · ${esc(s.emirate)}</a>` : ''}
+${showStore ? `<a href="/store/${encodeURIComponent(s.slug)}" class="tiny muted clamp1" style="text-decoration:none">${esc(s.name)} · ${esc(s.emirate)}</a>` : ''}
 <div class="row between" style="margin-top:auto;gap:6px"><span><span class="price">${p.price != null ? money(p.price) : '<span class="small">اسأل عن السعر</span>'}</span>${off ? ` <span class="oldp">${money(p.old_price)}</span>` : ''}</span>
 ${s.mode === 'closed' || soldOut ? '' : needsOpt ? `<a class="addb" href="${productUrl(p.id)}" aria-label="اختر نوع ${esc(p.name)}">${ic('plus', 18)}</a>` : `<button class="addb" data-add="${p.id}" aria-label="أضف ${esc(p.name)} للسلة">${ic('plus', 18)}</button>`}</div></div></article>`;
 }
@@ -593,9 +594,37 @@ export function feedbackSheet() {
     e.preventDefault(); const d = $('#fbd', s.body).value.trim();
     if (d.length < 5) return $('#fbe', s.body).textContent = 'اكتب التفاصيل';
     const b = e.submitter; busy(b, true);
-    const { error } = await sb.rpc('submit_report', { p_store: null, p_reason: $('[name=fbk]:checked', s.body).value, p_details: `[${location.pathname.split('/').pop() || 'index.html'}] ` + d, p_contact: $('#fbc', s.body).value.trim() || null, p_visitor: visitor() });
+    const { error } = await sb.rpc('submit_report', { p_store: null, p_reason: $('[name=fbk]:checked', s.body).value, p_details: `[${location.pathname.split('/').pop() || '/'}] ` + d, p_contact: $('#fbc', s.body).value.trim() || null, p_visitor: visitor() });
     busy(b, false); if (error) return $('#fbe', s.body).textContent = errMsg(error);
     s.close(); toast('وصلتنا رسالتك، شكراً لك');
   };
 }
 document.addEventListener('click', e => { const a = e.target.closest?.('[data-feedback]'); if (a) { e.preventDefault(); feedbackSheet(); } });
+
+// ---------- روابط بدون # ----------
+// صفحات اللوحات: /dashboard/orders و /admin/stores (الـ # القديمة تتحول تلقائياً)
+export function viewRouter(base, views, onRoute) {
+  const cur = () => { const k = location.pathname.split('/')[2] || ''; return views[k] ? k : 'home'; };
+  const h = location.hash.slice(1) || new URLSearchParams(location.search).get('v');
+  if (h && views[h]) { const q = new URLSearchParams(location.search); q.delete('v'); history.replaceState(null, '', `/${base}${h === 'home' ? '' : '/' + h}${q.toString() ? '?' + q : ''}`); }
+  const keep = () => { const q = new URLSearchParams(location.search); ['v', 'welcome', 'to'].forEach(x => q.delete(x)); return q.toString() ? '?' + q : ''; };
+  window.VIEW_NAV = k => { if (!views[k]) return false; if (k !== cur()) history.pushState(null, '', `/${base}${k === 'home' ? '' : '/' + k}${keep()}`); onRoute(); return true; };
+  addEventListener('popstate', onRoute);
+  addEventListener('hashchange', () => { const k = location.hash.slice(1); if (views[k]) { history.replaceState(null, '', `/${base}${k === 'home' ? '' : '/' + k}`); onRoute(); } });
+  return cur;
+}
+// روابط الصفحة نفسها (#قسم): نمرر بدون ما يتغير الرابط
+document.addEventListener('click', e => {
+  const a = e.target.closest?.('a[href^="#"]');
+  if (!a || e.defaultPrevented || a.hasAttribute('data-feedback') || e.ctrlKey || e.metaKey) return;
+  const id = decodeURIComponent(a.getAttribute('href').slice(1));
+  e.preventDefault();
+  if (!id) return;
+  if (window.VIEW_NAV && window.VIEW_NAV(id)) return;
+  const t = document.getElementById(id); if (t) { t.scrollIntoView({ behavior: 'smooth', block: 'start' }); if (id === 'app') t.focus({ preventScroll: true }); }
+});
+// ?to=قسم: ننزل له لما يطلع في الصفحة
+{
+  const to = new URLSearchParams(location.search).get('to');
+  if (to) { let k = 0; const t = setInterval(() => { const el = document.getElementById(to); if (el || ++k > 50) { clearInterval(t); el?.scrollIntoView({ block: 'start' }); } }, 100); }
+}
