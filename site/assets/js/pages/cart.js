@@ -1,5 +1,5 @@
-import { sb, $, $$, esc, ic, chrome, money, cart, toast, sheet, errMsg, busy, waLink, normPhone, localPhone, thumb, initial, siteUrl, track, MODES, FULFILL, FOOD_CATS, ALLERGENS, myOrders, me, myRole, trackUrl, licBadge, CONFIGURED, exFor, kindOf , REGIONS, ABU, EMIRATES, regionName, emirateOf, feeFor, openInfo } from '../core.js?v=31';
-import { gmaps } from '../map.js?v=31';
+import { sb, $, $$, esc, ic, chrome, money, cart, toast, sheet, errMsg, busy, waLink, normPhone, localPhone, thumb, initial, siteUrl, track, MODES, FULFILL, FOOD_CATS, ALLERGENS, myOrders, me, myRole, trackUrl, licBadge, CONFIGURED, exFor, kindOf , REGIONS, ABU, EMIRATES, regionName, emirateOf, feeFor, openInfo } from '../core.js?v=32';
+import { gmaps } from '../map.js?v=32';
 
 chrome({ tab: 'cart', search: false });
 const app = $('#app');

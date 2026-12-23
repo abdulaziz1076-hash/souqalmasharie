@@ -1,5 +1,5 @@
-import { sb, $, $$, esc, ic, chrome, money, img, initial, tint, cart, toast, sheet, share, track, waLink, qs, catName, loadCats, MODES, visitor, errMsg, busy, storeUrl, setTitle, prodCard, bindAdds, favBtn, bindFavs, licBadge, levelBadge, stars, productUrl, CONFIGURED, countAr, pathParam , feesText, openInfo, DAYS_AR, timeAr } from '../core.js?v=31';
-import { showMap, gmaps } from '../map.js?v=31';
+import { sb, $, $$, esc, ic, chrome, money, img, initial, tint, cart, toast, sheet, share, track, waLink, qs, catName, loadCats, MODES, visitor, errMsg, busy, storeUrl, setTitle, prodCard, bindAdds, favBtn, bindFavs, licBadge, levelBadge, stars, productUrl, CONFIGURED, countAr, pathParam , feesText, openInfo, DAYS_AR, timeAr } from '../core.js?v=32';
+import { showMap, gmaps } from '../map.js?v=32';
 
 chrome({ active: 'market', tab: 'market', search: false });
 const app = $('#app');
@@ -53,6 +53,7 @@ function render() {
     S.pickup && [ic('store', 16), 'استلام من التاجر'],
     S.prep_time && [ic('clock', 16), 'التجهيز: ' + S.prep_time],
     S.min_order && [ic('cart', 16), 'أقل طلب: ' + money(S.min_order)],
+    S.vat_status === 'ok' && [ic('shield', 16), 'مسجّل في الضريبة · الأسعار شاملة ضريبة 5%'],
     [ic('globe', 16), { emirate: 'يخدم إمارته', uae: 'يخدم كل الإمارات', gcc: 'يوصل للخليج' }[S.coverage]]
   ].filter(Boolean);
 

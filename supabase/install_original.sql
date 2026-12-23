@@ -4505,3 +4505,207 @@ end $$;
 grant execute on function public.deliver_order(uuid, numeric, text, numeric, text, text) to authenticated;
 
 select 'v38 ok' as result;
+
+-- ============ v39 ============
+-- souq-v39: الفاتورة الضريبية المبسطة (النسخة الإماراتية)
+-- التاجر غير المسجل في الضريبة: فاتورة غير ضريبية مثل قبل
+-- التاجر المسجل: يدخل رقمه الضريبي، الإدارة تراجعه مع الرخصة، وبعدها فواتيره تطلع "فاتورة ضريبية مبسطة" 5% من السعر الشامل
+-- المرتجع أو إلغاء فاتورة ضريبية يطلع "إشعار دائن ضريبي" (الفاتورة الضريبية ما تنحذف)
+-- البيع للشركات (فوترة إلكترونية عن طريق مزود معتمد) خارج المنصة، والحقول einv_* جاهزة لربط مزود مستقبلاً
+-- يصلح يتشغل أكثر من مرة
+
+-- 1) بيانات التاجر الضريبية
+alter table public.stores add column if not exists vat_trn text;
+alter table public.stores add column if not exists vat_name text;
+alter table public.stores add column if not exists vat_address text;
+alter table public.stores add column if not exists vat_status text not null default 'none';
+alter table public.stores add column if not exists vat_note text;
+alter table public.stores add column if not exists vat_since timestamptz;
+alter table public.stores add column if not exists vat_requested_at timestamptz;
+do $$ begin
+  alter table public.stores add constraint stores_vat_status_chk check (vat_status in ('none','pending','ok','rejected'));
+exception when duplicate_object then null; end $$;
+do $$ begin
+  alter table public.stores add constraint stores_vat_trn_chk check (vat_trn is null or vat_trn ~ '^100[0-9]{12}$');
+exception when duplicate_object then null; end $$;
+
+-- التاجر ما يعدل بياناته الضريبية مباشرة (من الدوال بس)
+do $$
+declare d text := pg_get_functiondef('public.stores_guard()'::regprocedure);
+begin
+  if position('vat_status' in d) = 0 then
+    d := replace(d, 'or new.approved_at is distinct from old.approved_at',
+      'or new.approved_at is distinct from old.approved_at
+     or new.vat_trn is distinct from old.vat_trn
+     or new.vat_name is distinct from old.vat_name
+     or new.vat_address is distinct from old.vat_address
+     or new.vat_status is distinct from old.vat_status
+     or new.vat_note is distinct from old.vat_note
+     or new.vat_since is distinct from old.vat_since
+     or new.vat_requested_at is distinct from old.vat_requested_at');
+    if position('vat_status' in d) = 0 then raise exception 'v39: stores_guard patch failed'; end if;
+    execute d;
+  end if;
+end $$;
+
+-- التاجر يطلب تفعيل الفاتورة الضريبية (أو يوقفها بإرسال رقم فاضي)
+create or replace function public.request_vat(p_trn text, p_name text default null, p_address text default null)
+returns text language plpgsql security definer set search_path = public, pg_temp as $$
+declare s public.stores; t text := regexp_replace(coalesce(p_trn, ''), '[^0-9]', '', 'g');
+begin
+  select * into s from public.stores where owner_id = auth.uid() and status <> 'deleted' limit 1;
+  if not found then raise exception 'not_allowed'; end if;
+  perform set_config('souq.sys', 'on', true);
+  if t = '' then
+    update public.stores set vat_status = 'none', vat_note = null, vat_since = null where id = s.id;
+    return 'none';
+  end if;
+  if t !~ '^100[0-9]{12}$' then raise exception 'bad_trn'; end if;
+  if char_length(trim(coalesce(p_name, ''))) < 3 or char_length(trim(coalesce(p_address, ''))) < 5 then raise exception 'bad_input'; end if;
+  update public.stores set vat_trn = t, vat_name = left(trim(p_name), 120), vat_address = left(trim(p_address), 200),
+    vat_status = 'pending', vat_note = null, vat_since = null, vat_requested_at = now() where id = s.id;
+  perform public.notify('admins', null, 'رقم ضريبي يحتاج مراجعة', s.name, '/admin/finance', 'vat-' || s.id);
+  return 'pending';
+end $$;
+grant execute on function public.request_vat(text, text, text) to authenticated;
+
+-- المحاسب (المشرف) يراجع الرقم مع الرخصة
+create or replace function public.review_vat(p_store bigint, p_ok boolean, p_note text default null)
+returns void language plpgsql security definer set search_path = public, pg_temp as $$
+declare s public.stores;
+begin
+  if not public.is_admin() then raise exception 'not_allowed'; end if;
+  select * into s from public.stores where id = p_store for update;
+  if not found or s.vat_status <> 'pending' then raise exception 'cannot_edit'; end if;
+  if p_ok and coalesce(s.license_status, '') <> 'approved' then raise exception 'license_required'; end if;
+  if not p_ok and char_length(trim(coalesce(p_note, ''))) < 3 then raise exception 'reason_required'; end if;
+  perform set_config('souq.sys', 'on', true);
+  update public.stores set vat_status = case when p_ok then 'ok' else 'rejected' end,
+    vat_note = left(nullif(trim(p_note), ''), 200), vat_since = case when p_ok then now() end where id = s.id;
+  perform public.notify('store', s.id::text,
+    case when p_ok then 'انعتمد رقمك الضريبي' else 'رقمك الضريبي يحتاج تعديل' end,
+    case when p_ok then 'فواتيرك من الحين تطلع فاتورة ضريبية مبسطة' else left(p_note, 100) end, '/dashboard/finance', 'vat-' || s.id);
+end $$;
+grant execute on function public.review_vat(bigint, boolean, text) to authenticated;
+
+-- 2) الفاتورة: حقول الضريبة (لقطة وقت الإصدار، ما تتغير)
+alter table public.invoices add column if not exists tax_mode text not null default 'none';
+alter table public.invoices add column if not exists trn text;
+alter table public.invoices add column if not exists seller_name text;
+alter table public.invoices add column if not exists seller_address text;
+alter table public.invoices add column if not exists vat_rate numeric not null default 0;
+alter table public.invoices add column if not exists vat_amount numeric not null default 0;
+-- جاهزة لربط مزود فوترة معتمد مستقبلاً (ما تنستخدم الحين)
+alter table public.invoices add column if not exists einv_status text;
+alter table public.invoices add column if not exists einv_ref text;
+do $$ begin
+  alter table public.invoices add constraint invoices_tax_mode_chk check (tax_mode in ('none','simplified'));
+exception when duplicate_object then null; end $$;
+
+create or replace function public.trg_invoice_tax() returns trigger
+language plpgsql security definer set search_path = public, pg_temp as $$
+declare s public.stores;
+begin
+  select * into s from public.stores where id = new.store_id;
+  if found and s.vat_status = 'ok' and s.vat_trn is not null then
+    new.tax_mode := 'simplified';
+    new.trn := s.vat_trn;
+    new.seller_name := coalesce(s.vat_name, s.name);
+    new.seller_address := s.vat_address;
+    new.vat_rate := 5;
+    new.vat_amount := round(coalesce(new.total, 0) * 5 / 105, 2);   -- الأسعار شاملة الضريبة
+  else
+    new.tax_mode := 'none'; new.trn := null; new.vat_rate := 0; new.vat_amount := 0;
+  end if;
+  return new;
+end $$;
+drop trigger if exists invoice_tax on public.invoices;
+create trigger invoice_tax before insert on public.invoices for each row execute function public.trg_invoice_tax();
+
+-- 3) الإشعار الدائن الضريبي
+create table if not exists public.credit_notes (
+  id bigserial primary key,
+  store_id bigint references public.stores(id) on delete set null,
+  store_name text,
+  number int not null,
+  invoice_id bigint references public.invoices(id) on delete set null,
+  invoice_number int,
+  order_id uuid references public.orders(id) on delete set null,
+  return_id bigint references public.returns(id) on delete set null,
+  issued_at timestamptz not null default now(),
+  amount numeric not null check (amount > 0),
+  vat_amount numeric not null default 0,
+  reason text,
+  einv_status text, einv_ref text,
+  unique (store_id, number)
+);
+create unique index if not exists credit_notes_return on public.credit_notes(return_id) where return_id is not null;
+create unique index if not exists credit_notes_void on public.credit_notes(invoice_id) where return_id is null;
+alter table public.credit_notes enable row level security;
+revoke insert, update, delete on public.credit_notes from anon, authenticated;
+grant select on public.credit_notes to authenticated;
+drop policy if exists credit_notes_read on public.credit_notes;
+create policy credit_notes_read on public.credit_notes for select to authenticated
+  using (public.is_admin() or exists (select 1 from public.stores s where s.id = store_id and s.owner_id = auth.uid()));
+
+-- مرتجع انرد مبلغه على فاتورة ضريبية: إشعار دائن بالمبلغ
+create or replace function public.trg_returns_credit() returns trigger
+language plpgsql security definer set search_path = public, pg_temp as $$
+declare v public.invoices;
+begin
+  if new.status = 'refunded' and old.status is distinct from 'refunded' and new.amount > 0 then
+    select * into v from public.invoices where order_id = new.order_id;
+    if found and v.tax_mode = 'simplified' and v.status = 'issued' then
+      insert into public.credit_notes (store_id, store_name, number, invoice_id, invoice_number, order_id, return_id, amount, vat_amount, reason)
+      values (v.store_id, v.store_name, public.fin_next(v.store_id, 'credit'), v.id, v.number, v.order_id, new.id,
+              least(new.amount, v.total), round(least(new.amount, v.total) * v.vat_rate / (100 + v.vat_rate), 2), 'مرتجع: ' || left(coalesce(new.reason, ''), 150))
+      on conflict do nothing;
+    end if;
+  end if;
+  return null;
+end $$;
+drop trigger if exists returns_credit on public.returns;
+create trigger returns_credit after update on public.returns for each row execute function public.trg_returns_credit();
+
+-- فاتورة ضريبية ألغاها المحاسب: إشعار دائن بكامل المبلغ (الفاتورة تبقى ظاهرة ومربوطة)
+create or replace function public.trg_invoice_void_credit() returns trigger
+language plpgsql security definer set search_path = public, pg_temp as $$
+declare done numeric;
+begin
+  if new.status = 'void' and old.status is distinct from 'void' and new.tax_mode = 'simplified' then
+    select coalesce(sum(amount), 0) into done from public.credit_notes where invoice_id = new.id;
+    if new.total - done > 0.009 then
+      insert into public.credit_notes (store_id, store_name, number, invoice_id, invoice_number, order_id, amount, vat_amount, reason)
+      values (new.store_id, new.store_name, public.fin_next(new.store_id, 'credit'), new.id, new.number, new.order_id,
+              new.total - done, round((new.total - done) * new.vat_rate / (100 + new.vat_rate), 2),
+              'إلغاء الفاتورة: ' || left(coalesce(new.resolution, ''), 150))
+      on conflict do nothing;
+    end if;
+  end if;
+  return null;
+end $$;
+drop trigger if exists invoice_void_credit on public.invoices;
+create trigger invoice_void_credit after update on public.invoices for each row execute function public.trg_invoice_void_credit();
+
+-- 4) الفاتورة للعميل: حقول الضريبة والإشعارات الدائنة
+create or replace function public.invoice_by_token(p_token text) returns jsonb
+language plpgsql stable security definer set search_path = public, pg_temp as $$
+declare o public.orders; v public.invoices; s public.stores;
+begin
+  select * into o from public.orders where token = p_token;
+  if not found then raise exception 'order_not_found'; end if;
+  select * into v from public.invoices where order_id = o.id;
+  if not found then raise exception 'invoice_not_ready'; end if;
+  select * into s from public.stores where id = v.store_id;
+  return jsonb_build_object('number', v.number, 'issued_at', v.issued_at, 'items', v.items, 'subtotal', v.subtotal, 'fee', v.delivery_fee,
+    'total', v.total, 'paid', public.order_paid(o.id), 'status', v.status, 'order_number', o.number, 'customer_name', v.customer_name, 'fulfillment', o.fulfillment,
+    'tax_mode', v.tax_mode, 'trn', v.trn, 'seller_name', v.seller_name, 'seller_address', v.seller_address, 'vat_rate', v.vat_rate, 'vat_amount', v.vat_amount,
+    'store', jsonb_build_object('name', coalesce(s.name, v.store_name), 'logo_url', s.logo_url, 'emirate', s.emirate, 'whatsapp', s.whatsapp, 'license_status', s.license_status),
+    'returns', (select coalesce(jsonb_agg(jsonb_build_object('amount', r.amount, 'status', r.status, 'at', r.refunded_at)), '[]') from public.returns r where r.order_id = o.id and r.status in ('refunded','done')),
+    'credit_notes', (select coalesce(jsonb_agg(jsonb_build_object('number', c.number, 'amount', c.amount, 'vat', c.vat_amount, 'at', c.issued_at, 'reason', c.reason) order by c.number), '[]') from public.credit_notes c where c.invoice_id = v.id));
+end $$;
+grant execute on function public.invoice_by_token(text) to anon, authenticated;
+
+select 'v39 ok' as result,
+  (select count(*) from pg_proc where proname in ('request_vat','review_vat','trg_invoice_tax','trg_returns_credit','trg_invoice_void_credit','invoice_by_token')) as functions,
+  (select count(*) from information_schema.columns where table_name = 'invoices' and column_name in ('tax_mode','trn','vat_amount','einv_status')) as invoice_cols;

@@ -1,6 +1,6 @@
 // سوق المشاريع — الأساسيات المشتركة لكل الصفحات (النسخة 2.1)
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
-import * as CFG from './config.js?v=31';
+import * as CFG from './config.js?v=32';
 const { SUPABASE_URL, SUPABASE_ANON_KEY, SUPPORT_WHATSAPP, SUPPORT_EMAIL, SITE_URL, ADSENSE_CLIENT, GOOGLE_LOGIN } = CFG;
 // Google Analytics
 if (CFG.GA_ID && !/^(localhost|127\.)/.test(location.hostname)) {
@@ -164,7 +164,7 @@ const ERR = {
   details_required: 'اكتب التفاصيل', cannot_escalate: 'تقدر تحولها للإدارة بعد رد التاجر أو بعد 48 ساعة',
   has_store: 'حسابك مربوط بمتجر', license_expired: 'تاريخ انتهاء الرخصة لازم يكون بعد اليوم',
   wait_for_admin: 'انتظر رد الدعم قبل ما ترسل رسالة ثانية', too_many: 'وصلت الحد اليومي، جرب بكرة',
-  contact_required: 'اكتب رقم الهاتف أو الإيميل', returns_not_allowed: 'هذا المتجر ما يقبل إرجاع', return_expired: 'خلصت مدة الإرجاع حسب سياسة المتجر', return_exists: 'فيه طلب إرجاع على هذا الطلب', return_not_delivered: 'الإرجاع بعد التسليم بس', invoice_not_ready: 'الفاتورة تطلع بعد ما يتسلم الطلب', bad_amount: 'اكتب مبلغ صحيح', period_closed: 'هذا الشهر انقفل. إذا فيه شي ناقص، كلّم المحاسب', over_paid: 'المبلغ أكبر من الباقي على الطلب', bad_date: 'التاريخ غير صحيح', no_store: 'ما عندك متجر بعد', login_required: 'سجل دخول أول',
+  contact_required: 'اكتب رقم الهاتف أو الإيميل', returns_not_allowed: 'هذا المتجر ما يقبل إرجاع', return_expired: 'خلصت مدة الإرجاع حسب سياسة المتجر', return_exists: 'فيه طلب إرجاع على هذا الطلب', return_not_delivered: 'الإرجاع بعد التسليم بس', invoice_not_ready: 'الفاتورة تطلع بعد ما يتسلم الطلب', bad_amount: 'اكتب مبلغ صحيح', period_closed: 'هذا الشهر انقفل. إذا فيه شي ناقص، كلّم المحاسب', bad_trn: 'الرقم الضريبي لازم 15 رقم ويبدأ بـ 100', license_required: 'لازم تنعتمد رخصة المتجر أول', over_paid: 'المبلغ أكبر من الباقي على الطلب', bad_date: 'التاريخ غير صحيح', no_store: 'ما عندك متجر بعد', login_required: 'سجل دخول أول',
   'Invalid login credentials': 'الإيميل أو كلمة المرور غلط', 'Email not confirmed': 'فعّل حسابك من الرسالة اللي وصلتك على الإيميل أول',
   'User already registered': 'هذا الإيميل مسجل من قبل. سجل دخول بدل التسجيل',
   'duplicate key value violates unique constraint "stores_slug_key"': 'هذا الرابط مستخدم، اختر رابط ثاني',
@@ -466,15 +466,13 @@ ${brand()}
   document.body.prepend(hdr);
 
   const ftr = document.createElement('footer'); ftr.className = 'ftr';
-  ftr.innerHTML = `<div class="wrap" style="padding-block:28px">
-<div class="g sm-2 lg-5" style="gap:22px">
-<div class="col" style="gap:10px"><img src="assets/img/logo-w.webp" alt="سوق المشاريع" width="84" height="60" style="width:84px;height:auto"><span class="small" style="line-height:1.8">سوق للمشاريع المنزلية في الإمارات: تطلب من صاحب المشروع مباشرة، وتتابع طلبك خطوة بخطوة.</span></div>
-<div class="col" style="gap:8px"><strong>للعملاء</strong><a href="/market">السوق</a><a href="/market?f=offers">العروض</a><a href="/orders">طلباتي</a><a href="/guide?to=order">كيف تطلب؟</a></div>
-<div class="col" style="gap:8px"><strong>للتجار</strong><a href="/merchants">افتح متجرك مجاناً</a><a href="/post/home-business-licenses-uae">دليل التراخيص</a><a href="/login">دخول لوحة المتجر</a></div>
-<div class="col" style="gap:8px"><strong>الشركاء</strong><a href="/partners?to=join">انضم كشريك</a></div>
-<div class="col" style="gap:8px"><strong>عن المنصة</strong><a href="/blog">المدونة والنقاشات</a><a href="/guide?to=about">من نحن</a><a href="${waLink(SUPPORT_WHATSAPP)}" target="_blank" rel="noopener">تواصل معنا</a><a href="#feedback" data-feedback>شكوى أو اقتراح</a><a href="/terms">الشروط</a><a href="/privacy">الخصوصية</a></div>
+  ftr.innerHTML = `<div class="wrap ftr-in"><div class="ftr-g">
+<div class="ftr-brand"><img src="assets/img/logo-w.webp" alt="سوق المشاريع" width="84" height="60"><span class="ftr-tag">سوق للمشاريع المنزلية في الإمارات: تطلب من صاحب المشروع مباشرة، وتتابع طلبك خطوة بخطوة.</span></div>
+<nav class="ftr-col" aria-label="للعملاء"><strong>للعملاء</strong><a class="md-up" href="/market">السوق</a><a href="/market?f=offers">العروض</a><a class="md-up" href="/orders">طلباتي</a><a href="/guide?to=order">كيف تطلب؟</a></nav>
+<nav class="ftr-col" aria-label="للتجار"><strong>للتجار</strong><a href="/merchants">افتح متجرك</a><a href="/post/home-business-licenses-uae">دليل التراخيص</a><a href="/login">دخول التاجر</a><a href="/partners?to=join">انضم كشريك</a></nav>
+<nav class="ftr-col" aria-label="عن المنصة"><strong>عن المنصة</strong><a href="/blog">المدونة</a><a href="/guide?to=about">من نحن</a><a href="${waLink(SUPPORT_WHATSAPP)}" target="_blank" rel="noopener">تواصل معنا</a><a href="#feedback" data-feedback>شكوى أو اقتراح</a></nav>
 </div>
-<div class="row wrapx between" style="margin-top:22px;padding-top:14px;border-top:1px solid rgba(255,255,255,.12);font-size:12px;color:#A9C2B5;gap:8px"><span>© ${new Date().getFullYear()} سوق المشاريع</span><span class="badge" style="background:rgba(212,175,55,.16);color:var(--gold2)">${VERSION_NOTE}</span></div></div>`;
+<div class="ftr-bot"><span>© ${new Date().getFullYear()} سوق المشاريع</span><span class="ftr-legal"><a href="/terms">الشروط</a><i>·</i><a href="/privacy">الخصوصية</a></span><span class="ftr-ver">${VERSION_NOTE}</span></div></div>`;
   document.body.appendChild(ftr);
 
   if (bottom) {

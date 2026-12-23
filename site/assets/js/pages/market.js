@@ -1,4 +1,4 @@
-import { sb, $, $$, esc, ic, chrome, loadCats, skel, prodCard, storeCard, bindAdds, CAT_ICONS, EMIRATES, qs, toast, sheet, setTitle, favItems, fav, myRole, CONFIGURED, countAr } from '../core.js?v=31';
+import { sb, $, $$, esc, ic, chrome, loadCats, skel, prodCard, storeCard, bindAdds, CAT_ICONS, EMIRATES, qs, toast, sheet, setTitle, favItems, fav, myRole, CONFIGURED, countAr } from '../core.js?v=32';
 
 const F = { fav: 'المفضلة', today: 'جاهز اليوم', preorder: 'طلب مسبق', offers: 'العروض', licensed: 'مرخص فقط', pickup: 'استلام من التاجر' };
 const st = {

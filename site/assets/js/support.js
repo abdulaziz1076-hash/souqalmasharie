@@ -1,5 +1,5 @@
 // الدعم الفني: نفس الشاشة للعميل والتاجر
-import { sb, $, $$, esc, ic, ago, toast, sheet, busy, errMsg } from './core.js?v=31';
+import { sb, $, $$, esc, ic, ago, toast, sheet, busy, errMsg } from './core.js?v=32';
 
 export const TICKET_KINDS = {
   account: 'حسابي (الدخول، كلمة المرور، بياناتي)',

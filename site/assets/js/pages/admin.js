@@ -1,6 +1,6 @@
-import { sb, $, $$, esc, ic, md, copy, money, n, ago, dateAr, toast, sheet, confirmBox, busy, errMsg, waLink, siteUrl, storeUrl, trackUrl, debounce, brand, logout, myRole, stars, EMIRATES, ORDER_STATUS, PLANS, LEVELS, CASE_KINDS, setTitle, CONFIGURED, countAr, viewRouter , pushCard } from '../core.js?v=31';
-import { TICKET_KINDS } from '../support.js?v=31';
-import { uploadImage } from '../image.js?v=31';
+import { sb, $, $$, esc, ic, md, copy, money, n, ago, dateAr, toast, sheet, confirmBox, busy, errMsg, waLink, siteUrl, storeUrl, trackUrl, debounce, brand, logout, myRole, stars, EMIRATES, ORDER_STATUS, PLANS, LEVELS, CASE_KINDS, setTitle, CONFIGURED, countAr, viewRouter , pushCard } from '../core.js?v=32';
+import { TICKET_KINDS } from '../support.js?v=32';
+import { uploadImage } from '../image.js?v=32';
 
 const app = $('#app');
 const TABS = [['home', 'نظرة عامة', 'chart'], ['stores', 'المتاجر', 'store'], ['licenses', 'الرخص', 'shield'], ['orders', 'الطلبات', 'orders'], ['cases', 'المشاكل', 'alert'], ['finance', 'المالية', 'wallet'], ['reviews', 'التقييمات', 'star'], ['partners', 'الشركاء', 'users'], ['blog', 'المدونة', 'edit'], ['tickets', 'التذاكر', 'help'], ['reports', 'البلاغات', 'flag'], ['log', 'سجل الإدارة', 'lock'], ['deletions', 'حذف الحسابات', 'trash']];
@@ -482,6 +482,7 @@ async function vFinance() {
     sb.from('returns').select('*').eq('status', 'escalated').order('updated_at'),
     sb.from('fin_counts').select('*').eq('status', 'error').order('counted_at')
   ]);
+  const { data: VQ } = await sb.from('stores').select('id,name,slug,whatsapp,license_status,license_expires,vat_trn,vat_name,vat_address,vat_requested_at').eq('vat_status', 'pending').order('vat_requested_at');
   if (CUR() !== 'finance') return;
   const sids = [...new Set([...(I || []), ...(E || []), ...(R || [])].map(x => x.store_id))];
   const { data: ss } = sids.length ? await sb.from('stores').select('id,name,whatsapp').in('id', sids) : { data: [] };
@@ -492,7 +493,12 @@ async function vFinance() {
   const row = (type, x) => `<article class="card pad col" style="gap:6px"><div class="row between wrapx" style="gap:6px"><b>${esc(sm[x.store_id]?.name || x.store_name || '')} · ${type === 'invoice' ? 'فاتورة' : x.kind === 'receipt' ? 'سند قبض' : 'سند صرف'} <span class="num">${x.number}</span></b><b class="num">${money(type === 'invoice' ? (x.error_amount ?? x.total) : x.amount)}</b></div>
 <span class="small">${ic('alert', 13)} ${esc(x.error_reason || '')}</span><span class="tiny muted">${ago(x.error_at)}${x.note ? ' · ' + esc(x.note) : ''}</span>
 <div class="row wrapx" style="gap:8px"><button class="btn btn-l btn-sm" data-fx="${type}:${x.id}:keep">المعاملة صحيحة</button><button class="btn btn-l btn-sm" data-fx="${type}:${x.id}:void">ألغِ المعاملة</button><button class="btn btn-ghost btn-sm" data-fv="${x.store_id}">سند تصحيح</button>${sm[x.store_id]?.whatsapp ? `<a class="btn btn-ghost btn-sm" href="${waLink(sm[x.store_id].whatsapp, 'معك المحاسب من سوق المشاريع بخصوص معاملة فيها خطأ')}" target="_blank" rel="noopener">${ic('wa', 15)} التاجر</a>` : ''}</div></article>`;
-  $('#view').innerHTML = `${H('المالية', 'أنت المحاسب الحين: المعاملات اللي علّمها التاجر "فيه خطأ"، والمرتجعات اللي وصلت للإدارة')}
+  $('#view').innerHTML = `${H('المالية', 'أنت المحاسب الحين: الأرقام الضريبية، والمعاملات اللي علّمها التاجر "فيه خطأ"، والمرتجعات اللي وصلت للإدارة')}
+<h2 class="h3" style="margin:4px 0 10px">أرقام ضريبية تنتظر المراجعة (${(VQ || []).length})</h2>
+<div class="col" style="gap:10px;margin-bottom:18px">${(VQ || []).map(v => `<article class="card pad col" style="gap:6px"><div class="row between wrapx" style="gap:6px"><b>${esc(v.name)}</b><span class="badge ${v.license_status === 'approved' ? 'b-lic' : 'b-warn'}">${v.license_status === 'approved' ? 'الرخصة معتمدة' : 'الرخصة مو معتمدة'}</span></div>
+<span class="small">TRN: <b class="num">${esc(v.vat_trn)}</b> · ${esc(v.vat_name || '')}</span><span class="small muted">${esc(v.vat_address || '')} · ${ago(v.vat_requested_at)}</span>
+<span class="tiny muted">طابق الاسم والرقم مع شهادة التسجيل الضريبي والرخصة. تقدر تتحقق من الرقم في موقع الهيئة الاتحادية للضرائب.</span>
+<div class="row wrapx" style="gap:8px"><button class="btn btn-p btn-sm" data-va="${v.id}" ${v.license_status === 'approved' ? '' : 'disabled'}>اعتمد</button><button class="btn btn-l btn-sm" data-vr="${v.id}">ارفض بسبب</button>${v.whatsapp ? `<a class="btn btn-ghost btn-sm" href="${waLink(v.whatsapp, 'معك المحاسب من سوق المشاريع بخصوص رقمك الضريبي')}" target="_blank" rel="noopener">${ic('wa', 15)} التاجر</a>` : ''}</div></article>`).join('') || '<div class="card empty"><b>ما فيه طلبات</b></div>'}</div>
 <h2 class="h3" style="margin:4px 0 10px">معاملات فيها خطأ (${(I || []).length + (E || []).length})</h2>
 <div class="col" style="gap:10px;margin-bottom:18px">${[...(I || []).map(x => row('invoice', x)), ...(E || []).map(x => row('entry', x))].join('') || '<div class="card empty"><b>ما فيه أخطاء</b>ما يحتاج زيارة محاسب هالأسبوع.</div>'}</div>
 <h2 class="h3" style="margin:4px 0 10px">فروقات الصندوق (${(C || []).length})</h2>
@@ -512,6 +518,8 @@ async function vFinance() {
     const { error } = await sb.rpc('admin_add_voucher', { p_store: +b.dataset.fv, p_kind: kind, p_amount: amt, p_party: null, p_category: 'تصحيح محاسب', p_note: note });
     toast(error ? errMsg(error) : 'انضاف سند التصحيح', !!error);
   });
+  $$('[data-va]').forEach(b => b.onclick = async () => { if (!await confirmBox('تعتمد الرقم الضريبي؟ فواتير المتجر من الحين تطلع ضريبية مبسطة 5%.', 'اعتمد')) return; busy(b, true); const { error } = await sb.rpc('review_vat', { p_store: +b.dataset.va, p_ok: true }); busy(b, false); if (error) return toast(errMsg(error), true); toast('انعتمد'); vFinance(); });
+  $$('[data-vr]').forEach(b => b.onclick = async () => { const note = prompt('وش السبب؟ (يوصل للتاجر)'); if (!note) return; const { error } = await sb.rpc('review_vat', { p_store: +b.dataset.vr, p_ok: false, p_note: note }); if (error) return toast(errMsg(error), true); toast('انرفض'); vFinance(); });
   $$('[data-rc]').forEach(b => b.onclick = async () => { const note = prompt('القرار (يوصل للعميل)'); if (!note) return; const { error } = await sb.rpc('return_action', { p_id: +b.dataset.rc, p_action: 'close', p_note: note }); if (error) return toast(errMsg(error), true); toast('تم'); vFinance(); });
 }
 

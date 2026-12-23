@@ -1,7 +1,7 @@
-import { sb, $, $$, esc, ic, qs, money, n, ago, dateAr, whenAr, dayAr, toast, sheet, confirmBox, share, copy, busy, errMsg, waLink, waShare, normPhone, localPhone, thumb, initial, loadCats, brand, logout as doLogout, EMIRATES, MODES, ORDER_STATUS, OPEN_STATUSES, FULFILL, PLANS, PRICES, LEVELS, ALLERGENS, FOOD_CATS, CASE_KINDS, kindOf, EX, exFor, optGroups, missingInfo, storeUrl, trackUrl, levelBadge, stars, SUPPORT_WHATSAPP, setTitle, CONFIGURED, countAr, viewRouter , pushCard, ding, REGIONS, ABU, regionName, emirateOf, feesText, DAYS_AR, openInfo, FIN_CATS, FIN_METHODS, RET_STATUS } from '../core.js?v=31';
-import { uploadImage, removeImage, compress } from '../image.js?v=31';
-import { pickMap, gmaps } from '../map.js?v=31';
-import { supportList, newTicket } from '../support.js?v=31';
+import { sb, $, $$, esc, ic, qs, money, n, ago, dateAr, whenAr, dayAr, toast, sheet, confirmBox, share, copy, busy, errMsg, waLink, waShare, normPhone, localPhone, thumb, initial, loadCats, brand, logout as doLogout, EMIRATES, MODES, ORDER_STATUS, OPEN_STATUSES, FULFILL, PLANS, PRICES, LEVELS, ALLERGENS, FOOD_CATS, CASE_KINDS, kindOf, EX, exFor, optGroups, missingInfo, storeUrl, trackUrl, levelBadge, stars, SUPPORT_WHATSAPP, setTitle, CONFIGURED, countAr, viewRouter , pushCard, ding, REGIONS, ABU, regionName, emirateOf, feesText, DAYS_AR, openInfo, FIN_CATS, FIN_METHODS, RET_STATUS } from '../core.js?v=32';
+import { uploadImage, removeImage, compress } from '../image.js?v=32';
+import { pickMap, gmaps } from '../map.js?v=32';
+import { supportList, newTicket } from '../support.js?v=32';
 
 const app = $('#app');
 let U, S, LOC, CATS = [], COUNTS = {};
@@ -725,10 +725,63 @@ async function finSum() {
 <div class="g sm-2 lg-4" style="gap:12px;margin-bottom:14px">${k('الدخل', inc, 'سندات القبض')}${k('المصاريف', exp, 'سندات الصرف')}${k('صافي الفلوس', inc - exp, inc - exp < 0 ? 'مصاريفك أكثر من دخلك' : 'اللي دخل ناقص اللي طلع', inc - exp < 0 ? 'err' : '')}${k('المرتجعات', ret, '')}</div>
 ${inc - exp < 0 && exp ? `<div class="note n-warn small" style="margin-bottom:14px">${ic('alert', 14)} مصاريف ${label} أكثر من دخله. راجع سندات الصرف، وإذا فيه شي غلط علّمه "فيه خطأ".</div>` : ''}
 <div class="card pad col" style="gap:10px"><b class="h3">وين راحت المصاريف</b>${cats.length ? cats.map(([c, v]) => `<div class="col" style="gap:4px"><div class="row between small"><span>${esc(c)}</span><b class="num">${money(v)}</b></div><div class="bar"><span style="width:${Math.round(v / mx * 100)}%"></span></div></div>`).join('') : '<span class="small muted">ما فيه مصاريف مسجلة هالفترة. سجّلها من "السندات" عشان تعرف ربحك الحقيقي.</span>'}</div>
-<div id="recvBox" style="margin-top:14px"></div><div id="cntBox" style="margin-top:14px"></div>
+<div id="recvBox" style="margin-top:14px"></div><div id="cntBox" style="margin-top:14px"></div><div id="vatBox" style="margin-top:14px"></div>
 <p class="tiny muted" style="margin-top:10px">"صافي الفلوس" هو اللي دخل ناقص اللي طلع، مو ربح محاسبي دقيق لأنه ما يحسب قيمة المخزون. ${countAr((I || []).length, 'فاتورة')} هالفترة. الدخل من الطلبات يتسجل بروحه لما تعلّم الطلب "تم التسليم".</p>`;
   $$('[data-fm]').forEach(b => b.onclick = () => { finMonth = +b.dataset.fm; finSum(); });
-  finRecv(); finCount();
+  finRecv(); finCount(); finVat(a, b, label);
+}
+// الفاتورة الضريبية: التاجر المسجل في الضريبة يدخل رقمه، والمحاسب يراجعه مع الرخصة
+const VAT_ST = { none: ['غير مفعّلة', 'b-new'], pending: ['تنتظر المراجعة', 'b-warn'], ok: ['مفعّلة', 'b-ok'], rejected: ['تحتاج تعديل', 'b-bad'] };
+async function finVat(a, b, label) {
+  const el = $('#vatBox'); if (!el) return;
+  const st = S.vat_status || 'none';
+  let sum = '';
+  if (st === 'ok' || S.vat_since) {
+    const [{ data: I }, { data: C }] = await Promise.all([
+      sb.from('invoices').select('vat_amount,total').eq('store_id', S.id).eq('tax_mode', 'simplified').gte('issued_at', a).lt('issued_at', b),
+      sb.from('credit_notes').select('vat_amount,amount').eq('store_id', S.id).gte('issued_at', a).lt('issued_at', b)
+    ]);
+    const vi = (I || []).reduce((x, r) => x + Number(r.vat_amount), 0), vc = (C || []).reduce((x, r) => x + Number(r.vat_amount), 0);
+    const si = (I || []).reduce((x, r) => x + Number(r.total), 0), sc = (C || []).reduce((x, r) => x + Number(r.amount), 0);
+    sum = `<div class="g sm-3" style="gap:10px"><div class="card kpi"><span>مبيعات بفواتير ضريبية</span><b class="num">${money(si - sc)}</b><span class="tiny muted">شامل الضريبة</span></div><div class="card kpi"><span>ضريبة المبيعات</span><b class="num">${money(vi)}</b><span class="tiny muted">${countAr((I || []).length, 'فاتورة')} (الملغاة يعكسها إشعار دائن)</span></div><div class="card kpi"><span>صافي الضريبة ${label}</span><b class="num">${money(vi - vc)}</b><span class="tiny muted">${vc ? `بعد إشعارات دائنة ${money(vc)}` : 'للإقرار الضريبي'}</span></div></div>`;
+  }
+  el.innerHTML = `<div class="card pad col" style="gap:10px"><div class="row between wrapx" style="gap:6px"><b class="h3">الفاتورة الضريبية</b><span class="badge ${VAT_ST[st][1]}">${VAT_ST[st][0]}</span></div>
+${st === 'none' ? `<p class="small muted" style="margin:0;line-height:1.8">إذا متجرك <b>مسجّل في ضريبة القيمة المضافة</b>، فعّلها عشان فواتيرك تطلع "فاتورة ضريبية مبسطة" فيها رقمك الضريبي وضريبة 5%. إذا مو مسجّل (أغلب المشاريع المنزلية)، خلها مثل ما هي، وفاتورتك "غير ضريبية" صحيحة.</p>` : ''}
+${st === 'pending' ? `<p class="small muted" style="margin:0;line-height:1.8">رقمك <b class="num">${esc(S.vat_trn)}</b> عند المحاسب يراجعه مع رخصتك. لين يعتمده، فواتيرك تطلع غير ضريبية.</p>` : ''}
+${st === 'rejected' ? `<p class="small" style="margin:0;line-height:1.8">${ic('alert', 14)} المحاسب: ${esc(S.vat_note || 'راجع البيانات')}</p>` : ''}
+${st === 'ok' ? `<p class="small muted" style="margin:0;line-height:1.8">الرقم الضريبي <b class="num">${esc(S.vat_trn)}</b> · ${esc(S.vat_name || '')}. كل فاتورة من ${dateAr(S.vat_since)} تطلع ضريبية مبسطة، والضريبة محسوبة من السعر الشامل. أنت مسؤول عن الإقرار وتوريد الضريبة.</p>` : ''}
+${sum}
+<div class="row wrapx" style="gap:8px">${st !== 'ok' ? `<button class="btn ${st === 'none' ? 'btn-l' : 'btn-p'} btn-sm" id="vatEdit">${st === 'none' ? 'متجري مسجّل في الضريبة' : 'عدّل البيانات'}</button>` : ''}${st !== 'none' ? `<button class="btn btn-ghost btn-sm" id="vatOff">${st === 'ok' ? 'أوقف الفاتورة الضريبية' : 'ألغِ الطلب'}</button>` : ''}</div></div>`;
+  const ed = $('#vatEdit'); if (ed) ed.onclick = vatSheet;
+  const off = $('#vatOff'); if (off) off.onclick = async () => {
+    if (!await confirmBox(st === 'ok' ? 'توقف الفاتورة الضريبية؟ الفواتير الجاية تطلع غير ضريبية، والقديمة تبقى مثل ما هي. سوّها بس إذا انشطب تسجيلك الضريبي.' : 'تلغي طلب التفعيل؟', 'أكد')) return;
+    const { error } = await sb.rpc('request_vat', { p_trn: '' });
+    if (error) return toast(errMsg(error), true);
+    await loadStore(); toast('تم'); vFinance();
+  };
+}
+function vatSheet() {
+  const s = sheet('تفعيل الفاتورة الضريبية', `<form class="col" style="gap:12px" id="vtf" novalidate>
+<div class="note n-gold small" style="line-height:1.8">فعّلها بس إذا متجرك مسجّل فعلاً في الهيئة الاتحادية للضرائب. المحاسب يراجع الرقم مع رخصتك قبل التفعيل، والرخصة لازم تكون معتمدة.</div>
+<div class="field"><label class="label" for="vt">الرقم الضريبي (TRN)</label><input class="input" id="vt" inputmode="numeric" maxlength="20" placeholder="15 رقم يبدأ بـ 100" value="${esc(S.vat_trn || '')}" style="direction:ltr;text-align:right"></div>
+<div class="field"><label class="label" for="vn">الاسم المسجل في شهادة الضريبة</label><input class="input" id="vn" maxlength="120" value="${esc(S.vat_name || S.name || '')}"></div>
+<div class="field"><label class="label" for="vd">العنوان في شهادة الضريبة</label><input class="input" id="vd" maxlength="200" placeholder="مثال: أبوظبي، مدينة خليفة، شارع 12" value="${esc(S.vat_address || '')}"><span class="hint">يطلع في الفاتورة الضريبية.</span></div>
+<label class="row small" style="gap:8px;align-items:flex-start"><input type="checkbox" id="vk" style="margin-top:4px"><span>أأكد إن البيانات صحيحة، وإني مسؤول عن الإقرار الضريبي وتوريد الضريبة. المنصة تعرض اللي أدخله بس.</span></label>
+<div class="err" id="ve"></div><button class="btn btn-p btn-block">أرسل للمحاسب</button></form>`);
+  $('#vtf', s.body).onsubmit = async e => {
+    e.preventDefault();
+    const n = v => String(v).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/\D/g, '');
+    const trn = n($('#vt', s.body).value);
+    if (!/^100\d{12}$/.test(trn)) return $('#ve', s.body).textContent = 'الرقم الضريبي لازم 15 رقم ويبدأ بـ 100';
+    if ($('#vn', s.body).value.trim().length < 3) return $('#ve', s.body).textContent = 'اكتب الاسم المسجل';
+    if ($('#vd', s.body).value.trim().length < 5) return $('#ve', s.body).textContent = 'اكتب العنوان';
+    if (!$('#vk', s.body).checked) return $('#ve', s.body).textContent = 'لازم توافق على الإقرار';
+    const b = e.submitter; busy(b, true);
+    const { error } = await sb.rpc('request_vat', { p_trn: trn, p_name: $('#vn', s.body).value.trim(), p_address: $('#vd', s.body).value.trim() });
+    busy(b, false);
+    if (error) return $('#ve', s.body).textContent = errMsg(error);
+    s.close(); await loadStore(); toast('وصل للمحاسب، وبنبلغك أول ما يعتمده'); vFinance();
+  };
 }
 // فلوس عند العملاء (ذمم)
 async function finRecv() {
@@ -790,13 +843,24 @@ async function finInv() {
   const { data: cr } = ids.length ? await sb.from('fin_entries').select('order_id').eq('category', 'توصيل').eq('kind', 'payment').in('order_id', ids) : { data: [] };
   window.__cour = (cr || []).map(x => x.order_id);
   window.__inv = data || [];
-  $('#finBody').innerHTML = `<div class="col" style="gap:10px">${(data || []).length ? data.map(v => `<article class="card pad col" style="gap:6px"><div class="row between wrapx" style="gap:6px"><b>فاتورة رقم <span class="num">${v.number}</span></b><span class="badge ${ST[v.status][1]}">${ST[v.status][0]}</span></div>
+  const { data: CN } = await sb.from('credit_notes').select('*').eq('store_id', S.id).order('number', { ascending: false }).limit(100);
+  window.__cn = CN || [];
+  $('#finBody').innerHTML = `<div class="row between wrapx" style="gap:8px;margin-bottom:10px"><span class="small muted">الفاتورة تطلع بروحها لما يتسلم الطلب، وما تنعدل.</span><button class="btn btn-l btn-sm" id="invCsv">${ic('download', 15)} تصدير Excel للمحاسب</button></div>
+${(CN || []).length ? `<details class="card pad" style="margin-bottom:10px"><summary class="small"><b>الإشعارات الدائنة (${CN.length})</b> · تطلع لما ترجّع مبلغ أو تنلغي فاتورة ضريبية</summary><div class="col" style="gap:6px;margin-top:8px">${CN.map(c => `<div class="row between small" style="border-top:1px dashed var(--line);padding-top:6px"><span>إشعار <span class="num">${c.number}</span> · فاتورة <span class="num">${c.invoice_number}</span> · ${dateAr(c.issued_at)}<br><span class="tiny muted">${esc(c.reason || '')}</span></span><b class="num">−${money(c.amount)}</b></div>`).join('')}</div></details>` : ''}
+<div class="col" style="gap:10px">${(data || []).length ? data.map(v => `<article class="card pad col" style="gap:6px"><div class="row between wrapx" style="gap:6px"><b>${v.tax_mode === 'simplified' ? 'فاتورة ضريبية' : 'فاتورة'} رقم <span class="num">${v.number}</span></b><span class="row" style="gap:6px">${v.tax_mode === 'simplified' ? `<span class="tiny muted">ضريبة ${money(v.vat_amount)}</span>` : ''}<span class="badge ${ST[v.status][1]}">${ST[v.status][0]}</span></span></div>
 <div class="row between small"><span class="muted">${dateAr(v.issued_at)} · ${esc(v.customer_name || 'عميل')}${om[v.order_id] ? ' · ' + esc(om[v.order_id].number) : ''}</span><b class="num">${money(v.total)}</b></div>
 ${v.status === 'error' ? `<span class="small" style="color:var(--warn,#8A6510)">${ic('alert', 13)} ${esc(v.error_reason || '')}</span>` : ''}${v.resolution ? `<span class="tiny muted">المحاسب: ${esc(v.resolution)}</span>` : ''}
 <div class="row wrapx" style="gap:8px">${om[v.order_id] ? `<a class="btn btn-l btn-sm" href="/invoice?t=${encodeURIComponent(om[v.order_id].token)}" target="_blank" rel="noopener">${ic('download', 15)} عرض وطباعة</a>` : ''}${v.status === 'issued' && Number(v.delivery_fee) > 0 && om[v.order_id] && !(window.__cour || []).includes(v.order_id) ? `<button class="btn btn-ghost btn-sm" data-dc="${v.id}">دفعت توصيل لمندوب</button>` : ''}${v.status === 'issued' ? `<button class="btn btn-ghost btn-sm" data-ei="${v.id}">فيه خطأ</button>` : ''}</div></article>`).join('')
     : `<div class="card empty"><b>ما فيه فواتير للحين</b>الفاتورة تطلع بروحها لما تعلّم الطلب "تم التسليم".</div>`}</div>`;
   $$('[data-ei]').forEach(b => b.onclick = () => errSheet('invoice', window.__inv.find(v => v.id == b.dataset.ei), 'الفاتورة'));
   $$('[data-dc]').forEach(b => b.onclick = () => { const v = window.__inv.find(x => x.id == b.dataset.dc); voucherSheet('payment', { order: om[v.order_id].number, amount: v.delivery_fee, cat: 'توصيل' }); });
+  $('#invCsv').onclick = () => {
+    const rows = [['المستند', 'الرقم', 'التاريخ', 'الطلب', 'العميل', 'المبلغ بدون الضريبة', 'الضريبة', 'الإجمالي', 'الحالة', 'مرجع الفاتورة']]
+      .concat(window.__inv.map(v => [v.tax_mode === 'simplified' ? 'فاتورة ضريبية مبسطة' : 'فاتورة غير ضريبية', v.number, String(v.issued_at).slice(0, 10), om[v.order_id]?.number || '', v.customer_name, (Number(v.total) - Number(v.vat_amount)).toFixed(2), Number(v.vat_amount).toFixed(2), v.total, ST[v.status][0], '']))
+      .concat(window.__cn.map(c => ['إشعار دائن', c.number, String(c.issued_at).slice(0, 10), '', '', (-(Number(c.amount) - Number(c.vat_amount))).toFixed(2), (-Number(c.vat_amount)).toFixed(2), -Number(c.amount), c.reason || '', c.invoice_number]));
+    const csv = '\ufeff' + rows.map(r => r.map(x => `"${String(x ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })); a.download = `فواتير-${S.slug}.csv`; a.click();
+  };
 }
 const KIND = { receipt: ['سند قبض', 'فلوس دخلت'], payment: ['سند صرف', 'فلوس طلعت'] };
 async function finEnt() {
