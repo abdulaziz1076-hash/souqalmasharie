@@ -24,4 +24,4 @@ export const GOOGLE_LOGIN = true;
 export const GA_ID = 'G-P5YLDRQQGE';
 
 // مفتاح التنبيهات العام (VAPID public key). العام بس، والسري يروح Supabase › Edge Functions › Secrets
-export const VAPID_PUBLIC = '';
+export const VAPID_PUBLIC = 'BBLsZ_czVmZVZkCZ9ougYGkoBb0OdeBYKxD0J5-Te0hBATjB6areJPMugsQ4A-CxbXjOIfTZkTTtdPv7Pf0MsOg';
