@@ -1,6 +1,6 @@
 // سوق المشاريع — الأساسيات المشتركة لكل الصفحات (النسخة 2.1)
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
-import * as CFG from './config.js?v=32';
+import * as CFG from './config.js?v=33';
 const { SUPABASE_URL, SUPABASE_ANON_KEY, SUPPORT_WHATSAPP, SUPPORT_EMAIL, SITE_URL, ADSENSE_CLIENT, GOOGLE_LOGIN } = CFG;
 // Google Analytics
 if (CFG.GA_ID && !/^(localhost|127\.)/.test(location.hostname)) {
@@ -699,6 +699,26 @@ export function feeFor(s, region, total = 0) {
   if (s.free_over != null && total >= s.free_over) return 0;
   return Number(s.delivery_fees[region] || 0);
 }
+// التوصيل والاستلام للعميل: الأسعار مجمعة حسب السعر، والخيارات تحتها
+export function deliveryHtml(s) {
+  const out = [];
+  if (s.delivers) {
+    let rows = '';
+    if (s.delivery_fees) {
+      const g = {}; REGIONS.filter(r => r in s.delivery_fees).forEach(r => { const v = Number(s.delivery_fees[r]) || 0; (g[v] = g[v] || []).push(regionName(r)); });
+      rows = Object.keys(g).map(Number).sort((a, b) => a - b).map(v => `<div class="dlv-r"><b class="num">${v ? money(v) : 'مجاني'}</b><span>${g[v].map(esc).join('، ')}</span></div>`).join('');
+    } else if (s.fee_amount != null) rows = `<div class="dlv-r"><b class="num">${s.fee_amount > 0 ? money(s.fee_amount) : 'مجاني'}</b><span>كل المناطق اللي يوصل لها</span></div>`;
+    else rows = `<div class="dlv-r"><b>حسب الاتفاق</b><span>التاجر يحدد سعر التوصيل معك</span></div>`;
+    out.push(`<div class="dlv-h">التاجر يوصل${s.delivery_fee ? ` <span class="dlv-who">· ${esc(s.delivery_fee)}</span>` : ''}</div><div class="dlv-t">${rows}</div>${s.free_over ? `<div class="dlv-x">${ic('gift', 14)} مجاني للطلبات فوق ${money(s.free_over)}</div>` : ''}`);
+  } else out.push('<div class="dlv-h">ما يوصل</div>');
+  const ch = [s.pickup && 'استلام من التاجر', s.courier_ok && 'تقدر ترسل مندوبك'].filter(Boolean);
+  if (ch.length) out.push(`<div class="dlv-c">${ch.map(x => `<span>${ic('check', 13)} ${x}</span>`).join('')}</div>`);
+  if (s.delivery_note) out.push(`<div class="dlv-x">${ic('clock', 14)} ${esc(s.delivery_note)}</div>`);
+  return { html: `<div class="dlv">${out.join('')}</div>` };
+}
+// بنود المشاكل والإرجاع كما يشوفها العميل
+export const problemText = s => s.policy_return || 'إذا وصلك المنتج تالف أو ناقص أو مختلف عن الوصف، افتح مشكلة على الطلب خلال 48 ساعة من الاستلام، والتاجر يرد خلال 48 ساعة.';
+export const returnText = s => s.return_ok ? `يقبل إرجاع المنتج خلال ${countAr(s.return_days || 3, 'يوم')} من الاستلام، ويرجّع المبلغ خلال ${countAr(s.refund_days || 3, 'يوم')} من قبول الإرجاع.${s.return_terms ? ' الشروط: ' + s.return_terms + '.' : ''} تطلبه من صفحة طلبك (يحتاج حساب).` : 'ما يقبل إرجاع المنتج إذا وصل سليم. إذا فيه مشكلة، شوف البند اللي فوق.';
 export const feesText = s => s.delivery_fees ? REGIONS.filter(r => r in s.delivery_fees).map(r => `${regionName(r)} ${Number(s.delivery_fees[r]) ? money(s.delivery_fees[r]) : 'مجاني'}`).join('، ') : '';
 
 // ---------- ساعات العمل (بتوقيت الإمارات) ----------

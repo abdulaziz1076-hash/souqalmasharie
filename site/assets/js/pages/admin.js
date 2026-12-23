@@ -1,6 +1,6 @@
-import { sb, $, $$, esc, ic, md, copy, money, n, ago, dateAr, toast, sheet, confirmBox, busy, errMsg, waLink, siteUrl, storeUrl, trackUrl, debounce, brand, logout, myRole, stars, EMIRATES, ORDER_STATUS, PLANS, LEVELS, CASE_KINDS, setTitle, CONFIGURED, countAr, viewRouter , pushCard } from '../core.js?v=32';
-import { TICKET_KINDS } from '../support.js?v=32';
-import { uploadImage } from '../image.js?v=32';
+import { sb, $, $$, esc, ic, md, copy, money, n, ago, dateAr, toast, sheet, confirmBox, busy, errMsg, waLink, siteUrl, storeUrl, trackUrl, debounce, brand, logout, myRole, stars, EMIRATES, ORDER_STATUS, PLANS, LEVELS, CASE_KINDS, setTitle, CONFIGURED, countAr, viewRouter , pushCard } from '../core.js?v=33';
+import { TICKET_KINDS } from '../support.js?v=33';
+import { uploadImage } from '../image.js?v=33';
 
 const app = $('#app');
 const TABS = [['home', 'نظرة عامة', 'chart'], ['stores', 'المتاجر', 'store'], ['licenses', 'الرخص', 'shield'], ['orders', 'الطلبات', 'orders'], ['cases', 'المشاكل', 'alert'], ['finance', 'المالية', 'wallet'], ['reviews', 'التقييمات', 'star'], ['partners', 'الشركاء', 'users'], ['blog', 'المدونة', 'edit'], ['tickets', 'التذاكر', 'help'], ['reports', 'البلاغات', 'flag'], ['log', 'سجل الإدارة', 'lock'], ['deletions', 'حذف الحسابات', 'trash']];

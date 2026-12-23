@@ -1,7 +1,7 @@
-import { sb, $, $$, esc, ic, qs, money, n, ago, dateAr, whenAr, dayAr, toast, sheet, confirmBox, share, copy, busy, errMsg, waLink, waShare, normPhone, localPhone, thumb, initial, loadCats, brand, logout as doLogout, EMIRATES, MODES, ORDER_STATUS, OPEN_STATUSES, FULFILL, PLANS, PRICES, LEVELS, ALLERGENS, FOOD_CATS, CASE_KINDS, kindOf, EX, exFor, optGroups, missingInfo, storeUrl, trackUrl, levelBadge, stars, SUPPORT_WHATSAPP, setTitle, CONFIGURED, countAr, viewRouter , pushCard, ding, REGIONS, ABU, regionName, emirateOf, feesText, DAYS_AR, openInfo, FIN_CATS, FIN_METHODS, RET_STATUS } from '../core.js?v=32';
-import { uploadImage, removeImage, compress } from '../image.js?v=32';
-import { pickMap, gmaps } from '../map.js?v=32';
-import { supportList, newTicket } from '../support.js?v=32';
+import { sb, $, $$, esc, ic, qs, money, n, ago, dateAr, whenAr, dayAr, toast, sheet, confirmBox, share, copy, busy, errMsg, waLink, waShare, normPhone, localPhone, thumb, initial, loadCats, brand, logout as doLogout, EMIRATES, MODES, ORDER_STATUS, OPEN_STATUSES, FULFILL, PLANS, PRICES, LEVELS, ALLERGENS, FOOD_CATS, CASE_KINDS, kindOf, EX, exFor, optGroups, missingInfo, storeUrl, trackUrl, levelBadge, stars, SUPPORT_WHATSAPP, setTitle, CONFIGURED, countAr, viewRouter , pushCard, ding, REGIONS, ABU, regionName, emirateOf, feesText, DAYS_AR, openInfo, FIN_CATS, FIN_METHODS, RET_STATUS, problemText, returnText } from '../core.js?v=33';
+import { uploadImage, removeImage, compress } from '../image.js?v=33';
+import { pickMap, gmaps } from '../map.js?v=33';
+import { supportList, newTicket } from '../support.js?v=33';
 
 const app = $('#app');
 let U, S, LOC, CATS = [], COUNTS = {};
@@ -359,7 +359,8 @@ async function vProducts() {
   const limit = null;
   const food = FOOD_CATS.includes(S.category);
   const noIng = PRODS.filter(p => p.is_available && missingInfo(p, p.category || S.category).length).length;
-  $('#view').innerHTML = `${H('المنتجات', limit ? `${PRODS.length} من ${limit} في الباقة المجانية` : `${countAr(PRODS.length, 'منتج')}`, `<button class="btn btn-p" id="addP" ${limit && PRODS.length >= limit ? 'disabled' : ''}>${ic('plus', 18)} منتج جديد</button>`)}
+  $('#view').innerHTML = `${H('المنتجات', limit ? `${PRODS.length} من ${limit} في الباقة المجانية` : `${countAr(PRODS.length, 'منتج')}`, `<div class="row wrapx" style="gap:8px"><button class="btn btn-l" id="xlP">${ic('download', 18, 'style="transform:rotate(180deg)"')} رفع من Excel</button><button class="btn btn-p" id="addP" ${limit && PRODS.length >= limit ? 'disabled' : ''}>${ic('plus', 18)} منتج جديد</button></div>`)}
+${(() => { const dr = PRODS.filter(p => !p.is_available && !(p.images || []).length && !p.blocked_reason); return dr.length ? `<div class="note n-gold small row between wrapx" style="margin-bottom:12px;gap:8px"><span>${ic('image', 15)} عندك ${countAr(dr.length, 'منتج')} مسودة بدون صورة. أضف صورة لكل منتج وفعّل "متوفر للطلب" عشان ينزل للعملاء.</span><button class="btn btn-p btn-sm" id="drImg" data-id="${dr[0].id}">أضف الصور</button></div>` : ''; })()}
 ${noIng ? `<div class="note n-warn small" style="margin-bottom:12px">${ic('alert', 14)} ${countAr(noIng, 'منتج')} بياناته ناقصة (صورة، وصف، سعر أو ${esc(exFor(S.category).ingL)}). كمّلها عشان العميل يقدر يختار ويطلب بثقة.</div>` : ''}
 <div class="col" style="gap:10px" id="plist">${PRODS.length ? PRODS.map((p, i) => `<div class="card row" style="padding:10px;gap:12px">
   <span style="width:64px;height:64px;border-radius:10px;overflow:hidden;background:var(--sand);flex:none;display:flex;align-items:center;justify-content:center;font-weight:800;color:#7A6A44">${p.images[0] ? `<img src="${esc(thumb(p.images[0]))}" alt="" loading="lazy" style="width:100%;height:100%;object-fit:cover" onerror="this.onerror=null;this.src='${esc(p.images[0])}'">` : initial(p.name)}</span>
@@ -370,6 +371,8 @@ ${noIng ? `<div class="note n-warn small" style="margin-bottom:12px">${ic('alert
   <div class="row" style="gap:4px"><button class="ibtn" style="width:36px;height:36px" data-mv="${i}" data-d="-1" ${i ? '' : 'disabled'} aria-label="لفوق">${ic('back', 16, 'style="transform:rotate(-90deg)"')}</button><button class="ibtn" style="width:36px;height:36px" data-mv="${i}" data-d="1" ${i < PRODS.length - 1 ? '' : 'disabled'} aria-label="لتحت">${ic('back', 16, 'style="transform:rotate(90deg)"')}</button></div></div>
 </div>`).join('') : `<div class="card empty"><b>ما أضفت منتجات بعد</b>أضف أول منتج بصورته وسعره، ويطلع فوراً في متجرك.</div>`}</div>`;
   const ab = $('#addP'); if (ab) ab.onclick = () => editProduct(null);
+  $('#xlP').onclick = importSheet;
+  const di = $('#drImg'); if (di) di.onclick = () => editProduct(PRODS.find(p => p.id === di.dataset.id));
   $$('[data-ed]').forEach(b => b.onclick = () => editProduct(PRODS.find(p => p.id === b.dataset.ed)));
   $$('[data-av]').forEach(c => c.onchange = async () => {
     const { error } = await sb.from('products').update({ is_available: c.checked }).eq('id', c.dataset.av);
@@ -385,6 +388,88 @@ ${noIng ? `<div class="note n-warn small" style="margin-bottom:12px">${ic('alert
   if (sessionStorage.getItem('sq_newp')) { sessionStorage.removeItem('sq_newp'); ab && !ab.disabled && editProduct(null); }
 }
 
+// ===== رفع المنتجات من Excel =====
+async function loadXLSX() {
+  if (window.XLSX) return window.XLSX;
+  await new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js'; sc.onload = res; sc.onerror = () => rej(new Error('ما قدرنا نحمل قارئ Excel. تأكد من الإنترنت وجرب مرة ثانية')); document.head.appendChild(sc); });
+  return window.XLSX;
+}
+const XH = { name: ['الاسم'], price: ['السعر (درهم)', 'السعر'], old: ['السعر قبل الخصم'], desc: ['الوصف'], sec: ['القسم'], ing: ['المكونات أو الخامات', 'المكونات', 'الخامات'], alg: ['مسببات الحساسية'], stock: ['الكمية المتوفرة', 'الكمية'], prep: ['أيام التجهيز'], o1: ['الخيار 1'], v1: ['اختيارات الخيار 1'], o2: ['الخيار 2'], v2: ['اختيارات الخيار 2'] };
+const XEX = ['كيكة شوكولاتة', 'دهن عود ملكي'];
+function parseRows(aoa) {
+  const norm = v => String(v ?? '').replace(/\*/g, '').replace(/\s+/g, ' ').trim();
+  const hi = aoa.findIndex(r => (r || []).some(c => norm(c) === 'الاسم'));
+  if (hi < 0) throw new Error('ما لقينا عمود "الاسم". استخدم النموذج من نفس الصفحة');
+  const hdr = aoa[hi].map(norm), col = {};
+  for (const k in XH) col[k] = hdr.findIndex(h => XH[k].includes(h));
+  if (col.price < 0) throw new Error('ما لقينا عمود "السعر"');
+  const num = v => { v = String(v ?? '').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[^\d.,-]/g, '').replace(',', '.').trim(); return v === '' ? null : Number(v); };
+  const list = v => [...new Set(String(v ?? '').split(/[,،\n]/).map(x => x.trim()).filter(Boolean))].slice(0, 12);
+  const AL = { ...Object.fromEntries(Object.entries(ALLERGENS).map(([k, v]) => [v, k])), 'كاجو': 'nuts', 'لوز': 'nuts', 'فستق': 'nuts', 'جوز': 'nuts', 'بندق': 'nuts', 'فول سوداني': 'nuts', 'لبن': 'milk', 'جبن': 'milk', 'زبدة': 'milk', 'طحين': 'wheat', 'جلوتين': 'wheat', 'سمك': 'seafood', 'روبيان': 'seafood', 'جمبري': 'seafood', 'سلطعون': 'seafood' };
+  const have = new Set(PRODS.map(p => p.name.trim().toLowerCase())), seen = new Set();
+  const kd = kindOf(S.category), out = [];
+  aoa.slice(hi + 1).forEach((r, i) => {
+    const g = k => col[k] >= 0 ? r[col[k]] : '';
+    const name = norm(g('name')); if (!name && !String(g('price') ?? '').trim()) return;
+    const e = [], w = [];
+    const row = { name: name.slice(0, 120), price: num(g('price')), old_price: num(g('old')), description: norm(g('desc')) || null, section: norm(g('sec')) || null, ingredients: norm(g('ing')) || null, stock: num(g('stock')), prep_days: num(g('prep')) ?? 0 };
+    const algs = list(g('alg')); row.allergens = algs.map(a => AL[a]).filter(Boolean); if (algs.length > row.allergens.length) w.push('حساسية غير معروفة: ' + algs.filter(a => !AL[a]).join('، '));
+    row.option_groups = [[g('o1'), g('v1')], [g('o2'), g('v2')]].map(([n, v]) => ({ n: norm(n), v: list(v) })).filter(x => x.n || x.v.length);
+    if (!name) e.push('الاسم ناقص');
+    if (row.price == null) e.push('السعر ناقص'); else if (isNaN(row.price) || row.price <= 0) e.push('السعر لازم رقم أكبر من صفر');
+    if (row.old_price != null && (isNaN(row.old_price) || row.old_price <= (row.price || 0))) { row.old_price = null; }
+    if (row.stock != null && (!Number.isInteger(row.stock) || row.stock < 0)) e.push('الكمية لازم رقم صحيح');
+    if (!Number.isInteger(row.prep_days) || row.prep_days < 0 || row.prep_days > 30) e.push('أيام التجهيز من 0 إلى 30');
+    if (row.option_groups.some(x => !x.n)) e.push('اكتب اسم الخيار (مثل الحجم)'); if (row.option_groups.some(x => !x.v.length)) e.push('اكتب اختيارات الخيار بفاصلة');
+    const key = name.toLowerCase();
+    let st = e.length ? 'err' : 'ok';
+    if (st === 'ok' && XEX.includes(name)) { st = 'skip'; w.push('سطر مثال من النموذج'); }
+    else if (st === 'ok' && have.has(key)) { st = 'skip'; w.push('موجود في متجرك من قبل'); }
+    else if (st === 'ok' && seen.has(key)) { st = 'skip'; w.push('مكرر في الملف'); }
+    if (st === 'ok') { seen.add(key); if ((row.description || '').length < 20) w.push('الوصف قصير'); if (kd !== 'other' && !row.ingredients) w.push(exFor(S.category).ingL + ' ناقصة'); }
+    out.push({ n: hi + i + 2, row, st, e, w });
+  });
+  return out;
+}
+function importSheet() {
+  const s = sheet('رفع المنتجات من Excel', `<div class="col" style="gap:12px">
+<ol class="small" style="margin:0;padding-inline-start:20px;line-height:2">
+<li>نزّل النموذج، واكتب كل منتج في سطر (الإلزامي: الاسم والسعر).</li>
+<li>ارفع الملف هني، وتشوف المنتجات قبل ما تنضاف.</li>
+<li>المنتجات تنضاف <b>مسودة</b>. بعدها أضف صورة لكل منتج وفعّل "متوفر للطلب".</li></ol>
+<a class="btn btn-l" href="/assets/templates/products.xlsx" download="نموذج-منتجات-سوق-المشاريع.xlsx">${ic('download', 18)} نزّل النموذج</a>
+<label class="btn btn-p" style="cursor:pointer">${ic('download', 18, 'style="transform:rotate(180deg)"')} ارفع الملف<input type="file" id="xf" accept=".xlsx,.xls,.csv" hidden></label>
+<div class="err" id="xe" role="alert"></div><div id="xp"></div></div>`, { wide: true });
+  $('#xf', s.body).onchange = async ev => {
+    const f = ev.target.files[0]; if (!f) return; $('#xe', s.body).textContent = ''; $('#xp', s.body).innerHTML = '<div class="sk" style="height:120px"></div>';
+    let R;
+    try {
+      if (f.size > 5e6) throw new Error('الملف كبير. الحد 5 ميغا');
+      const X = await loadXLSX(); const wb = X.read(await f.arrayBuffer(), { type: 'array' });
+      const ws = wb.Sheets['المنتجات'] || wb.Sheets[wb.SheetNames[0]];
+      R = parseRows(X.utils.sheet_to_json(ws, { header: 1, defval: '', raw: true }));
+      if (!R.length) throw new Error('الملف فاضي. اكتب منتجاتك تحت العناوين');
+      if (R.length > 200) throw new Error('الحد 200 منتج في الملف الواحد. قسّمه على أكثر من ملف');
+    } catch (er) { $('#xp', s.body).innerHTML = ''; $('#xe', s.body).textContent = er.message || errMsg(er); ev.target.value = ''; return; }
+    const ok = R.filter(r => r.st === 'ok'), bad = R.filter(r => r.st === 'err'), sk = R.filter(r => r.st === 'skip');
+    const B = { ok: ['تنضاف', 'b-ok'], err: ['فيه خطأ', 'b-bad'], skip: ['ما تنضاف', 'b-new'] };
+    $('#xp', s.body).innerHTML = `<div class="note ${bad.length ? 'n-warn' : 'n-gold'} small"><b>جاهز للإضافة: ${countAr(ok.length, 'منتج')}</b>${bad.length ? ` · فيها خطأ: ${bad.length} (صلّحها في الملف وارفعه مرة ثانية)` : ''}${sk.length ? ` · ما تنضاف: ${sk.length}` : ''}</div>
+<div style="max-height:46vh;overflow:auto;margin-top:10px;border:1px solid var(--line);border-radius:12px"><table class="small" style="width:100%;border-collapse:collapse">
+<thead><tr style="position:sticky;top:0;background:var(--sand)"><th style="padding:8px;text-align:start">السطر</th><th style="text-align:start">المنتج</th><th style="text-align:start">السعر</th><th style="text-align:start">الحالة</th></tr></thead><tbody>
+${R.map(r => `<tr style="border-top:1px solid var(--line)"><td class="num" style="padding:8px">${r.n}</td><td><b>${esc(r.row.name || '—')}</b>${r.row.option_groups.length ? `<div class="tiny muted">${r.row.option_groups.map(g => esc(g.n) + ': ' + g.v.map(esc).join('، ')).join(' · ')}</div>` : ''}${[...r.e, ...r.w].length ? `<div class="tiny" style="color:${r.e.length ? 'var(--bad)' : '#8A6510'}">${[...r.e, ...r.w].map(esc).join('، ')}</div>` : ''}</td><td class="num">${r.row.price != null && !isNaN(r.row.price) ? money(r.row.price) : '—'}</td><td><span class="badge ${B[r.st][1]}">${B[r.st][0]}</span></td></tr>`).join('')}
+</tbody></table></div>
+${ok.length ? `<button class="btn btn-p btn-block" id="xgo" style="margin-top:12px">أضف ${countAr(ok.length, 'منتج')} كمسودة</button>` : ''}`;
+    const go = $('#xgo', s.body); if (go) go.onclick = async () => {
+      busy(go, true, 'نضيف المنتجات…');
+      const rows = ok.map((r, k) => ({ ...r.row, store_id: S.id, images: [], is_available: false, option_name: null, option_values: [], category: null, sort: PRODS.length + k }));
+      for (let i = 0; i < rows.length; i += 50) {
+        const { error } = await sb.from('products').insert(rows.slice(i, i + 50));
+        if (error) { busy(go, false); $('#xe', s.body).textContent = (i ? `انضاف ${i} منتج، ووقفنا: ` : '') + errMsg(error); return; }
+      }
+      s.close(); toast(`انضاف ${countAr(rows.length, 'منتج')} كمسودة. الحين أضف الصور وفعّلها`); vProducts();
+    };
+  };
+}
 function editProduct(p) {
   const isNew = !p;
   let pcat = p?.category || S.category;
@@ -570,7 +655,7 @@ async function vStore() {
 // ---------- التوصيل والسياسات والموقع ----------
 const POLICY_T = {
   cancel: ['تقدر تلغي قبل ما نأكد الطلب. بعد التأكيد ما نقدر نلغي لأننا نبدأ التحضير.', 'تقدر تلغي لين قبل الموعد بيوم. الطلبات الخاصة (مناسبات، تصميم خاص) ما تنلغي بعد التأكيد.', 'الإلغاء بالاتفاق معنا في أي وقت قبل التحضير.'],
-  ret: ['إذا وصلك المنتج تالف أو مختلف عن الوصف، كلمنا خلال 48 ساعة مع صورة ونعوضك أو نرجع المبلغ.', 'الأكل ما يسترجع بعد الاستلام، بس إذا فيه مشكلة في الجودة كلمنا خلال يوم ونحلها.', 'الاستبدال خلال 3 أيام إذا المنتج بحالته الأصلية.']
+  ret: ['إذا وصلك المنتج تالف أو مختلف عن الوصف، كلمنا خلال 48 ساعة مع صورة ونعوضك أو نرجع المبلغ.', 'الأكل ما يسترجع بعد الاستلام، بس إذا فيه مشكلة في الجودة كلمنا خلال يوم ونحلها.', 'إذا فيه مشكلة في المنتج، كلمنا خلال 48 ساعة من الاستلام مع صورة، ونستبدله أو نرجّع المبلغ.']
 };
 async function vOps() {
   const emSel = S.delivery_emirates || [], FEES = S.delivery_fees, HRS = S.hours;
@@ -610,8 +695,18 @@ async function vOps() {
 <div class="card pad col" style="gap:12px"><b class="h3">سياسة المتجر</b>
   <p class="small muted" style="margin:0">تطلع للعميل في صفحة المنتج والسلة، ويوافق عليها قبل ما يرسل الطلب.</p>
   <div class="field"><label class="label" for="pc">سياسة الإلغاء</label><select class="select" id="pcT" style="margin-bottom:6px"><option value="">اختر قالب جاهز أو اكتب بنفسك</option>${POLICY_T.cancel.map((t, i) => `<option value="${i}">${esc(t.slice(0, 60))}…</option>`).join('')}</select><textarea class="textarea" id="pc" maxlength="400" style="min-height:70px">${esc(S.policy_cancel || '')}</textarea></div>
-  <div class="field"><label class="label" for="pr">المشاكل والاسترجاع</label><select class="select" id="prT" style="margin-bottom:6px"><option value="">اختر قالب جاهز أو اكتب بنفسك</option>${POLICY_T.ret.map((t, i) => `<option value="${i}">${esc(t.slice(0, 60))}…</option>`).join('')}</select><textarea class="textarea" id="pr" maxlength="400" style="min-height:70px">${esc(S.policy_return || '')}</textarea></div>
   <div class="field"><label class="label" for="dp">العربون (اختياري)</label><input class="input" id="dp" maxlength="200" value="${esc(S.deposit_note || '')}" placeholder="مثال: الطلبات فوق 300 درهم نطلب عربون 30% بالتحويل"></div>
+</div>
+<div class="card pad col" style="gap:12px"><b class="h3">المشاكل والإرجاع</b>
+  <p class="small muted" style="margin:0">بندين منفصلين يطلعون للعميل في سياسة المتجر: وش يصير إذا وصل المنتج فيه مشكلة، وهل تقبل إرجاع المنتج السليم.</p>
+  <div class="field"><label class="label" for="pr">إذا وصل المنتج فيه مشكلة (تالف، ناقص، مختلف عن الوصف)</label><select class="select" id="prT" style="margin-bottom:6px"><option value="">اختر قالب جاهز أو اكتب بنفسك</option>${POLICY_T.ret.map((t, i) => `<option value="${i}">${esc(t.slice(0, 60))}…</option>`).join('')}</select><textarea class="textarea" id="pr" maxlength="400" style="min-height:70px" placeholder="إذا تركته فاضي يطلع البند العام: يفتح مشكلة خلال 48 ساعة من الاستلام">${esc(S.policy_return || '')}</textarea></div>
+  <label class="switch"><input type="checkbox" id="rtOn" ${S.return_ok ? 'checked' : ''}><span class="tr"></span><span>أقبل إرجاع المنتج حتى لو كان سليم</span></label>
+  <span class="hint" style="margin-top:-6px">لو شغلتها يطلع بند "الإرجاع" بشروطك، والعميل يطلب الإرجاع من صفحة طلبه. للأكل والعناية الأحسن تخليها مطفية.</span>
+  <div class="col" id="rtBox" style="gap:10px" ${S.return_ok ? '' : 'hidden'}><div class="g sm-2" style="gap:10px"><div class="field"><label class="label" for="rtD">يقدر يرجّع خلال</label><select class="input" id="rtD">${[1, 2, 3, 7, 14].map(d => `<option value="${d}" ${d === S.return_days ? 'selected' : ''}>${countAr(d, 'يوم')} من الاستلام</option>`).join('')}</select></div>
+  <div class="field"><label class="label" for="rtR">أرجّع المبلغ خلال (من قبول الإرجاع)</label><select class="input" id="rtR">${[1, 2, 3, 7].map(d => `<option value="${d}" ${d === S.refund_days ? 'selected' : ''}>${countAr(d, 'يوم')}</option>`).join('')}</select></div></div>
+  <div class="field"><label class="label" for="rtT">شروط الإرجاع (اختياري)</label><input class="input" id="rtT" maxlength="200" value="${esc(S.return_terms || '')}" placeholder="مثال: المنتج بحالته وبتغليفه"></div></div>
+
+  <div class="note n-info small col" style="gap:6px" id="polPrev"></div>
 </div>
 <div class="card pad col" style="gap:12px"><div class="row between"><b class="h3">موقعك للمندوب والاستلام</b>${LOC ? `<span class="badge b-ok">محدد</span>` : '<span class="badge b-warn">غير محدد</span>'}</div>
   <p class="small muted" style="margin:0">اضغط على الخريطة أو اسحب الدبوس لمكانك بالضبط، أو استخدم موقعك الحالي.</p>
@@ -620,13 +715,6 @@ async function vOps() {
   <div class="field"><label class="label" for="ln">وصف يساعد المندوب</label><input class="input" id="ln" maxlength="160" value="${esc(LOC?.note || '')}" placeholder="مثال: فيلا 12، البوابة البنية جنب المسجد"></div>
   <label class="switch"><input type="checkbox" id="lp" ${LOC?.is_public ? 'checked' : ''}><span class="tr"></span><span>أظهر الموقع للكل في صفحة متجري</span></label>
   <span class="hint" style="margin-top:-6px">الأفضل للبيوت تخليه مخفي. الموقع يوصل المندوب من زر "أرسل للمندوب" في الطلب، ويوصل العميل اللي بيستلم بعد التأكيد.</span>
-</div>
-<div class="card pad col" style="gap:10px"><b class="h3">سياسة الإرجاع</b>
-  <label class="switch"><input type="checkbox" id="rtOn" ${S.return_ok ? 'checked' : ''}><span class="tr"></span><span>أقبل إرجاع المنتجات</span></label>
-  <span class="hint">العميل يطلب الإرجاع من صفحة طلبه، وأنت تقبل أو ترفض. للأكل والعناية الأحسن تخليها مطفية، والعميل يقدر يفتح "مشكلة" إذا المنتج فيه خلل.</span>
-  <div class="col" id="rtBox" style="gap:10px" ${S.return_ok ? '' : 'hidden'}><div class="g sm-2" style="gap:10px"><div class="field"><label class="label" for="rtD">يقدر يرجّع خلال</label><select class="input" id="rtD">${[1, 2, 3, 7, 14].map(d => `<option value="${d}" ${d === S.return_days ? 'selected' : ''}>${countAr(d, 'يوم')} من الاستلام</option>`).join('')}</select></div>
-  <div class="field"><label class="label" for="rtR">أرجّع المبلغ خلال</label><select class="input" id="rtR">${[1, 2, 3, 7].map(d => `<option value="${d}" ${d === S.refund_days ? 'selected' : ''}>${countAr(d, 'يوم')}</option>`).join('')}</select></div></div>
-  <div class="field"><label class="label" for="rtT">شروط الإرجاع (اختياري)</label><input class="input" id="rtT" maxlength="200" value="${esc(S.return_terms || '')}" placeholder="مثال: المنتج بحالته وبتغليفه"></div></div>
 </div>
 <div class="card pad col" style="gap:10px"><b class="h3">ظهور المتجر</b>
   <label class="switch"><input type="checkbox" id="vis" ${S.status === 'disabled' ? '' : 'checked'} ${['active', 'disabled'].includes(S.status) ? '' : 'disabled'}><span class="tr"></span><span>متجري ظاهر في السوق</span></label>
@@ -654,7 +742,10 @@ async function vOps() {
   $$('[data-free]').forEach(c => c.onchange = () => { rgSync(c.dataset.free); if (!c.checked) $(`[data-rf="${c.dataset.free}"]`).focus(); });
   $('#abu').onchange = e => { $('#abuBox').hidden = !e.target.checked; ABU.forEach((r, i) => { const c = $(`[data-rg="${r}"]`) || $$('[data-rg]').find(x => x.value === r); if (!e.target.checked || i === 0) { c.checked = e.target.checked; rgSync(r); } }); };
   $('#hrOn').onchange = e => $('#hrBox').hidden = !e.target.checked;
-  $('#rtOn').onchange = e => $('#rtBox').hidden = !e.target.checked;
+  const polPrev = () => { const t = { return_ok: $('#rtOn').checked, return_days: +$('#rtD').value, refund_days: +$('#rtR').value, return_terms: $('#rtT').value.trim(), policy_return: $('#pr').value.trim() }; $('#polPrev').innerHTML = `<b>كذا يطلع للعميل:</b><span><b>إذا وصل فيه مشكلة:</b> ${esc(problemText(t))}</span><span><b>الإرجاع:</b> ${esc(returnText(t))}</span>`; };
+  $('#rtOn').onchange = e => { $('#rtBox').hidden = !e.target.checked; polPrev(); };
+  ['#rtD', '#rtR', '#rtT', '#pr', '#prT'].forEach(k => $(k).addEventListener(k === '#rtT' || k === '#pr' ? 'input' : 'change', () => setTimeout(polPrev)));
+  polPrev();
   $$('[data-hd]').forEach(c => c.onchange = () => $$(`[data-hs="${c.dataset.hd}"],[data-he="${c.dataset.hd}"]`).forEach(x => x.disabled = !c.checked));
   $('#of').onsubmit = async ev => {
     ev.preventDefault();

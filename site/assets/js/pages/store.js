@@ -1,5 +1,5 @@
-import { sb, $, $$, esc, ic, chrome, money, img, initial, tint, cart, toast, sheet, share, track, waLink, qs, catName, loadCats, MODES, visitor, errMsg, busy, storeUrl, setTitle, prodCard, bindAdds, favBtn, bindFavs, licBadge, levelBadge, stars, productUrl, CONFIGURED, countAr, pathParam , feesText, openInfo, DAYS_AR, timeAr } from '../core.js?v=32';
-import { showMap, gmaps } from '../map.js?v=32';
+import { sb, $, $$, esc, ic, chrome, money, img, initial, tint, cart, toast, sheet, share, track, waLink, qs, catName, loadCats, MODES, visitor, errMsg, busy, storeUrl, setTitle, prodCard, bindAdds, favBtn, bindFavs, licBadge, levelBadge, stars, productUrl, CONFIGURED, countAr, pathParam , feesText, openInfo, DAYS_AR, timeAr , problemText, returnText, deliveryHtml } from '../core.js?v=33';
+import { showMap, gmaps } from '../map.js?v=33';
 
 chrome({ active: 'market', tab: 'market', search: false });
 const app = $('#app');
@@ -88,11 +88,13 @@ function render() {
   </section>
   <aside class="col" style="gap:14px">
     <div class="card pad col" style="gap:8px" id="policy"><h2 class="h3">سياسة المتجر</h2>
-      ${[['truck', 'التوصيل والاستلام', [S.delivers ? 'التاجر يوصل' + (fee ? ` (${fee})` : '') + (S.delivery_fees && S.delivery_fee ? ` · ${S.delivery_fee}` : '') : 'ما يوصل', S.pickup ? 'استلام من التاجر متاح' : '', S.courier_ok ? 'تقدر ترسل مندوبك' : '', S.delivery_note || ''].filter(Boolean).join('. ')],
+      ${[['truck', 'التوصيل والاستلام', deliveryHtml(S)],
+
          ['ban', 'الإلغاء', S.policy_cancel || 'تقدر تلغي قبل ما يأكد التاجر. بعد التأكيد بالاتفاق معه.'],
-         ['alert', 'إذا فيه مشكلة', S.policy_return || 'تفتح مشكلة على الطلب خلال 48 ساعة من الاستلام.'],
+         ['alert', 'إذا وصل فيه مشكلة', problemText(S)],
+         ['box', 'الإرجاع', returnText(S)],
          S.hours && ['clock', 'ساعات العمل', DAYS_AR.map((d, i) => `${d}: ${S.hours[i] ? timeAr(S.hours[i][0]) + ' إلى ' + timeAr(S.hours[i][1]) : 'إجازة'}`).join('\n')],
-         S.deposit_note && ['lock', 'العربون', S.deposit_note]].filter(Boolean).map(([i, t, d]) => `<div class="row" style="gap:10px;align-items:flex-start;padding-top:8px;border-top:1px solid #F0EBE2"><span style="color:var(--g);margin-top:2px">${ic(i, 17)}</span><div class="col" style="gap:2px"><b style="font-size:13.5px">${t}</b><span class="small muted" style="line-height:1.7;white-space:pre-line">${esc(d)}</span></div></div>`).join('')}
+         S.deposit_note && ['lock', 'العربون', S.deposit_note]].filter(Boolean).map(([i, t, d]) => `<div class="row" style="gap:10px;align-items:flex-start;padding-top:8px;border-top:1px solid #F0EBE2"><span style="color:var(--g);margin-top:2px">${ic(i, 17)}</span><div class="col" style="gap:2px"><b style="font-size:13.5px">${t}</b><div class="small muted" style="line-height:1.7;white-space:pre-line">${d && d.html ? d.html : esc(d)}</div></div></div>`).join('')}
     </div>
     <div class="card pad col" style="gap:6px"><div class="row between"><h2 class="h3">التقييمات</h2>${rating ? `<span class="row small" style="gap:6px">${stars(rating)} <b>${rating}</b></span>` : ''}</div>
       ${REVIEWS.length ? REVIEWS.slice(0, 6).map(r => `<div class="review"><div class="row between"><b class="small">${esc(r.author || 'عميل')}</b>${stars(r.rating, 13)}</div>${r.comment ? `<p class="small" style="margin:0;line-height:1.8">${esc(r.comment)}</p>` : ''}${r.reply ? `<div class="rp"><b class="tiny" style="color:var(--g)">رد المتجر:</b> ${esc(r.reply)}</div>` : ''}</div>`).join('') : '<p class="small muted" style="margin:0">ما فيه تقييمات للحين. التقييم يكون بس من طلب مكتمل.</p>'}</div>

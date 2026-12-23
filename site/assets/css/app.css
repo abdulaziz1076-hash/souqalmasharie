@@ -413,3 +413,12 @@ body.has-bn{padding-bottom:calc(var(--bn) + env(safe-area-inset-bottom))}
 .multi .on i::after{inset:auto!important;left:5px!important;top:1px!important;width:5px!important;height:10px!important;border-radius:0!important;background:transparent!important;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg)}
 .spin{width:16px;height:16px;flex:none;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;animation:spin .8s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
+
+/* التوصيل في سياسة المتجر */
+.dlv{display:flex;flex-direction:column;gap:8px;white-space:normal;margin-top:4px}
+.dlv-h{color:var(--ink);font-weight:700}.dlv-who{color:var(--mute);font-weight:400}
+.dlv-t{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff}
+.dlv-r{display:flex;gap:12px;align-items:baseline;padding:7px 10px}.dlv-r+.dlv-r{border-top:1px solid #F0EBE2}
+.dlv-r b{flex:none;min-width:62px;color:var(--g)}.dlv-r span{color:var(--ink2,#3A4540)}
+.dlv-c{display:flex;flex-wrap:wrap;gap:6px}.dlv-c span{display:inline-flex;align-items:center;gap:4px;background:var(--sand);color:var(--g);border-radius:99px;padding:3px 10px;font-size:12px;font-weight:700}
+.dlv-x{display:flex;align-items:center;gap:6px;color:var(--mute)}

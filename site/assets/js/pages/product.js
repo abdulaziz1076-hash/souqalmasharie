@@ -1,4 +1,4 @@
-import { sb, $, $$, esc, ic, chrome, qs, money, img, thumb, initial, tint, cart, toast, sheet, share, track, waLink, visitor, errMsg, busy, storeUrl, productUrl, setTitle, prodCard, bindAdds, favBtn, bindFavs, licBadge, levelBadge, stars, ALLERGENS, FOOD_CATS, MODES, dayAr, optGroups, optLabel, exFor, kindOf, CONFIGURED, countAr, pathParam } from '../core.js?v=32';
+import { sb, $, $$, esc, ic, chrome, qs, money, img, thumb, initial, tint, cart, toast, sheet, share, track, waLink, visitor, errMsg, busy, storeUrl, productUrl, setTitle, prodCard, bindAdds, favBtn, bindFavs, licBadge, levelBadge, stars, ALLERGENS, FOOD_CATS, MODES, dayAr, optGroups, optLabel, exFor, kindOf, CONFIGURED, countAr, pathParam , problemText, returnText, deliveryHtml, feesText } from '../core.js?v=33';
 
 chrome({ active: 'market', tab: 'market', search: false });
 const app = $('#app');
@@ -49,10 +49,11 @@ function render() {
   if (!picks) picks = groups.map(g => g.v.length === 1 ? g.v[0] : null);
   const rating = S.rating_count ? Math.round(S.rating_sum / S.rating_count * 10) / 10 : null;
   const policy = [
-    ['truck', 'التوصيل', [S.delivers ? `التاجر يوصل${S.fee_amount != null ? ` (${S.fee_amount > 0 ? money(S.fee_amount) : 'مجاناً'}${S.free_over ? `، مجاني فوق ${money(S.free_over)}` : ''})` : S.delivery_fee ? ` (${S.delivery_fee})` : ''}` : '', S.pickup ? 'استلام من التاجر' : '', S.courier_ok ? 'تقدر ترسل مندوبك' : ''].filter(Boolean).join(' · ') || 'بالاتفاق مع التاجر'],
+    ['truck', 'التوصيل والاستلام', deliveryHtml(S)],
     ['clock', 'التجهيز', P.prep_days > 0 ? `يحتاج ${P.prep_days} ${P.prep_days === 1 ? 'يوم' : 'أيام'}. أقرب موعد ${dayAr(ready)}` : S.prep_time ? S.prep_time : 'التاجر يحدد الموعد وقت تأكيد طلبك'],
     ['ban', 'الإلغاء', S.policy_cancel || 'تقدر تلغي قبل ما يأكد التاجر. بعد التأكيد بالاتفاق معه.'],
-    ['alert', 'إذا فيه مشكلة', S.policy_return || 'تفتح مشكلة على الطلب خلال 48 ساعة من الاستلام، ونتابعها معك.']
+    ['alert', 'إذا وصل فيه مشكلة', problemText(S)],
+         ['box', 'الإرجاع', returnText(S)]
   ];
   app.innerHTML = `<div class="wrap" style="padding-top:12px">
 <nav class="small muted" aria-label="المسار" style="margin-bottom:10px"><a href="/market">السوق</a> / <a href="${storeUrl(S.slug)}">${esc(S.name)}</a></nav>
@@ -90,7 +91,7 @@ function render() {
     <span style="width:52px;height:52px;border-radius:50%;overflow:hidden;background:var(--g);color:var(--gold);display:flex;align-items:center;justify-content:center;font-weight:800;flex:none;border:1px solid var(--line)">${S.logo_url ? `<img src="${esc(S.logo_url)}" alt="" style="width:100%;height:100%;object-fit:cover">` : initial(S.name)}</span>
     <span class="grow col" style="gap:4px"><b>${esc(S.name)}</b><span class="row wrapx" style="gap:4px">${licBadge(S.license_status === 'approved')}${levelBadge(S.level)}<span class="badge b-new">${esc(S.emirate)}</span>${rating ? `<span class="badge b-gold">${ic('star', 12, 'fill="currentColor"')} ${rating}</span>` : ''}</span></span>${ic('fwd', 18)}</a>
 
-  <div class="card" style="padding:4px 14px"><h2 class="h3" style="padding-top:12px">سياسة المتجر</h2>${policy.map(([i, t, d]) => `<div class="row" style="gap:10px;align-items:flex-start;padding:12px 0;border-top:1px solid #EFEBE4"><span style="color:var(--g);margin-top:2px">${ic(i, 18)}</span><div class="col" style="gap:2px"><b style="font-size:13.5px">${t}</b><span class="small muted" style="line-height:1.7">${esc(d)}</span></div></div>`).join('')}</div>
+  <div class="card" style="padding:4px 14px"><h2 class="h3" style="padding-top:12px">سياسة المتجر</h2>${policy.map(([i, t, d]) => `<div class="row" style="gap:10px;align-items:flex-start;padding:12px 0;border-top:1px solid #EFEBE4"><span style="color:var(--g);margin-top:2px">${ic(i, 18)}</span><div class="col" style="gap:2px"><b style="font-size:13.5px">${t}</b><div class="small muted" style="line-height:1.7">${d && d.html ? d.html : esc(d)}</div></div></div>`).join('')}</div>
   ${S.deposit_note ? `<div class="note n-info small">${ic('lock', 14)} ${esc(S.deposit_note)}</div>` : ''}
 
   <div class="card pad col" style="gap:8px" id="revs"><div class="sk" style="height:60px"></div></div>
