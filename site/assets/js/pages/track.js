@@ -1,5 +1,5 @@
-import { sb, $, $$, esc, ic, chrome, qs, money, toast, sheet, errMsg, busy, waLink, normPhone, myOrders, me, ORDER_STATUS, FULFILL, CASE_KINDS, whenAr, dayAr, ago, stars, trackUrl, copy, confirmBox, setTitle, CONFIGURED, PUSH } from '../core.js?v=25';
-import { gmaps } from '../map.js?v=25';
+import { sb, $, $$, esc, ic, chrome, qs, money, toast, sheet, errMsg, busy, waLink, normPhone, myOrders, me, ORDER_STATUS, FULFILL, CASE_KINDS, whenAr, dayAr, ago, stars, trackUrl, copy, confirmBox, setTitle, CONFIGURED, PUSH } from '../core.js?v=26';
+import { gmaps } from '../map.js?v=26';
 
 chrome({ tab: 'orders', search: false });
 const app = $('#app');
@@ -69,7 +69,7 @@ function nudgeMsg() {
 async function pushRow() {
   const el = $('#pushT'); if (!el) return;
   const st = await PUSH.state();
-  if (st === 'soon' || st === 'none') return;
+  if (st === 'soon' || st === 'none' || st === 'old') return;
   el.innerHTML = `<div class="card pad row between wrapx" style="gap:8px">${st === 'on' ? `<span class="small">${ic('bell', 16)} بيوصلك تنبيه إذا تغيّر طلبك</span>`
     : st === 'install' ? `<span class="small muted" style="line-height:1.8">${ic('bell', 16)} تبي تنبيه إذا تغيّر طلبك؟ في الآيفون: زر المشاركة › إضافة إلى الشاشة الرئيسية، وافتح الطلب من هناك.</span>`
     : st === 'blocked' ? `<span class="small muted">${ic('bell', 16)} التنبيهات مقفلة من إعدادات المتصفح</span>`
@@ -88,7 +88,7 @@ function render() {
 <div class="statusband ${head}">
   <span class="small" style="color:#CFE0D6">طلب ${esc(O.number)} · ${esc(O.store.name)}</span>
   <strong style="font-size:22px">${st[0]}</strong>
-  <span class="small" style="color:#E3EEE8;line-height:1.7">${O.status === 'new' ? 'ينتظر تأكيد التاجر. إذا ما رد خلال 24 ساعة ينلغي تلقائياً.' : O.due_at && !bad && O.status !== 'delivered' ? 'الموعد المتفق عليه: ' + whenAr(O.due_at) : O.status === 'delivered' ? 'نتمنى إن الطلب عجبك' : esc(O.reason || '')}${O.earliest_date && O.status === 'new' ? `<br>أقرب موعد ممكن: ${dayAr(O.earliest_date)}` : ''}</span>
+  <span class="small" style="color:#E3EEE8;line-height:1.7">${O.status === 'new' ? (O.opens_at && new Date(O.opens_at) > Date.now() ? `المتجر مسكّر الحين ويفتح ${whenAr(O.opens_at)}. التاجر يرد عليك بعدها، ومهلة الـ 24 ساعة تبدأ من وقت الفتح.` : 'ينتظر تأكيد التاجر. إذا ما رد خلال 24 ساعة ينلغي تلقائياً.') : O.due_at && !bad && O.status !== 'delivered' ? 'الموعد المتفق عليه: ' + whenAr(O.due_at) : O.status === 'delivered' ? 'نتمنى إن الطلب عجبك' : esc(O.reason || '')}${O.earliest_date && O.status === 'new' ? `<br>أقرب موعد ممكن: ${dayAr(O.earliest_date)}` : ''}</span>
 </div>
 
 ${pend ? `<div class="card pad col" style="gap:10px;border:2px solid var(--gold)"><b class="h3">${ic('alert', 18)} التاجر يقترح تعديل</b><p style="margin:0;line-height:1.8">${esc(O.proposal.note)}</p>${O.proposal.total != null ? `<div class="kv"><span>المجموع الجديد</span><b class="num">${money(O.proposal.total)}</b></div>` : ''}

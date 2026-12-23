@@ -1,5 +1,5 @@
-import { sb, $, $$, esc, ic, chrome, money, img, initial, tint, cart, toast, sheet, share, track, waLink, qs, catName, loadCats, MODES, visitor, errMsg, busy, storeUrl, setTitle, prodCard, bindAdds, favBtn, bindFavs, licBadge, levelBadge, stars, productUrl, CONFIGURED, countAr, pathParam } from '../core.js?v=25';
-import { showMap, gmaps } from '../map.js?v=25';
+import { sb, $, $$, esc, ic, chrome, money, img, initial, tint, cart, toast, sheet, share, track, waLink, qs, catName, loadCats, MODES, visitor, errMsg, busy, storeUrl, setTitle, prodCard, bindAdds, favBtn, bindFavs, licBadge, levelBadge, stars, productUrl, CONFIGURED, countAr, pathParam , feesText, openInfo, DAYS_AR, timeAr } from '../core.js?v=26';
+import { showMap, gmaps } from '../map.js?v=26';
 
 chrome({ active: 'market', tab: 'market', search: false });
 const app = $('#app');
@@ -44,10 +44,12 @@ function render() {
     S.website && ['globe', 'الموقع', /^https?:/.test(S.website) ? S.website : 'https://' + S.website],
     S.public_email && ['mail', S.public_email, 'mailto:' + S.public_email]
   ].filter(Boolean);
-  const fee = S.fee_amount != null ? (S.fee_amount > 0 ? money(S.fee_amount) : 'مجاني') : S.delivery_fee || '';
+  const fee = S.delivery_fees ? feesText(S) : S.fee_amount != null ? (S.fee_amount > 0 ? money(S.fee_amount) : 'مجاني') : S.delivery_fee || '';
+  const oi = openInfo(S.hours);
   const info = [
     [ic('pin', 16), [S.area, S.emirate].filter(Boolean).join('، ')],
     S.delivers && [ic('truck', 16), `يوصل${fee ? ' · ' + fee : ''}${S.free_over ? ` · مجاني فوق ${money(S.free_over)}` : ''}`],
+    oi && [ic('clock', 16), oi.label],
     S.pickup && [ic('store', 16), 'استلام من التاجر'],
     S.prep_time && [ic('clock', 16), 'التجهيز: ' + S.prep_time],
     S.min_order && [ic('cart', 16), 'أقل طلب: ' + money(S.min_order)],
@@ -85,9 +87,10 @@ function render() {
   </section>
   <aside class="col" style="gap:14px">
     <div class="card pad col" style="gap:8px" id="policy"><h2 class="h3">سياسة المتجر</h2>
-      ${[['truck', 'التوصيل والاستلام', [S.delivers ? 'التاجر يوصل' + (fee ? ` (${fee})` : '') : 'ما يوصل', S.pickup ? 'استلام من التاجر متاح' : '', S.courier_ok ? 'تقدر ترسل مندوبك' : '', S.delivery_note || ''].filter(Boolean).join('. ')],
+      ${[['truck', 'التوصيل والاستلام', [S.delivers ? 'التاجر يوصل' + (fee ? ` (${fee})` : '') + (S.delivery_fees && S.delivery_fee ? ` · ${S.delivery_fee}` : '') : 'ما يوصل', S.pickup ? 'استلام من التاجر متاح' : '', S.courier_ok ? 'تقدر ترسل مندوبك' : '', S.delivery_note || ''].filter(Boolean).join('. ')],
          ['ban', 'الإلغاء', S.policy_cancel || 'تقدر تلغي قبل ما يأكد التاجر. بعد التأكيد بالاتفاق معه.'],
          ['alert', 'إذا فيه مشكلة', S.policy_return || 'تفتح مشكلة على الطلب خلال 48 ساعة من الاستلام.'],
+         S.hours && ['clock', 'ساعات العمل', DAYS_AR.map((d, i) => `${d}: ${S.hours[i] ? timeAr(S.hours[i][0]) + ' إلى ' + timeAr(S.hours[i][1]) : 'إجازة'}`).join('\n')],
          S.deposit_note && ['lock', 'العربون', S.deposit_note]].filter(Boolean).map(([i, t, d]) => `<div class="row" style="gap:10px;align-items:flex-start;padding-top:8px;border-top:1px solid #F0EBE2"><span style="color:var(--g);margin-top:2px">${ic(i, 17)}</span><div class="col" style="gap:2px"><b style="font-size:13.5px">${t}</b><span class="small muted" style="line-height:1.7;white-space:pre-line">${esc(d)}</span></div></div>`).join('')}
     </div>
     <div class="card pad col" style="gap:6px"><div class="row between"><h2 class="h3">التقييمات</h2>${rating ? `<span class="row small" style="gap:6px">${stars(rating)} <b>${rating}</b></span>` : ''}</div>

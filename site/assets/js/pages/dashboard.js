@@ -1,14 +1,14 @@
-import { sb, $, $$, esc, ic, qs, money, n, ago, dateAr, whenAr, dayAr, toast, sheet, confirmBox, share, copy, busy, errMsg, waLink, waShare, normPhone, localPhone, thumb, initial, loadCats, brand, logout as doLogout, EMIRATES, MODES, ORDER_STATUS, OPEN_STATUSES, FULFILL, PLANS, PRICES, LEVELS, ALLERGENS, FOOD_CATS, CASE_KINDS, kindOf, EX, exFor, optGroups, missingInfo, storeUrl, trackUrl, levelBadge, stars, SUPPORT_WHATSAPP, setTitle, CONFIGURED, countAr, viewRouter , pushCard, ding } from '../core.js?v=25';
-import { uploadImage, removeImage, compress } from '../image.js?v=25';
-import { pickMap, gmaps } from '../map.js?v=25';
-import { supportList, newTicket } from '../support.js?v=25';
+import { sb, $, $$, esc, ic, qs, money, n, ago, dateAr, whenAr, dayAr, toast, sheet, confirmBox, share, copy, busy, errMsg, waLink, waShare, normPhone, localPhone, thumb, initial, loadCats, brand, logout as doLogout, EMIRATES, MODES, ORDER_STATUS, OPEN_STATUSES, FULFILL, PLANS, PRICES, LEVELS, ALLERGENS, FOOD_CATS, CASE_KINDS, kindOf, EX, exFor, optGroups, missingInfo, storeUrl, trackUrl, levelBadge, stars, SUPPORT_WHATSAPP, setTitle, CONFIGURED, countAr, viewRouter , pushCard, ding, REGIONS, feesText, DAYS_AR, openInfo } from '../core.js?v=26';
+import { uploadImage, removeImage, compress } from '../image.js?v=26';
+import { pickMap, gmaps } from '../map.js?v=26';
+import { supportList, newTicket } from '../support.js?v=26';
 
 const app = $('#app');
 let U, S, LOC, CATS = [], COUNTS = {};
 const NAV = [
   ['home', 'الرئيسية', 'home'], ['orders', 'الطلبات', 'orders'], ['products', 'المنتجات', 'box'], ['store', 'بيانات المتجر', 'store'],
   ['ops', 'التوصيل والسياسات', 'truck'], ['reviews', 'التقييمات والمشاكل', 'star'], ['share', 'المشاركة و QR', 'qr'],
-  ['license', 'الرخصة', 'shield'], ['support', 'الدعم الفني', 'help']
+  ['license', 'الرخصة', 'shield'], ['partners', 'شركات التوصيل والموردين', 'users'], ['support', 'الدعم الفني', 'help']
 ];
 const isPaid = () => true; // الباقات مؤجلة: كل الميزات مجانية
 const logout = () => doLogout();
@@ -121,7 +121,7 @@ async function vHome() {
   const delivSet = S.delivers || S.pickup || S.courier_ok;
   const checks = [
     [!!S.logo_url, 'أضف شعار متجرك', '#store'], [(pc || 0) >= 3, 'أضف 3 منتجات على الأقل', '#products'],
-    [delivSet && (S.fee_amount != null || !S.delivers), 'حدد التوصيل ورسومه', '#ops'], [!!S.policy_cancel, 'اكتب سياسة الإلغاء', '#ops'],
+    [delivSet && (!S.delivers || !!S.delivery_fees || S.fee_amount != null), 'حدد التوصيل ورسومه', '#ops'], [!!S.policy_cancel, 'اكتب سياسة الإلغاء', '#ops'],
     [!!LOC, 'حدد موقعك للمندوب', '#ops'], [['approved', 'pending'].includes(S.license_status), 'ارفع رخصتك', '#license']
   ];
   const done = checks.filter(c => c[0]).length;
@@ -224,7 +224,7 @@ ${custLine(o)}
 <div class="col" style="gap:2px">${o.items.map(i => `<div class="kv"><span>${esc(i.name)}${i.opt ? ` <span class="badge b-new">${esc(i.opt)}</span>` : ''} × ${i.qty}</span><span class="num">${i.price != null ? money(i.price * i.qty) : 'حسب الاتفاق'}</span></div>`).join('')}
 ${o.fulfillment === 'delivery' ? `<div class="kv"><span>التوصيل</span><span class="num">${o.delivery_fee == null ? 'حسب الاتفاق' : o.delivery_fee > 0 ? money(o.delivery_fee) : 'مجاني'}</span></div>` : ''}
 <div class="kv tot"><span>الإجمالي</span><span class="num">${money(total)}</span></div>${o.proposal_status === 'accepted' ? '<span class="tiny muted">بعد التعديل اللي وافق عليه العميل</span>' : ''}</div>
-<div class="row wrapx" style="gap:6px"><span class="badge b-new">${ic(o.fulfillment === 'pickup' ? 'store' : 'truck', 12)} ${FULFILL[o.fulfillment]}</span>${o.customer_area ? `<span class="badge b-new">${ic('pin', 12)} ${esc(o.customer_area)}</span>` : ''}${o.preferred_time ? `<span class="badge b-gold">${ic('clock', 12)} يفضل: ${esc(o.preferred_time)}</span>` : ''}${o.earliest_date ? `<span class="badge b-gold">أقرب موعد: ${dayAr(o.earliest_date)}</span>` : ''}${o.due_at ? `<span class="badge b-ok">${ic('clock', 12)} الموعد: ${whenAr(o.due_at)}</span>` : ''}</div>
+<div class="row wrapx" style="gap:6px"><span class="badge b-new">${ic(o.fulfillment === 'pickup' ? 'store' : 'truck', 12)} ${FULFILL[o.fulfillment]}</span>${o.customer_area || o.customer_emirate ? `<span class="badge b-new">${ic('pin', 12)} ${esc([o.customer_area, o.customer_emirate].filter(Boolean).join('، '))}</span>` : ''}${o.opens_at && new Date(o.opens_at) > new Date(o.created_at) && o.status === 'new' ? `<span class="badge b-warn">${ic('clock', 12)} انطلب والمتجر مسكّر</span>` : ''}${o.preferred_time ? `<span class="badge b-gold">${ic('clock', 12)} يفضل: ${esc(o.preferred_time)}</span>` : ''}${o.earliest_date ? `<span class="badge b-gold">أقرب موعد: ${dayAr(o.earliest_date)}</span>` : ''}${o.due_at ? `<span class="badge b-ok">${ic('clock', 12)} الموعد: ${whenAr(o.due_at)}</span>` : ''}</div>
 ${o.items.some(i => (i.allergens || []).length) ? `<div class="row wrapx" style="gap:6px"><span class="small">مسببات حساسية:</span>${[...new Set(o.items.flatMap(i => i.allergens || []))].map(a => `<span class="alg">${ALLERGENS[a] || esc(a)}</span>`).join('')}</div>` : ''}
 ${o.customer_note ? `<div class="note n-info small" style="white-space:pre-line">${ic('edit', 13)} ${esc(o.customer_note)}</div>` : ''}
 ${o.decline_reason && !OPEN_STATUSES.includes(o.status) ? `<div class="note n-bad small">${esc(o.decline_reason)}</div>` : ''}
@@ -544,7 +544,7 @@ const POLICY_T = {
   ret: ['إذا وصلك المنتج تالف أو مختلف عن الوصف، كلمنا خلال 48 ساعة مع صورة ونعوضك أو نرجع المبلغ.', 'الأكل ما يسترجع بعد الاستلام، بس إذا فيه مشكلة في الجودة كلمنا خلال يوم ونحلها.', 'الاستبدال خلال 3 أيام إذا المنتج بحالته الأصلية.']
 };
 async function vOps() {
-  const emSel = S.delivery_emirates || [];
+  const emSel = S.delivery_emirates || [], FEES = S.delivery_fees, HRS = S.hours;
   $('#view').innerHTML = `${H('التوصيل والسياسات', 'هذا اللي يشوفه العميل قبل ما يطلب، ويمنع الخلاف بعدين')}
 <form id="of" class="col" style="gap:14px" novalidate>
 <div class="card pad col" style="gap:12px"><b class="h3">حالة المتجر الحين</b>
@@ -552,13 +552,18 @@ async function vOps() {
   <div class="field" id="cuW" ${S.mode === 'closed' ? '' : 'hidden'}><label class="label" for="cu">مغلق لين تاريخ (اختياري)</label><input class="input" type="date" id="cu" value="${S.closed_until || ''}"></div>
   <div class="field"><label class="label" for="nt">رسالة للعملاء (اختياري)</label><input class="input" id="nt" maxlength="140" value="${esc(S.notice || '')}" placeholder="مثال: طلبات العيد تنقفل يوم 5"></div>
 </div>
+<div class="card pad col" style="gap:10px"><b class="h3">ساعات العمل</b>
+  <label class="switch"><input type="checkbox" id="hrOn" ${HRS ? 'checked' : ''}><span class="tr"></span><span>عندي ساعات عمل محددة</span></label>
+  <span class="hint">إذا طفيتها، متجرك يبين مفتوح دايماً. الطلب اللي يجيك والمتجر مسكّر يوصلك عادي، والعميل يشوف متى تفتح، ومهلة الـ 24 ساعة تبدأ من وقت الفتح.</span>
+  <div class="col" id="hrBox" style="gap:6px" ${HRS ? '' : 'hidden'}>${DAYS_AR.map((d, i) => { const r = (HRS || {})[i]; const on = HRS ? !!r : true; return `<div class="col" style="gap:6px;padding:6px 0;border-bottom:1px solid #F0EBE2"><label class="chip" style="cursor:pointer;justify-content:flex-start;align-self:flex-start"><input type="checkbox" data-hd="${i}" ${on ? 'checked' : ''} style="accent-color:var(--g)"> ${d}</label><div class="row" style="gap:6px;align-items:center"><input class="input grow" type="time" data-hs="${i}" value="${r ? r[0] : '16:00'}" style="min-width:0" aria-label="${d} من" ${on ? '' : 'disabled'}><span class="small muted">إلى</span><input class="input grow" type="time" data-he="${i}" value="${r ? r[1] : '23:00'}" style="min-width:0" aria-label="${d} إلى" ${on ? '' : 'disabled'}></div></div>`; }).join('')}<span class="hint">إذا تسكّر بعد نص الليل، اكتب وقت السكّر عادي (مثلاً 4 العصر إلى 2 الفجر).</span></div>
+</div>
 <div class="card pad col" style="gap:12px"><b class="h3">طرق الاستلام</b>
   <label class="switch"><input type="checkbox" id="dv" ${S.delivers ? 'checked' : ''}><span class="tr"></span><span>أوصل بنفسي</span></label>
   <div class="col" id="dvBox" style="gap:10px;padding-inline-start:12px;border-inline-start:3px solid var(--line)" ${S.delivers ? '' : 'hidden'}>
-    <div class="g sm-2" style="gap:10px"><div class="field"><label class="label" for="fa">رسوم التوصيل (درهم)</label><input class="input" id="fa" inputmode="decimal" value="${S.fee_amount ?? ''}" placeholder="فاضي = حسب المنطقة"><span class="hint">اكتب 0 إذا التوصيل مجاني.</span></div>
-    <div class="field"><label class="label" for="fo">مجاني فوق (درهم)</label><input class="input" id="fo" inputmode="decimal" value="${S.free_over ?? ''}" placeholder="اختياري"></div></div>
-    <div class="field"><span class="label">أوصل لـ</span><div class="row wrapx" style="gap:8px">${EMIRATES.map(e => `<label class="chip" style="cursor:pointer"><input type="checkbox" data-em value="${e}" ${emSel.includes(e) || (!emSel.length && e === S.emirate) ? 'checked' : ''} style="accent-color:var(--g)"> ${e}</label>`).join('')}</div></div>
-    <div class="field"><label class="label" for="df">تفاصيل التوصيل (اختياري)</label><input class="input" id="df" maxlength="40" value="${esc(S.delivery_fee || '')}" placeholder="مثال: 15 داخل العين، 30 لأبوظبي"></div>
+    <div class="field"><span class="label">الإمارات اللي توصل لها وسعر التوصيل</span><span class="hint">اختر الإمارة واكتب سعرها بالدرهم. الخانة الفاضية = توصيل مجاني.</span>
+      <div class="col" style="gap:6px;margin-top:6px">${REGIONS.map(r => { const on = FEES ? r in FEES : (emSel.includes(r) || (!emSel.length && r === S.emirate)); const v = FEES ? (FEES[r] ?? '') : (on && S.fee_amount != null ? S.fee_amount : ''); return `<div class="row" style="gap:8px;align-items:center"><label class="chip grow" style="cursor:pointer;justify-content:flex-start"><input type="checkbox" data-rg value="${r}" ${on ? 'checked' : ''} style="accent-color:var(--g)"> ${r}</label><input class="input" data-rf="${r}" inputmode="decimal" style="width:96px;text-align:center" value="${v}" placeholder="مجاني" aria-label="سعر التوصيل لـ ${r}" ${on ? '' : 'disabled'}><span class="small muted">درهم</span></div>`; }).join('')}</div></div>
+    <div class="field"><label class="label" for="fo">مجاني فوق (درهم)</label><input class="input" id="fo" inputmode="decimal" value="${S.free_over ?? ''}" placeholder="فاضي = ما فيه"><span class="hint">إذا الطلب وصل هذا المبلغ، التوصيل مجاني لكل الإمارات.</span></div>
+    <div class="field"><label class="label" for="df">مين يوصل؟ (اختياري)</label><input class="input" id="df" maxlength="40" value="${esc(S.delivery_fee || '')}" placeholder="مثال: أوصل بنفسي، أو مندوب: سالم 05xxxxxxxx"></div>
   </div>
   <label class="switch"><input type="checkbox" id="pk" ${S.pickup ? 'checked' : ''}><span class="tr"></span><span>العميل يقدر يستلم مني</span></label>
   <span class="hint" style="margin-top:-6px">الموقع يوصل العميل بس بعد ما تأكد طلبه.</span>
@@ -603,15 +608,25 @@ async function vOps() {
     navigator.geolocation.getCurrentPosition(p => { busy(b, false); picker && picker.set(p.coords.latitude, p.coords.longitude, true); }, () => { busy(b, false); toast('ما قدرنا نحدد موقعك. اسمح للمتصفح', true); }, { enableHighAccuracy: true, timeout: 15000 });
   };
   const num = v => { v = String(v).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(',', '.').trim(); return v === '' ? null : Number(v); };
+  $$('[data-rg]').forEach(c => c.onchange = () => { const f = $(`[data-rf="${c.value}"]`); f.disabled = !c.checked; if (c.checked) f.focus(); });
+  $('#hrOn').onchange = e => $('#hrBox').hidden = !e.target.checked;
+  $$('[data-hd]').forEach(c => c.onchange = () => $$(`[data-hs="${c.dataset.hd}"],[data-he="${c.dataset.hd}"]`).forEach(x => x.disabled = !c.checked));
   $('#of').onsubmit = async ev => {
     ev.preventDefault();
     const mode = $('[name=mode]:checked').value;
-    const fee = num($('#fa').value), fo = num($('#fo').value), mo = num($('#mo').value);
-    if ([fee, fo, mo].some(x => x != null && (isNaN(x) || x < 0))) return $('#oerr').textContent = 'الرسوم والمبالغ لازم تكون أرقام';
+    const fo = num($('#fo').value), mo = num($('#mo').value);
+    const fees = {}; let badFee = false;
+    $$('[data-rg]:checked').forEach(c => { const v = num($(`[data-rf="${c.value}"]`).value); if (v != null && (isNaN(v) || v < 0)) badFee = true; fees[c.value] = v; });
+    if (badFee) return $('#oerr').textContent = 'سعر التوصيل لازم يكون رقم';
+    let hours = null;
+    if ($('#hrOn').checked) { hours = {}; $$('[data-hd]:checked').forEach(c => { const i = c.dataset.hd, a = $(`[data-hs="${i}"]`).value, b = $(`[data-he="${i}"]`).value; if (a && b && a !== b) hours[i] = [a, b]; }); if (!Object.keys(hours).length) return $('#oerr').textContent = 'اختر يوم واحد على الأقل في ساعات العمل، أو طفّ ساعات العمل'; }
+    if ([fo, mo].some(x => x != null && (isNaN(x) || x < 0))) return $('#oerr').textContent = 'الرسوم والمبالغ لازم تكون أرقام';
     const delivers = $('#dv').checked, pickup = $('#pk').checked, courier_ok = $('#co').checked;
     if (!delivers && !pickup && !courier_ok) return $('#oerr').textContent = 'اختر طريقة استلام وحدة على الأقل';
+    if (delivers && !Object.keys(fees).length) return $('#oerr').textContent = 'اختر إمارة وحدة على الأقل للتوصيل';
+    const emOf = r => ['العين', 'الغربية'].includes(r) ? 'أبوظبي' : r;
     const row = { mode, closed_until: mode === 'closed' ? ($('#cu').value || null) : null, notice: $('#nt').value.trim() || null, delivers, pickup, courier_ok,
-      fee_amount: delivers ? fee : null, free_over: delivers ? fo : null, delivery_emirates: delivers ? $$('[data-em]:checked').map(c => c.value) : [], delivery_fee: $('#df').value.trim() || null,
+      fee_amount: null, delivery_fees: delivers ? fees : null, hours, free_over: delivers ? fo : null, delivery_emirates: delivers ? [...new Set(Object.keys(fees).map(emOf))] : [], delivery_fee: $('#df').value.trim() || null,
       prep_time: $('#pt').value.trim() || null, min_order: mo, delivery_note: $('#dn').value.trim() || null,
       policy_cancel: $('#pc').value.trim() || null, policy_return: $('#pr').value.trim() || null, deposit_note: $('#dp').value.trim() || null };
     const vis = $('#vis'); if (!vis.disabled) row.status = vis.checked ? 'active' : 'disabled';
@@ -624,6 +639,27 @@ async function vOps() {
     S = r1.data; if (r2.data) LOC = r2.data; hdr();
     toast('انحفظ');
   };
+}
+
+// ---------- شركات التوصيل والموردين (للتجار بس) ----------
+let pTab = 'delivery';
+async function vPartners() {
+  const { data, error } = await sb.from('partners').select('*').eq('is_active', true).order('is_featured', { ascending: false }).order('created_at');
+  if (error) throw error;
+  if (CUR() !== 'partners') return;
+  const ALLP = data || [];
+  const K = { delivery: ['شركات التوصيل والمناديب', p => ['delivery', 'courier'].includes(p.kind)], supplier: ['الموردين', p => p.kind === 'supplier'] };
+  const list = ALLP.filter(K[pTab][1]);
+  const msg = pTab === 'supplier' ? `السلام عليكم، أنا ${S.name} من سوق المشاريع. أبي عرض سعر على:` : `السلام عليكم، أنا ${S.name} من سوق المشاريع (${S.emirate || ''}). أبي أعرف أسعار التوصيل عندكم.`;
+  $('#view').innerHTML = `${H('شركات التوصيل والموردين', 'شركاء سوق المشاريع. تواصل معهم مباشرة على الواتساب')}
+<div class="tabs" role="tablist" style="max-width:420px;margin-bottom:14px">${Object.entries(K).map(([k, [l, f]]) => `<button role="tab" data-pt="${k}" aria-selected="${k === pTab}">${l} (${ALLP.filter(f).length})</button>`).join('')}</div>
+<div class="g sm-2" style="gap:12px">${list.length ? list.map(p => `<article class="card pad col" style="gap:8px">
+<div class="row" style="gap:10px"><span style="width:46px;height:46px;border-radius:12px;background:#EAF2EE;color:var(--g);overflow:hidden;display:flex;align-items:center;justify-content:center;flex:none">${p.logo_url ? `<img src="${esc(p.logo_url)}" alt="" style="width:100%;height:100%;object-fit:cover">` : ic('truck', 22)}</span><div class="grow col" style="gap:2px"><b>${esc(p.name)}</b>${p.is_featured ? '<span class="badge b-feat" style="align-self:flex-start">شريك مميز</span>' : ''}</div></div>
+${p.services ? `<span class="small" style="font-weight:700">${esc(p.services)}</span>` : ''}${p.about ? `<p class="small muted clamp2" style="margin:0;line-height:1.8">${esc(p.about)}</p>` : ''}
+<span class="tiny muted">${ic('pin', 12)} ${p.emirates?.length ? p.emirates.map(esc).join('، ') : 'كل الإمارات'}</span>
+<div class="row wrapx" style="gap:8px;margin-top:auto">${p.whatsapp ? `<a class="btn btn-wa btn-sm grow" href="${waLink(p.whatsapp, msg)}" target="_blank" rel="noopener">${ic('wa', 16)} اطلب عرض سعر</a>` : ''}${p.phone ? `<a class="btn btn-l btn-sm" href="tel:${esc(p.phone)}">${ic('phone', 16)} اتصال</a>` : ''}</div>
+</article>`).join('') : `<div class="card empty" style="grid-column:1/-1"><b>ما فيه شركاء هنا للحين</b>نضيفهم أول بأول.</div>`}</div>`;
+  $$('[data-pt]').forEach(b => b.onclick = () => { pTab = b.dataset.pt; vPartners(); });
 }
 
 // ---------- التقييمات والمشاكل والمستوى ----------
@@ -809,5 +845,5 @@ ${ok ? `<div class="note n-ok small">الدعم يقدر يعدل متجرك ل�
   go();
 }
 
-const VIEWS = { home: vHome, orders: vOrders, products: vProducts, store: vStore, ops: vOps, reviews: vReviews, share: vShare, license: vLicense, support: vSupport };
+const VIEWS = { partners: vPartners, home: vHome, orders: vOrders, products: vProducts, store: vStore, ops: vOps, reviews: vReviews, share: vShare, license: vLicense, support: vSupport };
 boot();

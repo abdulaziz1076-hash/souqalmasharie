@@ -1,9 +1,9 @@
-import { sb, $, $$, esc, ic, chrome, money, cart, toast, sheet, errMsg, busy, waLink, normPhone, localPhone, thumb, initial, siteUrl, track, MODES, FULFILL, FOOD_CATS, ALLERGENS, myOrders, me, myRole, trackUrl, licBadge, CONFIGURED, exFor, kindOf } from '../core.js?v=25';
-import { gmaps } from '../map.js?v=25';
+import { sb, $, $$, esc, ic, chrome, money, cart, toast, sheet, errMsg, busy, waLink, normPhone, localPhone, thumb, initial, siteUrl, track, MODES, FULFILL, FOOD_CATS, ALLERGENS, myOrders, me, myRole, trackUrl, licBadge, CONFIGURED, exFor, kindOf , REGIONS, feeFor, openInfo } from '../core.js?v=26';
+import { gmaps } from '../map.js?v=26';
 
 chrome({ tab: 'cart', search: false });
 const app = $('#app');
-const ME = { ...me.get(), loc: sessionStorage.getItem('sq_loc') || '', when: '' };
+const ME = { region: '', ...me.get(), loc: sessionStorage.getItem('sq_loc') || '', when: '' };
 let STORES = {}, LIVE = {}, CHOICE = JSON.parse(sessionStorage.getItem('sq_fulfill') || '{}');
 
 async function load() {
@@ -11,7 +11,7 @@ async function load() {
   if (!items.length) return draw();
   const sids = [...new Set(items.map(i => i.store_id))];
   const [{ data: st }, { data: pr }, role] = await Promise.all([
-    sb.from('stores').select('id,slug,name,whatsapp,phone,mode,status,min_order,delivery_fee,fee_amount,free_over,pickup,delivers,courier_ok,emirate,category,license_status,policy_cancel').in('id', sids),
+    sb.from('stores').select('id,slug,name,whatsapp,phone,mode,status,min_order,delivery_fee,fee_amount,free_over,delivery_fees,hours,pickup,delivers,courier_ok,emirate,category,license_status,policy_cancel').in('id', sids),
     sb.from('products').select('id,name,price,is_available,images,stock,option_values,allergens,prep_days,category').in('id', [...new Set(items.map(i => i.id))]),
     myRole().catch(() => null)
   ]);
@@ -25,8 +25,14 @@ async function load() {
 const fulfillOpts = s => [['delivery', s.delivers], ['pickup', s.pickup], ['courier', s.courier_ok]].filter(x => x[1]).map(x => x[0]);
 function feeOf(s, total, f) {
   if (f !== 'delivery') return 0;
-  if (s.free_over != null && total >= s.free_over) return 0;
-  return s.fee_amount;
+  return feeFor(s, ME.region, total);
+}
+// نص خيار التوصيل
+function delivText(s, total) {
+  if (!s.delivery_fees) return s.fee_amount != null ? (feeOf(s, total, 'delivery') ? money(feeOf(s, total, 'delivery')) : 'مجاني') : (s.delivery_fee || 'حسب المنطقة');
+  if (!ME.region) return 'اختر إمارتك تحت عشان يطلع سعر التوصيل';
+  const fee = feeOf(s, total, 'delivery');
+  return fee == null ? `ما يوصل لـ ${ME.region}` : `${ME.region}: ${fee ? money(fee) : 'مجاني'}`;
 }
 
 function draw() {
@@ -49,6 +55,7 @@ ${hasFood ? `<div class="note n-warn small row" style="gap:10px;align-items:flex
   <h2 class="h3">بياناتك</h2>
   <div class="field"><label class="label" for="cname">الاسم <span style="color:var(--bad)">*</span></label><input class="input" id="cname" value="${esc(ME.name)}" autocomplete="name" maxlength="60" required></div>
   <div class="field"><label class="label" for="cwa">رقم الجوال (واتساب) <span style="color:var(--bad)">*</span></label><input class="input" id="cwa" value="${esc(ME.phone)}" inputmode="tel" autocomplete="tel" placeholder="05xxxxxxxx" dir="ltr" style="text-align:right" required><span class="hint">التاجر يتواصل معك عليه، وبه تتابع طلبك بدون حساب.</span></div>
+  <div class="field"><label class="label" for="cem">إمارتك</label><select class="input" id="cem"><option value="">اختر</option>${REGIONS.map(r => `<option ${r === ME.region ? 'selected' : ''}>${r}</option>`).join('')}</select><span class="hint">عشان يطلع سعر التوصيل الصح</span></div>
   <div class="field"><label class="label" for="carea">المنطقة <span class="small muted">(اختياري)</span></label><input class="input" id="carea" value="${esc(ME.area)}" maxlength="80" placeholder="مثلاً: خليفة أ، أبوظبي"></div>
   <div class="field"><label class="label" for="cwhen">الموعد اللي يناسبك <span class="small muted">(اختياري)</span></label><input class="input" id="cwhen" maxlength="80" placeholder="مثلاً: بكرة بعد العصر"><span class="hint">التاجر يأكد الموعد أو يقترح غيره.</span></div>
   <div class="field"><span class="label">موقع التوصيل <span class="small muted">(اختياري)</span></span><div id="locBox">${locView()}</div></div>
@@ -74,6 +81,8 @@ function group(sid, list) {
   const opts = s ? fulfillOpts(s) : [];
   let f = CHOICE[sid]; if (!opts.includes(f)) f = opts[0];
   const fee = s && f ? feeOf(s, total, f) : 0;
+  const noArea = f === 'delivery' && s?.delivery_fees && (!ME.region || fee == null);
+  const oi = s ? openInfo(s.hours) : null;
   const prep = Math.max(0, ...list.map(i => LIVE[i.id]?.prep_days || 0));
   const algs = [...new Set(list.flatMap(i => LIVE[i.id]?.allergens || []))];
   const note = sessionStorage.getItem('sq_note_' + sid) || '';
@@ -91,19 +100,21 @@ function group(sid, list) {
 ${algs.length ? `<div class="row wrapx" style="gap:6px"><span class="small">يحتوي على:</span>${algs.map(a => `<span class="alg">${ALLERGENS[a] || esc(a)}</span>`).join('')}</div>` : ''}
 ${prep ? `<div class="note n-gold small">${ic('clock', 14)} فيه منتجات تحتاج ${prep} ${prep === 1 ? 'يوم' : 'أيام'} تحضير، فأقرب موعد ${new Date(Date.now() + prep * 864e5).toLocaleDateString('ar-AE', { weekday: 'long', day: 'numeric', month: 'long' })}.</div>` : ''}
 ${opts.length ? `<fieldset style="border:0;padding:0;margin:0" class="col"><legend class="label">طريقة الاستلام</legend><div class="col" style="gap:8px">${opts.map(k => {
-    const d = { delivery: s.fee_amount != null ? (feeOf(s, total, 'delivery') ? money(feeOf(s, total, 'delivery')) : 'مجاني') : (s.delivery_fee || 'حسب المنطقة'), pickup: 'مجاناً، الموقع يوصلك بعد التأكيد', courier: 'أنت ترسل المندوب، والتاجر يشاركه موقع الاستلام' }[k];
+    const d = { delivery: delivText(s, total), pickup: 'مجاناً، الموقع يوصلك بعد التأكيد', courier: 'أنت ترسل المندوب، والتاجر يشاركه موقع الاستلام' }[k];
     return `<label class="choice"><input type="radio" name="f${sid}" value="${k}" ${k === f ? 'checked' : ''}><span class="grow col" style="gap:2px"><b style="font-size:14px">${FULFILL[k]}</b><span class="small muted">${esc(d)}</span></span></label>`;
   }).join('')}</div></fieldset>` : s ? '<div class="note n-warn small">التاجر ما حدد طريقة الاستلام بعد. اسأله على واتساب.</div>' : ''}
 <div class="field"><label class="label" for="n${sid}">ملاحظات للمتجر</label><textarea class="textarea" id="n${sid}" maxlength="300" style="min-height:70px" placeholder="${esc(exFor(list.map(i => LIVE[i.id]?.category).find(Boolean) || s?.category).cart)}">${esc(note)}</textarea></div>
 <div class="col" style="gap:4px;border-top:1px solid #EFEBE4;padding-top:10px">
   <div class="kv"><span>المنتجات</span><span class="num">${total ? money(total) : '—'}${unpriced ? ' + أصناف حسب الاتفاق' : ''}</span></div>
-  ${f === 'delivery' ? `<div class="kv"><span>التوصيل</span><span class="num">${fee == null ? 'حسب الاتفاق' : fee ? money(fee) : 'مجاني'}</span></div>` : ''}
-  <div class="kv tot"><span>الإجمالي</span><span class="num">${money(total + (fee || 0))}${fee == null && f === 'delivery' ? ' + التوصيل' : ''}</span></div>
+  ${f === 'delivery' ? `<div class="kv"><span>التوصيل</span><span class="num">${noArea ? '—' : fee == null ? 'حسب الاتفاق' : fee ? money(fee) : 'مجاني'}</span></div>` : ''}
+  <div class="kv tot"><span>الإجمالي</span><span class="num">${money(total + (fee || 0))}${fee == null && f === 'delivery' && !noArea ? ' + التوصيل' : ''}</span></div>
 </div>
+${noArea && ME.region ? `<div class="note n-warn small">${ic('truck', 14)} التاجر ما يوصل لـ ${esc(ME.region)}. اختر الاستلام${s.courier_ok ? ' أو مندوبك' : ''}.</div>` : ''}
+${oi && !oi.open && !closed ? `<div class="note n-gold small">${ic('clock', 14)} المتجر ${esc(oi.label)}. تقدر ترسل طلبك الحين، والتاجر يرد لما يفتح، ومهلة الـ 24 ساعة تبدأ من وقت الفتح.</div>` : ''}
 ${below ? `<div class="note n-warn small">أقل طلب عند هذا المتجر ${money(s.min_order)}</div>` : ''}
 ${closed ? `<div class="note n-bad small">${s ? 'المتجر مغلق مؤقتاً وما يستقبل طلبات.' : 'المتجر غير متاح حالياً.'}</div>`
       : `<label class="check small"><input type="checkbox" data-agree="${sid}"><span>قريت <a href="/store/${encodeURIComponent(s.slug)}?to=policy" target="_blank" rel="noopener">سياسة المتجر</a>، وفاهم إن الدفع مع التاجر مباشرة والسعر ينقفل وقت الطلب.</span></label>
-<button class="btn btn-p btn-block" data-send="${sid}" ${gone.length || below || !opts.length ? 'disabled' : ''} style="min-height:54px;font-size:16px">أرسل الطلب لـ ${esc(name)}</button>`}
+<button class="btn btn-p btn-block" data-send="${sid}" ${gone.length || below || !opts.length || (noArea && ME.region) ? 'disabled' : ''} style="min-height:54px;font-size:16px">أرسل الطلب لـ ${esc(name)}</button>`}
 </div></section>`;
 }
 
@@ -114,6 +125,7 @@ function bind() {
   $('#cname').oninput = e => me.set('name', ME.name = e.target.value.trim());
   $('#cwa').oninput = e => me.set('phone', ME.phone = e.target.value.trim());
   $('#carea').oninput = e => me.set('area', ME.area = e.target.value.trim());
+  $('#cem').onchange = e => { me.set('region', ME.region = e.target.value); draw(); };
   $('#cwhen').value = ME.when; $('#cwhen').oninput = e => ME.when = e.target.value.trim();
   bindLoc();
   $$('[data-send]').forEach(b => b.onclick = () => send(+b.dataset.send, b));
@@ -141,10 +153,11 @@ async function send(sid, btn) {
   const list = cart.all().filter(i => i.store_id === sid);
   const f = $(`input[name=f${sid}]:checked`)?.value;
   const note = $('#n' + sid).value.trim();
+  if (f === 'delivery' && s?.delivery_fees && !ME.region) { toast('اختر إمارتك عشان نحسب التوصيل', true); $('#cem').focus(); return; }
   busy(btn, true, 'نرسل طلبك…');
   const { data, error } = await sb.rpc('place_order', {
     p_store: sid, p_items: list.map(i => ({ id: i.id, qty: i.qty, opt: i.opt, opts: i.opts || null })), p_phone: phone, p_name: ME.name,
-    p_area: ME.area || null, p_fulfillment: f, p_preferred: ME.when || null, p_note: note || null, p_location: f === 'delivery' ? ME.loc || null : null
+    p_area: ME.area || null, p_fulfillment: f, p_preferred: ME.when || null, p_note: note || null, p_location: f === 'delivery' ? ME.loc || null : null, p_emirate: ME.region || null
   });
   busy(btn, false);
   if (error) { toast(errMsg(error), true); if (/product_unavailable|out_of_stock/.test(error.message)) load(); return; }

@@ -1,4 +1,4 @@
-import { sb, $, $$, esc, ic, chrome, qs, ago, n, md, toast, busy, errMsg, myRole, share, confirmBox, setTitle, CONFIGURED, pathParam } from '../core.js?v=25';
+import { sb, $, $$, esc, ic, chrome, qs, ago, n, md, toast, busy, errMsg, myRole, share, confirmBox, setTitle, CONFIGURED, pathParam } from '../core.js?v=26';
 
 chrome({ active: 'blog', tab: 'acct', search: false, ad: true });
 const app = $('#app');

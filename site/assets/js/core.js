@@ -1,6 +1,6 @@
 // سوق المشاريع — الأساسيات المشتركة لكل الصفحات (النسخة 2.1)
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
-import * as CFG from './config.js?v=25';
+import * as CFG from './config.js?v=26';
 const { SUPABASE_URL, SUPABASE_ANON_KEY, SUPPORT_WHATSAPP, SUPPORT_EMAIL, SITE_URL, ADSENSE_CLIENT, GOOGLE_LOGIN } = CFG;
 // Google Analytics
 if (CFG.GA_ID && !/^(localhost|127\.)/.test(location.hostname)) {
@@ -152,7 +152,7 @@ const ERR = {
   bad_whatsapp: 'رقم الجوال غير صحيح، اكتبه مثل 0501234567', bad_items: 'السلة فاضية', too_many_orders: 'وصلت الحد اليومي للطلبات، جرب بكرة',
   product_unavailable: 'فيه منتج في سلتك صار غير متوفر. حدّث السلة وجرب مرة ثانية',
   out_of_stock: 'الكمية المتوفرة أقل من طلبك', option_required: 'اختر النوع للمنتج', product_incomplete: 'بيانات المنتج ناقصة', cannot_edit: 'ما تقدر تعدل الطلب بعد ما تأكد', empty_order: 'لازم يبقى منتج واحد على الأقل', product_blocked: 'هذا المنتج مخفي من الإدارة. شوف السبب وعدّله، وبعدها تواصل مع الدعم', support_access_required: 'لازم صاحب المتجر يسمح للدعم أول (من لوحة متجره › الدعم الفني)', proposal_rejected: 'العميل رفض التعديل',
-  name_required: 'اكتب اسمك', no_delivery: 'هذا المتجر ما يوصل، اختر الاستلام', no_pickup: 'هذا المتجر ما يوفر الاستلام',
+  name_required: 'اكتب اسمك', no_delivery: 'هذا المتجر ما يوصل، اختر الاستلام', no_delivery_area: 'التاجر ما يوصل لإمارتك. اختر الاستلام أو مندوبك', no_pickup: 'هذا المتجر ما يوفر الاستلام',
   no_courier: 'هذا المتجر ما يقبل مندوب خارجي', blocked: 'ما نقدر نرسل طلبك لهذا المتجر',
   too_many_noshows: 'رقمك عليه أكثر من طلب ما انستلم، فالطلب متوقف مؤقتاً. تواصل مع الدعم',
   below_min: 'طلبك أقل من الحد الأدنى للمتجر', order_not_found: 'ما لقينا الطلب. تأكد من الرقم والجوال',
@@ -361,8 +361,8 @@ export const myOrders = {
   remove(t) { localStorage.setItem(OK, JSON.stringify(this.all().filter(x => x.token !== t))); }
 };
 export const me = {
-  get() { return { name: localStorage.getItem('sq_name') || '', phone: localStorage.getItem('sq_me') || '', area: localStorage.getItem('sq_area') || '' }; },
-  set(k, v) { localStorage.setItem({ name: 'sq_name', phone: 'sq_me', area: 'sq_area' }[k], v || ''); }
+  get() { return { name: localStorage.getItem('sq_name') || '', phone: localStorage.getItem('sq_me') || '', area: localStorage.getItem('sq_area') || '', region: localStorage.getItem('sq_region') || '' }; },
+  set(k, v) { localStorage.setItem({ name: 'sq_name', phone: 'sq_me', area: 'sq_area', region: 'sq_region' }[k], v || ''); }
 };
 
 export function updateCounts() {
@@ -454,7 +454,7 @@ export function chrome({ active = '', tab = '', search = true, bottom = true, ad
   const hdr = document.createElement('header'); hdr.className = 'hdr';
   hdr.innerHTML = `<div class="wrap"><div class="hdr-in">
 ${brand()}
-<nav class="nav md-up" aria-label="القائمة الرئيسية">${a('market', 'السوق', '/market')}${a('offers', 'العروض', '/market?f=offers')}${a('partners', 'الشركاء', '/partners').replace('<a ', '<a data-auth hidden ')}${a('blog', 'المدونة', '/blog')}</nav>
+<nav class="nav md-up" aria-label="القائمة الرئيسية">${a('market', 'السوق', '/market')}${a('offers', 'العروض', '/market?f=offers')}${a('blog', 'المدونة', '/blog')}</nav>
 <span class="grow"></span>
 <form class="hsearch hsearch-d lg-up" action="/market" role="search">${ic('search', 18)}<label class="sr" for="hq">ابحث</label><input id="hq" name="q" value="${q}" placeholder="ابحث عن منتج أو متجر" enterkeyhint="search"></form>
 <a href="/favorites" class="ibtn md-up" aria-label="المفضلة">${ic('heart')}<span class="cnt" data-fav-count></span></a>
@@ -470,7 +470,7 @@ ${brand()}
 <div class="col" style="gap:10px"><img src="assets/img/logo-w.webp" alt="سوق المشاريع" width="84" height="60" style="width:84px;height:auto"><span class="small" style="line-height:1.8">سوق للمشاريع المنزلية في الإمارات: تطلب من صاحب المشروع مباشرة، وتتابع طلبك خطوة بخطوة.</span></div>
 <div class="col" style="gap:8px"><strong>للعملاء</strong><a href="/market">السوق</a><a href="/market?f=offers">العروض</a><a href="/orders">طلباتي</a><a href="/guide?to=order">كيف تطلب؟</a></div>
 <div class="col" style="gap:8px"><strong>للتجار</strong><a href="/merchants">افتح متجرك مجاناً</a><a href="/post/home-business-licenses-uae">دليل التراخيص</a><a href="/login">دخول لوحة المتجر</a></div>
-<div class="col" style="gap:8px"><strong>الشركاء</strong><a data-auth hidden href="/partners?k=delivery">شركات التوصيل والمناديب</a><a data-auth hidden href="/partners?k=supplier">الموردين</a><a href="/partners?to=join">انضم كشريك</a></div>
+<div class="col" style="gap:8px"><strong>الشركاء</strong><a href="/partners?to=join">انضم كشريك</a></div>
 <div class="col" style="gap:8px"><strong>عن المنصة</strong><a href="/blog">المدونة والنقاشات</a><a href="/guide?to=about">من نحن</a><a href="${waLink(SUPPORT_WHATSAPP)}" target="_blank" rel="noopener">تواصل معنا</a><a href="#feedback" data-feedback>شكوى أو اقتراح</a><a href="/terms">الشروط</a><a href="/privacy">الخصوصية</a></div>
 </div>
 <div class="row wrapx between" style="margin-top:22px;padding-top:14px;border-top:1px solid rgba(255,255,255,.12);font-size:12px;color:#A9C2B5;gap:8px"><span>© ${new Date().getFullYear()} سوق المشاريع</span><span class="badge" style="background:rgba(212,175,55,.16);color:var(--gold2)">${VERSION_NOTE}</span></div></div>`;
@@ -635,13 +635,16 @@ document.addEventListener('click', e => {
 const b64u = s => { const p = '='.repeat((4 - s.length % 4) % 4), r = atob((s + p).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(r, c => c.charCodeAt(0)); };
 export const PUSH = {
   ios: () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1),
+  // آيفون: التنبيهات تحتاج iOS 16.4 أو أحدث (آيفون 8 وفوق)
+  iosOld: () => { const m = navigator.userAgent.match(/OS (\d+)_(\d+)/); return PUSH.ios() && !!m && (+m[1] * 100 + +m[2]) < 1604; },
   app: () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true,
   can: () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window,
   async reg() { return navigator.serviceWorker.register('/sw.js', { scope: '/' }); },
   async sub() { if (!PUSH.can()) return null; const r = await navigator.serviceWorker.getRegistration('/'); return r ? r.pushManager.getSubscription() : null; },
-  // on | off | blocked | install (آيفون لازم ينزّل الموقع) | none (الجهاز ما يدعم) | soon (المفتاح ما انحط)
+  // on | off | blocked | old (آيفون نظامه قديم) | install (آيفون لازم ينزّل الموقع) | none (الجهاز ما يدعم) | soon (المفتاح ما انحط)
   async state() {
     if (!CFG.VAPID_PUBLIC) return 'soon';
+    if (PUSH.iosOld()) return 'old';
     if (!PUSH.can()) return PUSH.ios() && !PUSH.app() ? 'install' : 'none';
     if (Notification.permission === 'denied') return 'blocked';
     return (await PUSH.sub()) ? 'on' : 'off';
@@ -669,6 +672,7 @@ export async function pushCard(el, { title = 'تنبيه الطلبات على �
     off: `<p class="small muted" style="margin:0">${why}</p><button class="btn btn-p" id="pOn" style="margin-top:8px">${ic('bell', 16)} فعّل التنبيه</button>`,
     blocked: `<p class="small" style="margin:0">التنبيهات مقفلة من المتصفح. افتح إعدادات الموقع في المتصفح (القفل جنب الرابط) › الإشعارات › سماح، وبعدها حدّث الصفحة.</p>`,
     install: `<p class="small muted" style="margin:0">${why}. في الآيفون لازم تضيف الموقع للشاشة الرئيسية أول:</p>${steps}`,
+    old: `<p class="small" style="margin:0;line-height:1.8">جوالك يحتاج <b>iOS 16.4 أو أحدث</b> عشان التنبيهات (آيفون 8 وفوق). حدّث النظام إذا تقدر، أو فعّلها من جوال ثاني أو من Chrome في الكمبيوتر.</p>${/الطلبات/.test(title) ? '<p class="small muted" style="margin:0;line-height:1.8">لين ذاك الوقت: إذا تأخرت على طلب 10 دقايق، العميل يرسل لك الطلب على الواتساب.</p>' : ''}`,
     none: `<p class="small muted" style="margin:0">هذا المتصفح ما يدعم التنبيهات. جرّب Chrome في أندرويد، أو Safari في الآيفون بعد ما تضيف الموقع للشاشة الرئيسية.</p>`
   }[st];
   el.hidden = false;
@@ -681,4 +685,35 @@ export async function pushCard(el, { title = 'تنبيه الطلبات على �
 // صوت قصير للطلب الجديد (اللوحة مفتوحة)
 export function ding() {
   try { const A = new (window.AudioContext || window.webkitAudioContext)(); [0, .18].forEach((t, i) => { const o = A.createOscillator(), g = A.createGain(); o.frequency.value = i ? 1175 : 880; o.connect(g); g.connect(A.destination); g.gain.setValueAtTime(.0001, A.currentTime + t); g.gain.exponentialRampToValueAtTime(.3, A.currentTime + t + .02); g.gain.exponentialRampToValueAtTime(.0001, A.currentTime + t + .3); o.start(A.currentTime + t); o.stop(A.currentTime + t + .32); }); } catch (_) { }
+}
+
+// ---------- التوصيل حسب الإمارة ----------
+export const REGIONS = ['أبوظبي', 'العين', 'الغربية', 'دبي', 'الشارقة', 'عجمان', 'أم القيوين', 'رأس الخيمة', 'الفجيرة'];
+// رسوم إمارة: null = ما يوصل لها، 0 = مجاني
+export function feeFor(s, region, total = 0) {
+  if (!s.delivery_fees) return s.free_over != null && total >= s.free_over ? 0 : s.fee_amount;
+  if (!region || !(region in s.delivery_fees)) return null;
+  if (s.free_over != null && total >= s.free_over) return 0;
+  return Number(s.delivery_fees[region] || 0);
+}
+export const feesText = s => s.delivery_fees ? REGIONS.filter(r => r in s.delivery_fees).map(r => `${r} ${Number(s.delivery_fees[r]) ? money(s.delivery_fees[r]) : 'مجاني'}`).join('، ') : '';
+
+// ---------- ساعات العمل (بتوقيت الإمارات) ----------
+export const DAYS_AR = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+const mins = t => { const [h, m] = String(t).split(':').map(Number); return h * 60 + (m || 0); };
+export const timeAr = t => { const m = mins(t), h = Math.floor(m / 60) % 24, mm = m % 60; return `${h % 12 || 12}${mm ? ':' + String(mm).padStart(2, '0') : ''} ${h < 12 ? 'الصبح' : h < 16 ? 'الظهر' : h < 19 ? 'العصر' : 'الليل'}`; };
+// {open, label} أو null إذا المتجر ما حدد ساعات
+export function openInfo(hours) {
+  if (!hours || !Object.keys(hours).length) return null;
+  const now = Date.now() + 4 * 3600e3, d0 = new Date(now); let best = null;
+  for (let d = -1; d <= 7; d++) {
+    const day = Date.UTC(d0.getUTCFullYear(), d0.getUTCMonth(), d0.getUTCDate() + d), dow = new Date(day).getUTCDay(), r = hours[dow];
+    if (!Array.isArray(r) || r.length < 2) continue;
+    const st = day + mins(r[0]) * 6e4; let en = day + mins(r[1]) * 6e4; if (en <= st) en += 864e5;
+    if (now >= st && now < en) return { open: true, label: 'مفتوح الحين · يسكّر ' + timeAr(r[1]) };
+    if (st > now && (!best || st < best.st)) best = { st, d, dow, t: r[0] };
+  }
+  if (!best) return { open: false, label: 'مسكّر' };
+  const when = best.d === 0 ? 'اليوم' : best.d === 1 ? 'بكرة' : DAYS_AR[best.dow];
+  return { open: false, label: `مسكّر · يفتح ${when} ${timeAr(best.t)}` };
 }
