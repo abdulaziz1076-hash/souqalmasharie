@@ -1,4 +1,4 @@
-import { $, chrome } from '../core.js?v=29';
+import { $, chrome } from '../core.js?v=31';
 // احتياط: لو قواعد Render ما انضافت، نحول الرابط النظيف للصفحة الصحيحة
 {
   const P = ['market', 'store', 'product', 'cart', 'track', 'orders', 'favorites', 'account', 'login', 'signup', 'dashboard', 'admin', 'merchants', 'partners', 'blog', 'post', 'guide', 'terms', 'privacy', 'more', 'confirmed'];

@@ -1,6 +1,6 @@
-import { sb, $, $$, esc, ic, md, copy, money, n, ago, dateAr, toast, sheet, confirmBox, busy, errMsg, waLink, siteUrl, storeUrl, trackUrl, debounce, brand, logout, myRole, stars, EMIRATES, ORDER_STATUS, PLANS, LEVELS, CASE_KINDS, setTitle, CONFIGURED, countAr, viewRouter , pushCard } from '../core.js?v=29';
-import { TICKET_KINDS } from '../support.js?v=29';
-import { uploadImage } from '../image.js?v=29';
+import { sb, $, $$, esc, ic, md, copy, money, n, ago, dateAr, toast, sheet, confirmBox, busy, errMsg, waLink, siteUrl, storeUrl, trackUrl, debounce, brand, logout, myRole, stars, EMIRATES, ORDER_STATUS, PLANS, LEVELS, CASE_KINDS, setTitle, CONFIGURED, countAr, viewRouter , pushCard } from '../core.js?v=31';
+import { TICKET_KINDS } from '../support.js?v=31';
+import { uploadImage } from '../image.js?v=31';
 
 const app = $('#app');
 const TABS = [['home', 'نظرة عامة', 'chart'], ['stores', 'المتاجر', 'store'], ['licenses', 'الرخص', 'shield'], ['orders', 'الطلبات', 'orders'], ['cases', 'المشاكل', 'alert'], ['finance', 'المالية', 'wallet'], ['reviews', 'التقييمات', 'star'], ['partners', 'الشركاء', 'users'], ['blog', 'المدونة', 'edit'], ['tickets', 'التذاكر', 'help'], ['reports', 'البلاغات', 'flag'], ['log', 'سجل الإدارة', 'lock'], ['deletions', 'حذف الحسابات', 'trash']];
@@ -476,10 +476,11 @@ async function vDeletions() {
 
 // ---------- المالية: المحاسب (المشرف لين يصير عندنا محاسب) ----------
 async function vFinance() {
-  const [{ data: I }, { data: E }, { data: R }] = await Promise.all([
+  const [{ data: I }, { data: E }, { data: R }, { data: C }] = await Promise.all([
     sb.from('invoices').select('*').eq('status', 'error').order('error_at'),
     sb.from('fin_entries').select('*').eq('status', 'error').order('error_at'),
-    sb.from('returns').select('*').eq('status', 'escalated').order('updated_at')
+    sb.from('returns').select('*').eq('status', 'escalated').order('updated_at'),
+    sb.from('fin_counts').select('*').eq('status', 'error').order('counted_at')
   ]);
   if (CUR() !== 'finance') return;
   const sids = [...new Set([...(I || []), ...(E || []), ...(R || [])].map(x => x.store_id))];
@@ -488,12 +489,14 @@ async function vFinance() {
   const oids = (R || []).map(r => r.order_id);
   const { data: os } = oids.length ? await sb.from('orders').select('id,number,customer_name,customer_whatsapp').in('id', oids) : { data: [] };
   const om = Object.fromEntries((os || []).map(o => [o.id, o]));
-  const row = (type, x) => `<article class="card pad col" style="gap:6px"><div class="row between wrapx" style="gap:6px"><b>${esc(sm[x.store_id]?.name || '')} · ${type === 'invoice' ? 'فاتورة' : x.kind === 'receipt' ? 'سند قبض' : 'سند صرف'} <span class="num">${x.number}</span></b><b class="num">${money(type === 'invoice' ? (x.error_amount ?? x.total) : x.amount)}</b></div>
+  const row = (type, x) => `<article class="card pad col" style="gap:6px"><div class="row between wrapx" style="gap:6px"><b>${esc(sm[x.store_id]?.name || x.store_name || '')} · ${type === 'invoice' ? 'فاتورة' : x.kind === 'receipt' ? 'سند قبض' : 'سند صرف'} <span class="num">${x.number}</span></b><b class="num">${money(type === 'invoice' ? (x.error_amount ?? x.total) : x.amount)}</b></div>
 <span class="small">${ic('alert', 13)} ${esc(x.error_reason || '')}</span><span class="tiny muted">${ago(x.error_at)}${x.note ? ' · ' + esc(x.note) : ''}</span>
 <div class="row wrapx" style="gap:8px"><button class="btn btn-l btn-sm" data-fx="${type}:${x.id}:keep">المعاملة صحيحة</button><button class="btn btn-l btn-sm" data-fx="${type}:${x.id}:void">ألغِ المعاملة</button><button class="btn btn-ghost btn-sm" data-fv="${x.store_id}">سند تصحيح</button>${sm[x.store_id]?.whatsapp ? `<a class="btn btn-ghost btn-sm" href="${waLink(sm[x.store_id].whatsapp, 'معك المحاسب من سوق المشاريع بخصوص معاملة فيها خطأ')}" target="_blank" rel="noopener">${ic('wa', 15)} التاجر</a>` : ''}</div></article>`;
   $('#view').innerHTML = `${H('المالية', 'أنت المحاسب الحين: المعاملات اللي علّمها التاجر "فيه خطأ"، والمرتجعات اللي وصلت للإدارة')}
 <h2 class="h3" style="margin:4px 0 10px">معاملات فيها خطأ (${(I || []).length + (E || []).length})</h2>
 <div class="col" style="gap:10px;margin-bottom:18px">${[...(I || []).map(x => row('invoice', x)), ...(E || []).map(x => row('entry', x))].join('') || '<div class="card empty"><b>ما فيه أخطاء</b>ما يحتاج زيارة محاسب هالأسبوع.</div>'}</div>
+<h2 class="h3" style="margin:4px 0 10px">فروقات الصندوق (${(C || []).length})</h2>
+<div class="col" style="gap:10px;margin-bottom:18px">${(C || []).map(c => `<article class="card pad col" style="gap:6px"><div class="row between"><b>${esc(c.store_name || '')}</b><span class="tiny muted">${ago(c.counted_at)}</span></div><span class="small">عدّ: كاش ${money(c.cash)} · حساب ${money(c.bank)} — المفروض: كاش ${money(c.expected_cash)} · حساب ${money(c.expected_bank)}</span><span class="small">${ic('alert', 13)} ${esc(c.error_reason || '')}</span><div class="row wrapx" style="gap:8px"><button class="btn btn-l btn-sm" data-fx="count:${c.id}:keep">راجعته مع التاجر</button></div></article>`).join('') || '<div class="card empty"><b>ما فيه فروقات</b></div>'}</div>
 <h2 class="h3" style="margin:4px 0 10px">مرتجعات عند الإدارة (${(R || []).length})</h2>
 <div class="col" style="gap:10px">${(R || []).map(r => { const o = om[r.order_id] || {}; return `<article class="card pad col" style="gap:6px"><div class="row between"><b>${esc(sm[r.store_id]?.name || '')} · ${esc(o.number || '')}</b><b class="num">${money(r.amount)}</b></div><span class="small">${r.items.map(i => `${esc(i.name)} × ${i.qty}`).join('، ')}</span><span class="small muted">سبب العميل: ${esc(r.reason || '')}${r.reject_reason ? ' · رفض التاجر: ' + esc(r.reject_reason) : ''}${r.admin_note ? ' · شكوى العميل: ' + esc(r.admin_note) : ''}</span><div class="row wrapx" style="gap:8px"><button class="btn btn-p btn-sm" data-rc="${r.id}">قفلها بملاحظة</button>${o.customer_whatsapp ? `<a class="btn btn-ghost btn-sm" href="${waLink(o.customer_whatsapp, 'بخصوص المرتجع على ' + (o.number || ''))}" target="_blank" rel="noopener">${ic('wa', 15)} العميل</a>` : ''}${sm[r.store_id]?.whatsapp ? `<a class="btn btn-ghost btn-sm" href="${waLink(sm[r.store_id].whatsapp, 'بخصوص المرتجع على ' + (o.number || ''))}" target="_blank" rel="noopener">${ic('wa', 15)} التاجر</a>` : ''}</div></article>`; }).join('') || '<div class="card empty"><b>ما فيه مرتجعات عند الإدارة</b></div>'}</div>`;
   $$('[data-fx]').forEach(b => b.onclick = async () => {

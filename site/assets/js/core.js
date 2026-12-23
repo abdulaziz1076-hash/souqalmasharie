@@ -1,6 +1,6 @@
 // سوق المشاريع — الأساسيات المشتركة لكل الصفحات (النسخة 2.1)
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
-import * as CFG from './config.js?v=29';
+import * as CFG from './config.js?v=31';
 const { SUPABASE_URL, SUPABASE_ANON_KEY, SUPPORT_WHATSAPP, SUPPORT_EMAIL, SITE_URL, ADSENSE_CLIENT, GOOGLE_LOGIN } = CFG;
 // Google Analytics
 if (CFG.GA_ID && !/^(localhost|127\.)/.test(location.hostname)) {
@@ -164,7 +164,7 @@ const ERR = {
   details_required: 'اكتب التفاصيل', cannot_escalate: 'تقدر تحولها للإدارة بعد رد التاجر أو بعد 48 ساعة',
   has_store: 'حسابك مربوط بمتجر', license_expired: 'تاريخ انتهاء الرخصة لازم يكون بعد اليوم',
   wait_for_admin: 'انتظر رد الدعم قبل ما ترسل رسالة ثانية', too_many: 'وصلت الحد اليومي، جرب بكرة',
-  contact_required: 'اكتب رقم الهاتف أو الإيميل', returns_not_allowed: 'هذا المتجر ما يقبل إرجاع', return_expired: 'خلصت مدة الإرجاع حسب سياسة المتجر', return_exists: 'فيه طلب إرجاع على هذا الطلب', return_not_delivered: 'الإرجاع بعد التسليم بس', invoice_not_ready: 'الفاتورة تطلع بعد ما يتسلم الطلب', bad_amount: 'اكتب مبلغ صحيح', bad_date: 'التاريخ غير صحيح', no_store: 'ما عندك متجر بعد', login_required: 'سجل دخول أول',
+  contact_required: 'اكتب رقم الهاتف أو الإيميل', returns_not_allowed: 'هذا المتجر ما يقبل إرجاع', return_expired: 'خلصت مدة الإرجاع حسب سياسة المتجر', return_exists: 'فيه طلب إرجاع على هذا الطلب', return_not_delivered: 'الإرجاع بعد التسليم بس', invoice_not_ready: 'الفاتورة تطلع بعد ما يتسلم الطلب', bad_amount: 'اكتب مبلغ صحيح', period_closed: 'هذا الشهر انقفل. إذا فيه شي ناقص، كلّم المحاسب', over_paid: 'المبلغ أكبر من الباقي على الطلب', bad_date: 'التاريخ غير صحيح', no_store: 'ما عندك متجر بعد', login_required: 'سجل دخول أول',
   'Invalid login credentials': 'الإيميل أو كلمة المرور غلط', 'Email not confirmed': 'فعّل حسابك من الرسالة اللي وصلتك على الإيميل أول',
   'User already registered': 'هذا الإيميل مسجل من قبل. سجل دخول بدل التسجيل',
   'duplicate key value violates unique constraint "stores_slug_key"': 'هذا الرابط مستخدم، اختر رابط ثاني',

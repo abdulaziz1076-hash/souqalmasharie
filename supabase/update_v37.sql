@@ -1,3 +1,4 @@
+-- souq-v37 الكامل: النظام المالي (v36) + سد الثغرات (v37) + التوصيل في الحسابات. يصلح يتشغل حتى لو شغلت v36 قبل
 -- v36: النظام المالي للتاجر (فواتير، سندات قبض وصرف، مرتجعات، ملخص شهري، ومعاملات فيها خطأ للمحاسب)
 -- المحاسب الحين = المشرف (لين يصير عندنا محاسب شريك)
 
@@ -327,3 +328,262 @@ end $$;
 select 'v36 ok' as result,
   (select count(*) from public.invoices) as invoices,
   (select count(*) from pg_proc where proname in ('add_voucher','flag_fin_error','resolve_fin_error','request_return','return_action','invoice_by_token')) as functions;
+
+-- v37: سد ثغرات النظام المالي
+-- 1) الدفع عند التسليم (كامل / جزء / بعدين) والذمم  2) العربون ينربط بالطلب  3) إلغاء الفاتورة يلغي قبضها
+-- 4) قفل الأشهر  5) السجلات المالية ما تنمسح  6) مطابقة الصندوق
+
+-- 5) السجلات تبقى حتى لو انحذف المتجر أو الطلب: نحفظ الاسم، والربط يصير فاضي بدل المسح
+alter table public.invoices add column if not exists store_name text;
+alter table public.fin_entries add column if not exists store_name text;
+alter table public.returns add column if not exists store_name text;
+update public.invoices v set store_name = s.name from public.stores s where s.id = v.store_id and v.store_name is null;
+update public.fin_entries v set store_name = s.name from public.stores s where s.id = v.store_id and v.store_name is null;
+update public.returns v set store_name = s.name from public.stores s where s.id = v.store_id and v.store_name is null;
+do $$
+declare r record;
+begin
+  for r in select conrelid::regclass t, conname from pg_constraint
+           where contype = 'f' and conrelid::regclass::text in ('invoices','fin_entries','returns')
+             and confrelid::regclass::text in ('stores','orders') loop
+    execute format('alter table %s drop constraint %I', r.t, r.conname);
+  end loop;
+end $$;
+alter table public.invoices alter column store_id drop not null;
+alter table public.fin_entries alter column store_id drop not null;
+alter table public.returns alter column store_id drop not null, alter column order_id drop not null;
+alter table public.invoices add constraint invoices_store_fk foreign key (store_id) references public.stores(id) on delete set null;
+alter table public.invoices add constraint invoices_order_fk foreign key (order_id) references public.orders(id) on delete set null;
+alter table public.fin_entries add constraint fin_entries_store_fk foreign key (store_id) references public.stores(id) on delete set null;
+alter table public.fin_entries add constraint fin_entries_order_fk foreign key (order_id) references public.orders(id) on delete set null;
+alter table public.returns add constraint returns_store_fk foreign key (store_id) references public.stores(id) on delete set null;
+alter table public.returns add constraint returns_order_fk foreign key (order_id) references public.orders(id) on delete set null;
+
+create or replace function public.trg_fin_store_name() returns trigger
+language plpgsql security definer set search_path = public, pg_temp as $$
+begin
+  if new.store_name is null and new.store_id is not null then select name into new.store_name from public.stores where id = new.store_id; end if;
+  return new;
+end $$;
+drop trigger if exists fin_store_name on public.invoices;
+create trigger fin_store_name before insert on public.invoices for each row execute function public.trg_fin_store_name();
+drop trigger if exists fin_store_name on public.fin_entries;
+create trigger fin_store_name before insert on public.fin_entries for each row execute function public.trg_fin_store_name();
+drop trigger if exists fin_store_name on public.returns;
+create trigger fin_store_name before insert on public.returns for each row execute function public.trg_fin_store_name();
+
+-- 1) كم دفع العميل: مجموع سندات القبض السليمة المربوطة بالطلب (عربون + عند التسليم + دفعات بعدين)
+create or replace function public.order_paid(p_order uuid) returns numeric
+language sql stable security definer set search_path = public, pg_temp as $$
+  select coalesce(sum(amount), 0) from public.fin_entries where order_id = p_order and kind = 'receipt' and status = 'ok';
+$$;
+grant execute on function public.order_paid(uuid) to authenticated;
+
+-- الفاتورة والقبض عند التسليم: القبض = المبلغ اللي قال التاجر إنه استلمه الحين (والعربون محسوب من قبل)
+create or replace function public.trg_orders_invoice() returns trigger
+language plpgsql security definer set search_path = public, pg_temp as $$
+declare v_priced boolean; v_total numeric; v_paid numeric; v_prev numeric; v_method text;
+begin
+  if new.status = 'delivered' and old.status is distinct from 'delivered' and not exists (select 1 from public.invoices where order_id = new.id) then
+    v_priced := not exists (select 1 from jsonb_array_elements(new.items) i where i->>'price' is null);
+    v_total := coalesce(new.subtotal, 0) + coalesce(new.delivery_fee, 0);
+    v_prev := public.order_paid(new.id);
+    v_paid := nullif(current_setting('souq.paid', true), '')::numeric;
+    if v_paid is null then v_paid := greatest(v_total - v_prev, 0); end if;   -- مسار قديم: نعتبره دفع الباقي
+    v_method := coalesce(nullif(current_setting('souq.method', true), ''), 'كاش');
+    insert into public.invoices (store_id, number, order_id, customer_name, customer_whatsapp, items, subtotal, delivery_fee, total, priced, status, error_reason, error_amount, error_at)
+    values (new.store_id, public.fin_next(new.store_id, 'invoice'), new.id, new.customer_name, new.customer_whatsapp, new.items,
+            coalesce(new.subtotal, 0), coalesce(new.delivery_fee, 0), v_total, v_priced,
+            case when v_priced and v_total > 0 then 'issued' else 'error' end,
+            case when not v_priced then 'فيه أصناف بدون سعر' when v_total <= 0 then 'مجموع الفاتورة صفر' end,
+            case when not v_priced or v_total <= 0 then v_total end,
+            case when not v_priced or v_total <= 0 then now() end);
+    if v_paid > 0 then
+      insert into public.fin_entries (store_id, kind, number, amount, party, category, method, note, order_id, auto)
+      values (new.store_id, 'receipt', public.fin_next(new.store_id, 'receipt'), v_paid, new.customer_name, 'مبيعات طلب', v_method,
+              'تحصيل طلب ' || new.number, new.id, true);
+    end if;
+  end if;
+  return null;
+end $$;
+
+-- التسليم من لوحة التاجر: يسأله كم استلم وبأي طريقة
+create or replace function public.deliver_order(p_order uuid, p_paid numeric, p_method text)
+returns jsonb language plpgsql security definer set search_path = public, pg_temp as $$
+begin
+  if p_paid is null or p_paid < 0 or p_paid > 1000000 then raise exception 'bad_amount'; end if;
+  if p_method not in ('كاش','تحويل بنكي','بطاقة','أخرى') then raise exception 'bad_input'; end if;
+  perform set_config('souq.paid', round(p_paid, 2)::text, true);
+  perform set_config('souq.method', p_method, true);
+  return to_jsonb(public.order_action(p_order, 'delivered', null, null, null));
+end $$;
+grant execute on function public.deliver_order(uuid, numeric, text) to authenticated;
+
+-- الفلوس اللي عند العملاء (ذمم): فواتير ما انقبضت كامل
+create or replace function public.store_receivables() returns table (invoice_id bigint, number int, order_id uuid, order_number text, customer_name text, customer_whatsapp text, total numeric, paid numeric, due numeric, issued_at timestamptz)
+language sql stable security definer set search_path = public, pg_temp as $$
+  select v.id, v.number, v.order_id, o.number, v.customer_name, v.customer_whatsapp, v.total, public.order_paid(v.order_id),
+         v.total - public.order_paid(v.order_id), v.issued_at
+  from public.invoices v left join public.orders o on o.id = v.order_id
+  where v.store_id = (select id from public.stores where owner_id = auth.uid() and status <> 'deleted' limit 1)
+    and v.status = 'issued' and v.total - public.order_paid(v.order_id) > 0.009
+  order by v.issued_at;
+$$;
+grant execute on function public.store_receivables() to authenticated;
+
+-- 4) قفل الأشهر: الشهر ينقفل بعد 7 أيام من نهايته
+create or replace function public.fin_open_from() returns date
+language sql stable as $$ select date_trunc('month', current_date - 7)::date; $$;
+grant execute on function public.fin_open_from() to anon, authenticated;
+
+-- 2) السندات اليدوية: العربون والدفعات تنربط بالطلب، والتاريخ ما يكون في شهر مقفل
+drop function if exists public.add_voucher(text, numeric, date, text, text, text, text);
+create or replace function public.add_voucher(p_kind text, p_amount numeric, p_date date, p_party text, p_category text, p_method text, p_note text, p_order_number text default null)
+returns bigint language plpgsql security definer set search_path = public, pg_temp as $$
+declare sid bigint := public.fin_store_id(); v bigint; o public.orders;
+begin
+  if sid is null then raise exception 'not_allowed'; end if;
+  if p_kind not in ('receipt','payment') then raise exception 'bad_input'; end if;
+  if p_amount is null or p_amount <= 0 or p_amount > 1000000 then raise exception 'bad_amount'; end if;
+  if p_date is null or p_date > current_date + 1 then raise exception 'bad_date'; end if;
+  if p_date < public.fin_open_from() then raise exception 'period_closed'; end if;
+  if nullif(trim(p_order_number), '') is not null then
+    select * into o from public.orders where store_id = sid and upper(number) = upper(trim(p_order_number));
+    if not found then raise exception 'order_not_found'; end if;
+    if p_kind = 'receipt' and round(p_amount, 2) > (coalesce(o.subtotal,0) + coalesce(o.delivery_fee,0)) - public.order_paid(o.id) + 0.009 then raise exception 'over_paid'; end if;
+  end if;
+  insert into public.fin_entries (store_id, kind, number, amount, entry_date, party, category, method, note, order_id)
+  values (sid, p_kind, public.fin_next(sid, p_kind), round(p_amount, 2), p_date, left(coalesce(nullif(trim(p_party),''), o.customer_name),80),
+          left(coalesce(nullif(trim(p_category),''), 'أخرى'),40), left(nullif(trim(p_method),''),30),
+          left(coalesce(nullif(trim(p_note),''), case when o.id is not null then 'طلب ' || o.number end),200), o.id)
+  returning id into v;
+  return v;
+end $$;
+grant execute on function public.add_voucher(text, numeric, date, text, text, text, text, text) to authenticated;
+
+-- 6) مطابقة الصندوق: التاجر يعد الكاش وفلوس الحساب، والنظام يقارن بالحسبة
+create table if not exists public.fin_counts (
+  id bigserial primary key,
+  store_id bigint references public.stores(id) on delete set null,
+  store_name text,
+  counted_at timestamptz not null default now(),
+  cash numeric not null, bank numeric not null,
+  expected_cash numeric, expected_bank numeric,
+  opening boolean not null default false,
+  status text not null default 'ok' check (status in ('ok','error')),
+  error_reason text, resolved_at timestamptz, resolution text
+);
+alter table public.fin_counts enable row level security;
+revoke insert, update, delete on public.fin_counts from anon, authenticated;
+grant select on public.fin_counts to authenticated;
+drop policy if exists fin_counts_read on public.fin_counts;
+create policy fin_counts_read on public.fin_counts for select to authenticated
+  using (public.is_admin() or exists (select 1 from public.stores s where s.id = store_id and s.owner_id = auth.uid()));
+drop trigger if exists fin_store_name on public.fin_counts;
+create trigger fin_store_name before insert on public.fin_counts for each row execute function public.trg_fin_store_name();
+
+create or replace function public.submit_count(p_cash numeric, p_bank numeric) returns jsonb
+language plpgsql security definer set search_path = public, pg_temp as $$
+declare sid bigint := public.fin_store_id(); last public.fin_counts; ec numeric; eb numeric; dc numeric; db numeric; bad boolean; c public.fin_counts;
+begin
+  if sid is null then raise exception 'not_allowed'; end if;
+  if p_cash is null or p_bank is null or p_cash < 0 or p_bank < 0 then raise exception 'bad_amount'; end if;
+  select * into last from public.fin_counts where store_id = sid order by counted_at desc limit 1;
+  if last.id is null then
+    insert into public.fin_counts (store_id, cash, bank, opening) values (sid, round(p_cash,2), round(p_bank,2), true) returning * into c;
+    return jsonb_build_object('opening', true);
+  end if;
+  -- الحسبة: آخر عد + اللي دخل − اللي طلع من بعده (الكاش لحاله، وغيره حساب بنكي)
+  select last.cash + coalesce(sum(case when method = 'كاش' then (case when kind = 'receipt' then amount else -amount end) end), 0),
+         last.bank + coalesce(sum(case when coalesce(method,'') <> 'كاش' then (case when kind = 'receipt' then amount else -amount end) end), 0)
+    into ec, eb
+  from public.fin_entries where store_id = sid and status = 'ok' and created_at > last.counted_at;
+  dc := round(p_cash - ec, 2); db := round(p_bank - eb, 2);
+  bad := abs(dc) > 1 or abs(db) > 1;
+  insert into public.fin_counts (store_id, cash, bank, expected_cash, expected_bank, status, error_reason)
+  values (sid, round(p_cash,2), round(p_bank,2), ec, eb, case when bad then 'error' else 'ok' end,
+          case when bad then concat_ws(' · ', case when abs(dc) > 1 then 'فرق الكاش ' || dc end, case when abs(db) > 1 then 'فرق الحساب ' || db end) end)
+  returning * into c;
+  if bad then
+    perform public.notify('admins', null, 'فرق في صندوق متجر', (select name from public.stores where id = sid) || ' · ' || c.error_reason, '/admin/finance', 'count-' || sid);
+  end if;
+  return jsonb_build_object('opening', false, 'expected_cash', ec, 'expected_bank', eb, 'diff_cash', dc, 'diff_bank', db, 'ok', not bad);
+end $$;
+grant execute on function public.submit_count(numeric, numeric) to authenticated;
+
+-- 3) المحاسب: إلغاء الفاتورة يلغي قبضها التلقائي، وفيه حل لفروقات الصندوق
+create or replace function public.resolve_fin_error(p_type text, p_id bigint, p_action text, p_note text)
+returns void language plpgsql security definer set search_path = public, pg_temp as $$
+declare n int; v public.invoices;
+begin
+  if not public.is_admin() then raise exception 'not_allowed'; end if;
+  if p_action not in ('void','keep') then raise exception 'bad_input'; end if;
+  if p_type = 'invoice' then
+    update public.invoices set status = case when p_action = 'void' then 'void' else 'issued' end, resolved_at = now(), resolution = left(p_note, 300)
+    where id = p_id and status = 'error' returning * into v;
+    get diagnostics n = row_count;
+    if n > 0 and p_action = 'void' and v.order_id is not null then
+      update public.fin_entries set status = 'void', resolved_at = now(), resolution = 'انلغى مع الفاتورة ' || v.number
+      where order_id = v.order_id and kind = 'receipt' and status in ('ok','error');
+    end if;
+  elsif p_type = 'entry' then
+    update public.fin_entries set status = case when p_action = 'void' then 'void' else 'ok' end, resolved_at = now(), resolution = left(p_note, 300)
+    where id = p_id and status = 'error';
+    get diagnostics n = row_count;
+  elsif p_type = 'count' then
+    update public.fin_counts set status = 'ok', resolved_at = now(), resolution = left(p_note, 300) where id = p_id and status = 'error';
+    get diagnostics n = row_count;
+  else raise exception 'bad_input'; end if;
+  if n = 0 then raise exception 'cannot_edit'; end if;
+end $$;
+
+-- المرتجع: طريقة إرجاع المبلغ لازم تكون وحدة من الطرق المعروفة (عشان المطابقة)
+do $$
+declare d text := pg_get_functiondef('public.return_action(bigint,text,text)'::regprocedure);
+begin
+  d := replace(d, 'left(coalesce(nullif(trim(p_note),''''),''كاش أو تحويل''),30)', 'case when p_note in (''كاش'',''تحويل بنكي'',''بطاقة'') then p_note else ''كاش'' end');
+  execute d;
+end $$;
+update public.fin_entries set method = 'كاش' where method = 'كاش أو تحويل';
+
+-- الفاتورة للعميل: كم دفع
+do $$
+declare d text := pg_get_functiondef('public.invoice_by_token(text)'::regprocedure);
+begin
+  if position('''paid''' in d) = 0 then
+    d := replace(d, '''total'', v.total,', '''total'', v.total, ''paid'', public.order_paid(o.id),');
+    if position('''paid''' in d) = 0 then raise exception 'v37: invoice_by_token patch failed'; end if;
+    execute d;
+  end if;
+end $$;
+
+select 'v37 part ok' as step,
+  (select count(*) from pg_proc where proname in ('deliver_order','store_receivables','submit_count','order_paid','fin_open_from')) as functions,
+  (select count(*) from pg_constraint where conname like '%_fk' and conrelid::regclass::text in ('invoices','fin_entries','returns')) as fks;
+
+-- v38: التوصيل في الحسابات: إذا وصّل غير التاجر، ينسجل سند صرف للمندوب أو شركة التوصيل
+drop function if exists public.deliver_order(uuid, numeric, text);
+create or replace function public.deliver_order(p_order uuid, p_paid numeric, p_method text,
+  p_courier_amount numeric default null, p_courier_name text default null, p_courier_method text default null)
+returns jsonb language plpgsql security definer set search_path = public, pg_temp as $$
+declare r jsonb; o public.orders;
+begin
+  if p_paid is null or p_paid < 0 or p_paid > 1000000 then raise exception 'bad_amount'; end if;
+  if p_method not in ('كاش','تحويل بنكي','بطاقة','أخرى') then raise exception 'bad_input'; end if;
+  if p_courier_amount is not null and (p_courier_amount < 0 or p_courier_amount > 100000) then raise exception 'bad_amount'; end if;
+  perform set_config('souq.paid', round(p_paid, 2)::text, true);
+  perform set_config('souq.method', p_method, true);
+  r := to_jsonb(public.order_action(p_order, 'delivered', null, null, null));
+  if coalesce(p_courier_amount, 0) > 0 then
+    select * into o from public.orders where id = p_order;
+    insert into public.fin_entries (store_id, kind, number, amount, party, category, method, note, order_id, auto)
+    values (o.store_id, 'payment', public.fin_next(o.store_id, 'payment'), round(p_courier_amount, 2),
+            left(coalesce(nullif(trim(p_courier_name), ''), 'المندوب'), 80), 'توصيل',
+            case when p_courier_method in ('كاش','تحويل بنكي','بطاقة','أخرى') then p_courier_method else 'كاش' end,
+            'توصيل طلب ' || o.number, o.id, true);
+  end if;
+  return r;
+end $$;
+grant execute on function public.deliver_order(uuid, numeric, text, numeric, text, text) to authenticated;
+
+select 'v37 ok' as result, (select count(*) from pg_proc where proname in ('deliver_order','store_receivables','submit_count','order_paid','fin_open_from','add_voucher','flag_fin_error','resolve_fin_error','request_return','return_action','invoice_by_token')) as functions;

@@ -1,4 +1,4 @@
-import { sb, $, esc, ic, qs, money, errMsg, setTitle, CONFIGURED, licBadge } from '../core.js?v=29';
+import { sb, $, esc, ic, qs, money, errMsg, setTitle, CONFIGURED, licBadge } from '../core.js?v=31';
 // فاتورة الطلب: تطلع من رابط الطلب، والعميل أو التاجر يطبعها أو يحفظها PDF
 const app = $('#app');
 const token = qs('t');
@@ -28,8 +28,10 @@ async function load() {
   ${Number(v.fee) ? `<tr><td colspan="3">التوصيل</td><td class="num">${money(v.fee)}</td></tr>` : ''}
   <tr class="tot"><td colspan="3">الإجمالي</td><td class="num">${money(v.total)}</td></tr>
   ${refunded ? `<tr><td colspan="3">مرتجع (رجع للعميل)</td><td class="num">−${money(refunded)}</td></tr><tr class="tot"><td colspan="3">الصافي</td><td class="num">${money(v.total - refunded)}</td></tr>` : ''}
+  <tr><td colspan="3">المدفوع</td><td class="num">${money(v.paid || 0)}</td></tr>
+  ${Number(v.total) - Number(v.paid || 0) > 0.009 ? `<tr class="tot"><td colspan="3">الباقي على العميل</td><td class="num">${money(Number(v.total) - Number(v.paid || 0))}</td></tr>` : ''}
   </tbody></table>
-  <p class="tiny muted" style="margin:16px 0 0;line-height:1.8">الدفع تم مع التاجر مباشرة. هذي فاتورة إلكترونية من سوق المشاريع، وما تحتاج توقيع.</p>
+  <p class="tiny muted" style="margin:16px 0 0;line-height:1.8">الدفع يكون مع التاجر مباشرة. هذي فاتورة إلكترونية من سوق المشاريع، وما تحتاج توقيع، وهي مو فاتورة ضريبية.</p>
 </div>`;
   $('#pr').onclick = () => print();
 }
