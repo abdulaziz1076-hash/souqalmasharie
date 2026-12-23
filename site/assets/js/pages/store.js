@@ -1,5 +1,5 @@
-import { sb, $, $$, esc, ic, chrome, money, img, initial, tint, cart, toast, sheet, share, track, waLink, qs, catName, loadCats, MODES, visitor, errMsg, busy, storeUrl, setTitle, prodCard, bindAdds, favBtn, bindFavs, licBadge, levelBadge, stars, productUrl, CONFIGURED, countAr, pathParam , openInfo, DAYS_AR, timeAr , returnText, deliveryHtml } from '../core.js?v=34';
-import { showMap, gmaps } from '../map.js?v=34';
+import { sb, $, $$, esc, ic, chrome, money, img, initial, tint, cart, toast, sheet, share, track, waLink, qs, catName, loadCats, MODES, visitor, errMsg, busy, storeUrl, setTitle, prodCard, bindAdds, favBtn, bindFavs, licBadge, levelBadge, stars, productUrl, CONFIGURED, countAr, pathParam , openInfo, DAYS_AR, timeAr , returnText, deliveryHtml } from '../core.js?v=36';
+import { showMap, gmaps } from '../map.js?v=36';
 
 chrome({ active: 'market', tab: 'market', search: false });
 const app = $('#app');

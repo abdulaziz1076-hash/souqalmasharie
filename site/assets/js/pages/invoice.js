@@ -1,4 +1,4 @@
-import { sb, $, esc, ic, qs, money, errMsg, setTitle, CONFIGURED, licBadge } from '../core.js?v=34';
+import { sb, $, esc, ic, qs, money, errMsg, setTitle, CONFIGURED, licBadge } from '../core.js?v=36';
 // فاتورة الطلب: تطلع من رابط الطلب، والعميل أو المتجر يطبعها أو يحفظها PDF
 const app = $('#app');
 const token = qs('t');

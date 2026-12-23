@@ -439,3 +439,6 @@ body.has-bn{padding-bottom:calc(var(--bn) + env(safe-area-inset-bottom))}
 .picks label:has(:checked){background:var(--g);border-color:var(--g);color:#fff}
 .picks label:has(:disabled){opacity:.38}
 .picks label:has(:focus-visible){outline:3px solid var(--gold);outline-offset:2px}
+.pmiss{flex:1 0 100%;display:flex;align-items:center;gap:10px;background:#FFF1DE;color:#7A4A00;border-radius:10px;padding:8px 12px;font-size:12.5px;line-height:1.7}
+.pmiss.bad{background:#FBE4E4;color:#8E2424}
+.pmiss .link{flex:none;color:inherit}
