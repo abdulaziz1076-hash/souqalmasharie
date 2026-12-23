@@ -1,5 +1,5 @@
-import { sb, $, $$, esc, ic, chrome, money, ago, myRole, logout, fav, me, normPhone, localPhone, toast, sheet, busy, errMsg, confirmBox, waLink, SUPPORT_WHATSAPP, ORDER_STATUS, LEVELS, prodCard, storeCard, bindAdds, bindFavs, loadCats, withRating, STORE_PUBLIC, skel, setTitle, CONFIGURED, countAr , pushCard } from '../core.js?v=33';
-import { supportList, newTicket } from '../support.js?v=33';
+import { sb, $, $$, esc, ic, chrome, money, ago, myRole, logout, fav, me, normPhone, localPhone, toast, sheet, busy, errMsg, confirmBox, waLink, SUPPORT_WHATSAPP, ORDER_STATUS, LEVELS, prodCard, storeCard, bindAdds, bindFavs, loadCats, withRating, STORE_PUBLIC, skel, setTitle, CONFIGURED, countAr , pushCard } from '../core.js?v=34';
+import { supportList, newTicket } from '../support.js?v=34';
 
 chrome({ tab: 'acct', search: false });
 setTitle('حسابي');
@@ -28,7 +28,7 @@ ${r.store ? `<a class="lvlcard" href="/dashboard" style="background:#EAF2EE;bord
   <div class="grow col" style="gap:4px"><b style="font-size:17px">${esc(prof.name || 'بدون اسم')}</b><span class="tiny muted" dir="ltr" style="text-align:right">${esc(r.email || '')}</span></div><span class="badge ${LEVELS[lv][1]}">${LEVELS[lv][0]}</span></div>
   <div class="col" style="gap:6px"><div class="row between small"><b>${countAr(prof.points, 'نقطة')} · ${countAr(prof.orders_done, 'طلب')} مكتمل</b>${next ? `<span class="muted">باقي ${countAr(Math.max(0, next[1] - prof.orders_done), 'طلب')} لمستوى "${next[0]}"</span>` : '<span class="muted">أعلى مستوى</span>'}</div>
   <div class="bar"><span style="width:${pct}%"></span></div>
-  <span class="tiny muted" style="line-height:1.7">10 نقاط لكل طلب يكتمل، و5 إذا قيّمت. التاجر يشوف مستواك مع طلبك ويطمئن لك، خصوصاً في الطلبات الكبيرة.</span></div>
+  <span class="tiny muted" style="line-height:1.7">10 نقاط لكل طلب يكتمل، و5 إذا قيّمت. المتجر يشوف مستواك مع طلبك ويطمئن لك، خصوصاً في الطلبات الكبيرة.</span></div>
 </div>
 
 <section class="col" style="gap:10px"><div class="row between"><h2 class="h3">المفضلة</h2><a href="/favorites" class="small">الكل</a></div>
@@ -44,7 +44,7 @@ ${general.match(/<div class="menu-list">([\s\S]*)<\/div><\/div>$/)[1]}
 <button id="del" style="color:var(--bad)">${ic('trash')}<span class="grow">${r.store ? 'احذف حسابي ومتجري' : 'احذف حسابي وبياناتي'}</span>${ic('fwd', 16)}</button>
 <button id="out">${ic('logout')}<span class="grow">تسجيل الخروج</span></button></div></section>
 </div>`;
-  pushCard($('#pushBox'), { title: 'تنبيه طلباتك على جوالك', why: 'يوصلك إشعار إذا التاجر قبل طلبك أو جهّزه أو رد على مشكلتك', test: true });
+  pushCard($('#pushBox'), { title: 'تنبيه طلباتك على جوالك', why: 'يوصلك إشعار إذا المتجر قبل طلبك أو جهّزه أو رد على مشكلتك', test: true });
 
   const favTab = async k => {
     $$('[data-t]').forEach(b => b.setAttribute('aria-selected', b.dataset.t === k));
@@ -98,7 +98,7 @@ ${general.match(/<div class="menu-list">([\s\S]*)<\/div><\/div>$/)[1]}
       if (error) return toast(errMsg(error), true);
       return toast('وصل طلبك للدعم. تابعه من "الدعم الفني"');
     }
-    if (!await confirmBox('بنحذف حسابك نهائياً: الاسم، الجوال، النقاط والمفضلة. طلباتك القديمة تبقى عند التجار بدون ربط بحسابك. ما تقدر ترجع الحساب. متأكد؟', 'احذف حسابي نهائياً', true)) return;
+    if (!await confirmBox('بنحذف حسابك نهائياً: الاسم، الجوال، النقاط والمفضلة. طلباتك القديمة تبقى عند المتاجر بدون ربط بحسابك. ما تقدر ترجع الحساب. متأكد؟', 'احذف حسابي نهائياً', true)) return;
     const { error } = await sb.rpc('delete_my_data'); if (error) return toast(errMsg(error), true);
     ['sq_name', 'sq_me', 'sq_area', 'sq_fav_v3'].forEach(k => localStorage.removeItem(k));
     toast('انحذف حسابك'); setTimeout(() => logout(), 900);
@@ -110,9 +110,9 @@ function guest() {
 <div class="card pad col" style="gap:12px;text-align:center;align-items:center;padding:22px">
   <span class="ring" style="background:#EAF2EE">${ic('user', 30)}</span>
   <h1 class="h2">حسابك في سوق المشاريع</h1>
-  <p class="lead" style="margin:0">تقدر تطلب بدون حساب. الحساب يخلي طلباتك ومفضلتك معك في أي جهاز، وتجمع نقاط ويطلع مستواك للتجار.</p>
+  <p class="lead" style="margin:0">تقدر تطلب بدون حساب. الحساب يخلي طلباتك ومفضلتك معك في أي جهاز، وتجمع نقاط ويطلع مستواك للمتاجر.</p>
   <div class="g sm-2" style="gap:8px;width:100%;max-width:420px"><a class="btn btn-p" href="/login?next=/account">دخول</a><a class="btn btn-l" href="/login?mode=signup&next=/account">حساب جديد</a></div>
-  <span class="tiny muted">التجار والمشرفين يدخلون من نفس المكان، ونوديهم للوحتهم.</span>
+  <span class="tiny muted">أصحاب المتاجر والمشرفين يدخلون من نفس المكان، ونوديهم للوحتهم.</span>
 </div>
 ${general}</div>`;
 }

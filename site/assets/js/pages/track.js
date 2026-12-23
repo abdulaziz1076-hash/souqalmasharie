@@ -1,5 +1,5 @@
-import { sb, $, $$, esc, ic, chrome, qs, money, toast, sheet, errMsg, busy, waLink, normPhone, myOrders, me, ORDER_STATUS, FULFILL, CASE_KINDS, whenAr, dayAr, ago, stars, trackUrl, copy, confirmBox, setTitle, CONFIGURED, PUSH, RET_STATUS, myRole } from '../core.js?v=33';
-import { gmaps } from '../map.js?v=33';
+import { sb, $, $$, esc, ic, chrome, qs, money, toast, sheet, errMsg, busy, waLink, normPhone, myOrders, me, ORDER_STATUS, FULFILL, CASE_KINDS, whenAr, dayAr, ago, stars, trackUrl, copy, confirmBox, setTitle, CONFIGURED, PUSH, RET_STATUS, myRole , planText, slotText, returnText } from '../core.js?v=34';
+import { gmaps } from '../map.js?v=34';
 
 chrome({ tab: 'orders', search: false });
 const app = $('#app');
@@ -42,11 +42,11 @@ async function load(quiet = false) {
 function stages() {
   const pick = O.fulfillment === 'pickup';
   const list = [
-    ['new', 'طلب جديد', `وصل للتاجر ${ago(O.created_at)}`],
-    ['confirmed', 'مؤكد', O.due_at ? `الموعد: ${whenAr(O.due_at)}` : 'التاجر يأكد ويحدد الموعد'],
-    ['preparing', 'قيد التحضير', 'التاجر يجهز طلبك'],
+    ['new', 'طلب جديد', `وصل للمتجر ${ago(O.created_at)}`],
+    ['confirmed', 'مؤكد', O.due_at ? `الموعد: ${whenAr(O.due_at)}` : 'المتجر يأكد ويحدد الموعد'],
+    ['preparing', 'قيد التحضير', 'المتجر يجهز طلبك'],
     ['ready', pick ? 'جاهز للاستلام' : 'جاهز', pick ? 'تقدر تستلمه من الموقع تحت' : 'نجهزه للتوصيل'],
-    ...(pick ? [] : [['out', 'في الطريق', O.fulfillment === 'courier' ? 'مع مندوبك' : 'مع التاجر أو المندوب']]),
+    ...(pick ? [] : [['out', 'في الطريق', O.delivery_info?.m === 'co' ? `مع ${O.delivery_info.co || 'شركة التوصيل'}` : 'طلبك في الطريق لك']]),
     ['delivered', 'تم التسليم', O.delivered_at ? whenAr(O.delivered_at) : 'تأكد إن كل شي تمام']
   ];
   const order = list.map(x => x[0]);
@@ -88,23 +88,24 @@ function render() {
 <div class="statusband ${head}">
   <span class="small" style="color:#CFE0D6">طلب ${esc(O.number)} · ${esc(O.store.name)}</span>
   <strong style="font-size:22px">${st[0]}</strong>
-  <span class="small" style="color:#E3EEE8;line-height:1.7">${O.status === 'new' ? (O.opens_at && new Date(O.opens_at) > Date.now() ? `المتجر مسكّر الحين ويفتح ${whenAr(O.opens_at)}. التاجر يرد عليك بعدها، ومهلة الـ 24 ساعة تبدأ من وقت الفتح.` : 'ينتظر تأكيد التاجر. إذا ما رد خلال 24 ساعة ينلغي تلقائياً.') : O.due_at && !bad && O.status !== 'delivered' ? 'الموعد المتفق عليه: ' + whenAr(O.due_at) : O.status === 'delivered' ? 'نتمنى إن الطلب عجبك' : esc(O.reason || '')}${O.earliest_date && O.status === 'new' ? `<br>أقرب موعد ممكن: ${dayAr(O.earliest_date)}` : ''}</span>
+  <span class="small" style="color:#E3EEE8;line-height:1.7">${O.status === 'new' ? (O.opens_at && new Date(O.opens_at) > Date.now() ? `المتجر مسكّر الحين ويفتح ${whenAr(O.opens_at)}. المتجر يرد عليك بعدها، ومهلة الـ 24 ساعة تبدأ من وقت الفتح.` : 'ينتظر تأكيد المتجر. إذا ما رد خلال 24 ساعة ينلغي تلقائياً.') : O.due_at && !bad && O.status !== 'delivered' ? 'الموعد المتفق عليه: ' + whenAr(O.due_at) : O.status === 'delivered' ? 'نتمنى إن الطلب عجبك' : esc(O.reason || '')}${O.earliest_date && O.status === 'new' ? `<br>أقرب موعد ممكن: ${dayAr(O.earliest_date)}` : ''}</span>
 </div>
 
-${pend ? `<div class="card pad col" style="gap:10px;border:2px solid var(--gold)"><b class="h3">${ic('alert', 18)} التاجر يقترح تعديل</b><p style="margin:0;line-height:1.8">${esc(O.proposal.note)}</p>${O.proposal.total != null ? `<div class="kv"><span>المجموع الجديد</span><b class="num">${money(O.proposal.total)}</b></div>` : ''}
+${pend ? `<div class="card pad col" style="gap:10px;border:2px solid var(--gold)"><b class="h3">${ic('alert', 18)} المتجر يقترح تعديل</b><p style="margin:0;line-height:1.8">${esc(O.proposal.note)}</p>${O.proposal.total != null ? `<div class="kv"><span>المجموع الجديد</span><b class="num">${money(O.proposal.total)}</b></div>` : ''}
 <div class="g sm-2" style="gap:8px"><button class="btn btn-p" id="pAcc">أوافق على التعديل</button><button class="btn btn-l" id="pRej">ما أوافق، أبي طلبي مثل ما هو</button></div>
 ${O.can_cancel ? '<button class="link small" id="pCan" style="align-self:center;color:var(--bad)">أبي ألغي الطلب كله</button>' : ''}</div>` : ''}
-${O.proposal_status === 'rejected' && ['new', 'confirmed', 'preparing'].includes(O.status) ? `<div class="note n-info small">${ic('alert', 14)} رفضت التعديل، وطلبك باقي مثل ما طلبته. ${O.status === 'new' ? 'التاجر بيأكده أو يعتذر عنه.' : 'التاجر يكمله لك.'}</div>` : ''}
+${O.proposal_status === 'rejected' && ['new', 'confirmed', 'preparing'].includes(O.status) ? `<div class="note n-info small">${ic('alert', 14)} رفضت التعديل، وطلبك باقي مثل ما طلبته. ${O.status === 'new' ? 'المتجر بيأكده أو يعتذر عنه.' : 'المتجر يكمله لك.'}</div>` : ''}
 
-${O.nudge && O.store.whatsapp ? `<div class="card pad col" style="gap:8px;border:2px solid var(--gold)"><b class="h3">${ic('alert', 18)} التاجر ما شاف طلبك للحين</b><p class="small muted" style="margin:0;line-height:1.8">أرسل له الطلب على الواتساب عشان ينتبه له. الرسالة جاهزة، اضغط إرسال بس.</p><a class="btn btn-wa" href="${waLink(O.store.whatsapp, nudgeMsg())}" target="_blank" rel="noopener">${ic('wa', 18)} أرسل الطلب للتاجر</a></div>` : ''}
+${O.nudge && O.store.whatsapp ? `<div class="card pad col" style="gap:8px;border:2px solid var(--gold)"><b class="h3">${ic('alert', 18)} المتجر ما شاف طلبك للحين</b><p class="small muted" style="margin:0;line-height:1.8">أرسل له الطلب على الواتساب عشان ينتبه له. الرسالة جاهزة، اضغط إرسال بس.</p><a class="btn btn-wa" href="${waLink(O.store.whatsapp, nudgeMsg())}" target="_blank" rel="noopener">${ic('wa', 18)} أرسل الطلب للمتجر</a></div>` : ''}
 ${!bad && O.status !== 'delivered' ? '<div id="pushT"></div>' : ''}
 
 <div class="card pad">${stages()}</div>
+${O.fulfillment === 'delivery' && !bad && O.status !== 'delivered' && (O.delivery_date || O.delivery_info?.m === 'co' || O.tracking_no) ? `<div class="card pad col" style="gap:6px"><b class="h3">${ic('truck', 18)} التوصيل</b>${O.delivery_date ? `<span>${O.status === 'new' ? 'اليوم اللي اخترته' : 'يوم التوصيل'}: <b>${dayAr(O.delivery_date)}</b>${slotText(O.delivery_info) ? ` · ${slotText(O.delivery_info)}` : ''}</span>` : ''}${O.delivery_info?.m === 'co' ? `<span>${esc(O.delivery_info.a ? planText(O.delivery_info) : 'عن طريق ' + O.delivery_info.co)}</span>` : ''}${O.tracking_no ? `<span class="row wrapx" style="gap:8px">رقم الشحنة: <b class="num" dir="ltr">${esc(O.tracking_no)}</b><button class="btn btn-l btn-sm" id="cpTr">${ic('copy', 14)} نسخ</button></span>` : ''}</div>` : ''}
 
 ${O.pickup_location ? `<div class="card pad col" style="gap:8px"><b class="h3">${ic('pin', 18)} موقع الاستلام</b>${O.pickup_location.note ? `<span class="small muted">${esc(O.pickup_location.note)}</span>` : ''}<a class="btn btn-o btn-sm" href="${gmaps(O.pickup_location.lat, O.pickup_location.lng)}" target="_blank" rel="noopener">افتح في الخرائط</a></div>` : ''}
 
 <div class="g sm-2" style="gap:8px">
-  ${O.store.whatsapp ? `<a class="btn btn-wa" href="${waLink(O.store.whatsapp, ask)}" target="_blank" rel="noopener">${ic('wa', 18)} كلّم التاجر</a>` : O.store.phone ? `<a class="btn btn-o" href="tel:${esc(O.store.phone)}">${ic('phone', 18)} اتصل بالتاجر</a>` : ''}
+  ${O.store.whatsapp ? `<a class="btn btn-wa" href="${waLink(O.store.whatsapp, ask)}" target="_blank" rel="noopener">${ic('wa', 18)} كلّم المتجر</a>` : O.store.phone ? `<a class="btn btn-o" href="tel:${esc(O.store.phone)}">${ic('phone', 18)} اتصل بالمتجر</a>` : ''}
   ${O.status === 'new' && O.proposal_status !== 'pending' ? `<button class="btn btn-l" id="editO">${ic('edit', 18)} عدّل طلبك</button>` : ''}
   ${O.can_cancel ? '<button class="btn btn-l" id="cancel">ألغِ الطلب</button>' : ''}
   ${O.can_case ? `<button class="btn btn-l" id="caseBtn">${ic('flag', 18)} عندي مشكلة</button>` : ''}
@@ -115,16 +116,16 @@ ${O.pickup_location ? `<div class="card pad col" style="gap:8px"><b class="h3">$
 ${O.status === 'delivered' && O.return_policy ? `<p class="tiny muted" style="margin:-4px 0 0">${O.return_policy.ok ? `سياسة المتجر: الإرجاع خلال ${O.return_policy.days} ${O.return_policy.days > 2 ? 'أيام' : 'يوم'} من الاستلام، ويرجّع المبلغ خلال ${O.return_policy.refund_days} ${O.return_policy.refund_days > 2 ? 'أيام' : 'يوم'}${O.return_policy.terms ? '. ' + esc(O.return_policy.terms) : ''}.` : 'هذا المتجر ما يقبل إرجاع. إذا المنتج فيه خلل، افتح "عندي مشكلة".'}</p>` : ''}
 ${O.return ? (() => { const r = O.return, st = RET_STATUS[r.status]; const late = ['accepted', 'received'].includes(r.status) && r.accepted_at && (Date.now() - new Date(r.accepted_at)) / 864e5 > (O.return_policy?.refund_days || 3); return `<div class="card pad col" style="gap:8px"><div class="row between"><b class="h3">طلب الإرجاع</b><span class="badge ${st[1]}">${st[0]}</span></div>
 <span class="small">${r.items.map(i => `${esc(i.name)} × ${i.qty}`).join('، ')} · <b class="num">${money(r.amount)}</b></span>
-${r.status === 'requested' ? '<span class="small muted">ينتظر رد التاجر، ويوصلك إشعار.</span>' : ''}${r.status === 'accepted' ? '<span class="small">التاجر قبل. رجّع المنتج له، وبعدها يرجّع لك المبلغ.</span>' : ''}${r.reject_reason ? `<div class="note n-bad small">سبب الرفض: ${esc(r.reject_reason)}</div>` : ''}
+${r.status === 'requested' ? '<span class="small muted">ينتظر رد المتجر، ويوصلك إشعار.</span>' : ''}${r.status === 'accepted' ? '<span class="small">المتجر قبل. رجّع المنتج له، وبعدها يرجّع لك المبلغ.</span>' : ''}${r.reject_reason ? `<div class="note n-bad small">سبب الرفض: ${esc(r.reject_reason)}</div>` : ''}
 <div class="row wrapx" style="gap:8px">${r.status === 'refunded' ? '<button class="btn btn-p btn-sm" id="retOk">وصلني المبلغ</button>' : ''}${r.status === 'rejected' || late ? '<button class="btn btn-l btn-sm" id="retEsc">ارفعها للإدارة</button>' : ''}</div></div>`; })() : ''}
 ${!O.can_case && !O.case && !bad && O.status !== 'delivered' ? '<p class="tiny muted" style="margin:-4px 0 0">زر "عندي مشكلة" يطلع بعد التسليم لمدة 48 ساعة، أو إذا عدى الموعد وما وصل الطلب.</p>' : ''}
 
-${O.case ? `<div class="card pad col" style="gap:10px;border-color:#E9C98F"><div class="row between"><b class="h3">المشكلة: ${CASE_KINDS[O.case.kind]}</b><span class="badge ${O.case.status === 'resolved' || O.case.status === 'closed' ? 'b-ok' : O.case.status === 'escalated' ? 'b-bad' : 'b-gold'}">${{ open: 'تنتظر رد التاجر', replied: 'رد التاجر', escalated: 'عند الإدارة', resolved: 'انحلت', closed: 'مغلقة' }[O.case.status]}</span></div>
+${O.case ? `<div class="card pad col" style="gap:10px;border-color:#E9C98F"><div class="row between"><b class="h3">المشكلة: ${CASE_KINDS[O.case.kind]}</b><span class="badge ${O.case.status === 'resolved' || O.case.status === 'closed' ? 'b-ok' : O.case.status === 'escalated' ? 'b-bad' : 'b-gold'}">${{ open: 'تنتظر رد المتجر', replied: 'رد المتجر', escalated: 'عند الإدارة', resolved: 'انحلت', closed: 'مغلقة' }[O.case.status]}</span></div>
 <p class="small" style="margin:0;white-space:pre-line">${esc(O.case.details)}</p>
-${O.case.merchant_reply ? `<div class="note n-info small"><b>رد التاجر:</b> ${esc(O.case.merchant_reply)}</div>` : ''}
+${O.case.merchant_reply ? `<div class="note n-info small"><b>رد المتجر:</b> ${esc(O.case.merchant_reply)}</div>` : ''}
 ${O.case.outcome ? `<div class="note n-ok small"><b>النتيجة:</b> ${esc(O.case.outcome)}</div>` : ''}
-${['open', 'replied'].includes(O.case.status) ? `<div class="row wrapx" style="gap:8px"><button class="btn btn-p btn-sm" id="cRes">انحلت، شكراً</button>${O.case.can_escalate ? '<button class="btn btn-l btn-sm" id="cEsc">ما انحلت، حولها للإدارة</button>' : '<span class="tiny muted">تقدر تحولها للإدارة بعد رد التاجر أو بعد 48 ساعة.</span>'}</div>` : ''}
-<span class="tiny muted">الدفع يكون مع التاجر مباشرة، فأي استرجاع يكون منه. الإدارة تتابع وتوصي، ونوقف المتجر اللي تتكرر عليه المشاكل.</span></div>` : ''}
+${['open', 'replied'].includes(O.case.status) ? `<div class="row wrapx" style="gap:8px"><button class="btn btn-p btn-sm" id="cRes">انحلت، شكراً</button>${O.case.can_escalate ? '<button class="btn btn-l btn-sm" id="cEsc">ما انحلت، حولها للإدارة</button>' : '<span class="tiny muted">تقدر تحولها للإدارة بعد رد المتجر أو بعد 48 ساعة.</span>'}</div>` : ''}
+<span class="tiny muted">الدفع يكون مع المتجر مباشرة، فأي استرجاع يكون منه. الإدارة تتابع وتوصي، ونوقف المتجر اللي تتكرر عليه المشاكل.</span></div>` : ''}
 
 ${O.can_review ? `<form class="card pad col" id="rvf" style="gap:10px"><b class="h3">قيّم طلبك</b><div class="row" role="radiogroup" aria-label="التقييم" style="gap:4px">${[1, 2, 3, 4, 5].map(i => `<button type="button" class="ibtn" data-r="${i}" role="radio" aria-checked="false" aria-label="${i} من 5" style="border:0;color:#C99A12">${ic('star', 28)}</button>`).join('')}</div>
 <label class="sr" for="rvc">تعليقك</label><textarea class="textarea" id="rvc" maxlength="500" placeholder="وش عجبك؟ وش ممكن يتحسن؟ (اختياري)" style="min-height:80px"></textarea>
@@ -136,12 +137,13 @@ ${O.items.map(i => `<div class="kv"><span>${esc(i.name)}${i.opt ? ` (${esc(i.opt
 <div class="kv"><span>${FULFILL[O.fulfillment]}</span><span class="num">${O.fulfillment === 'delivery' ? (O.fee == null ? 'حسب الاتفاق' : O.fee > 0 ? money(O.fee) : 'مجاني') : ''}</span></div>
 <div class="kv tot"><span>الإجمالي</span><span class="num">${money(total)}${O.fee == null && O.fulfillment === 'delivery' ? ' + التوصيل' : ''}</span></div>
 ${O.proposal_status === 'accepted' ? '<span class="tiny muted">المجموع بعد التعديل اللي وافقت عليه.</span>' : ''}
-<span class="tiny muted row" style="gap:4px">${ic('lock', 12)} السعر مقفول من وقت الطلب ${ago(O.created_at)}. الدفع مع التاجر مباشرة.</span></div>
-${O.store.policy_cancel || O.store.policy_return ? `<details class="card pad"><summary class="h3" style="cursor:pointer">سياسة المتجر</summary>${O.store.policy_cancel ? `<p class="small" style="margin:8px 0 0"><b>الإلغاء:</b> ${esc(O.store.policy_cancel)}</p>` : ''}${O.store.policy_return ? `<p class="small" style="margin:6px 0 0"><b>المشاكل:</b> ${esc(O.store.policy_return)}</p>` : ''}</details>` : ''}
+<span class="tiny muted row" style="gap:4px">${ic('lock', 12)} السعر مقفول من وقت الطلب ${ago(O.created_at)}. الدفع مع المتجر مباشرة.</span></div>
+<details class="card pad"><summary class="h3" style="cursor:pointer">سياسة المتجر</summary>${O.store.policy_cancel ? `<p class="small" style="margin:8px 0 0"><b>الإلغاء:</b> ${esc(O.store.policy_cancel)}</p>` : ''}<p class="small" style="margin:6px 0 0"><b>الإرجاع:</b> ${esc(returnText({ policy_return: O.store.policy_return, return_ok: O.return_policy?.ok, return_days: O.return_policy?.days, refund_days: O.return_policy?.refund_days, return_terms: O.return_policy?.terms }))}</p></details>
 <a href="/store/${encodeURIComponent(O.store.slug)}" class="small" style="text-align:center">اطلب مرة ثانية من ${esc(O.store.name)}</a>
 </div>`;
 
   const act = async (fn, args, ok) => { const { error } = await sb.rpc(fn, { p_token: token, ...args }); if (error) return toast(errMsg(error), true); toast(ok); load(true); };
+  if ($('#cpTr')) $('#cpTr').onclick = () => copy(O.tracking_no, 'نسخنا رقم الشحنة');
   $('#cpLink').onclick = () => copy(trackUrl(token), 'نسخنا رابط الطلب');
   const rb = $('#retBtn'); if (rb) rb.onclick = async () => {
     const R = await myRole().catch(() => null);
@@ -156,19 +158,19 @@ ${O.store.policy_cancel || O.store.policy_return ? `<details class="card pad"><s
       const { error } = await sb.rpc('request_return', { p_token: token, p_qty: qty, p_reason: $('#rr', s.body).value.trim() });
       busy(b, false);
       if (error) return $('#re', s.body).textContent = errMsg(error);
-      s.close(); toast('وصل طلب الإرجاع للتاجر'); load(true);
+      s.close(); toast('وصل طلب الإرجاع للمتجر'); load(true);
     };
   };
   const ro = $('#retOk'); if (ro) ro.onclick = async () => { const { error } = await sb.rpc('return_action', { p_id: O.return.id, p_action: 'confirm' }); toast(error ? errMsg(error) : 'شكراً، خلص الإرجاع', !!error); load(true); };
   const re = $('#retEsc'); if (re) re.onclick = async () => { const note = prompt('وش المشكلة؟ (توصل للإدارة)'); if (!note) return; const { error } = await sb.rpc('return_action', { p_id: O.return.id, p_action: 'escalate', p_note: note }); toast(error ? errMsg(error) : 'وصلت للإدارة', !!error); load(true); };
   const pa = $('#pAcc'); if (pa) pa.onclick = () => act('respond_proposal', { p_accept: true }, 'وافقت على التعديل');
-  const pr = $('#pRej'); if (pr) pr.onclick = async () => { if (await confirmBox('نرسل للتاجر إنك تبي الطلب مثل ما طلبته بدون تعديل. هو بعدها يأكده أو يعتذر.', 'تمام، أرسل')) act('respond_proposal', { p_accept: false }, 'وصل ردك للتاجر'); };
+  const pr = $('#pRej'); if (pr) pr.onclick = async () => { if (await confirmBox('نرسل للمتجر إنك تبي الطلب مثل ما طلبته بدون تعديل. هو بعدها يأكده أو يعتذر.', 'تمام، أرسل')) act('respond_proposal', { p_accept: false }, 'وصل ردك للمتجر'); };
   const eo = $('#editO'); if (eo) eo.onclick = () => {
     const q = O.items.map(i => i.qty);
-    const s = sheet('عدّل طلبك', `<div class="col" style="gap:12px"><p class="small muted" style="margin:0">تقدر تعدل قبل ما يأكد التاجر. لإضافة منتج جديد، سوّ طلب ثاني.</p>
+    const s = sheet('عدّل طلبك', `<div class="col" style="gap:12px"><p class="small muted" style="margin:0">تقدر تعدل قبل ما يأكد المتجر. لإضافة منتج جديد، سوّ طلب ثاني.</p>
 <div class="col" style="gap:8px">${O.items.map((i, k) => `<div class="row between" style="gap:8px"><span class="grow small"><b>${esc(i.name)}</b>${i.opt ? ` <span class="muted">(${esc(i.opt)})</span>` : ''}${i.price != null ? `<br><span class="tiny muted">${money(i.price)} للحبة</span>` : ''}</span>
 <div class="qty" role="group" aria-label="كمية ${esc(i.name)}"><button type="button" data-m="${k}" aria-label="أقل">−</button><output id="eq${k}">${i.qty}</output><button type="button" data-p="${k}" aria-label="أكثر">+</button></div></div>`).join('')}</div>
-<div class="field"><label class="label" for="en">ملاحظة للتاجر <span class="tiny muted" style="font-weight:400">(اختياري، تبدّل ملاحظتك القديمة)</span></label><textarea class="textarea" id="en" maxlength="300" style="min-height:70px"></textarea></div>
+<div class="field"><label class="label" for="en">ملاحظة للمتجر <span class="tiny muted" style="font-weight:400">(اختياري، تبدّل ملاحظتك القديمة)</span></label><textarea class="textarea" id="en" maxlength="300" style="min-height:70px"></textarea></div>
 <div class="err" id="ee" role="alert"></div><button class="btn btn-p" id="es">احفظ التعديل</button></div>`);
     const draw = () => O.items.forEach((_, k) => { $(`#eq${k}`, s.body).textContent = q[k] || 'شيله'; });
     $$('[data-m]', s.body).forEach(b => b.onclick = () => { const k = +b.dataset.m; q[k] = Math.max(0, q[k] - 1); draw(); });
@@ -178,7 +180,7 @@ ${O.store.policy_cancel || O.store.policy_return ? `<details class="card pad"><s
       busy(e.target, true);
       const { error } = await sb.rpc('customer_edit_order', { p_token: token, p_qty: q, p_note: $('#en', s.body).value.trim() || null });
       busy(e.target, false); if (error) return $('#ee', s.body).textContent = errMsg(error);
-      s.close(); toast('انحفظ تعديلك ووصل للتاجر'); load();
+      s.close(); toast('انحفظ تعديلك ووصل للمتجر'); load();
     };
   };
   const pc = $('#pCan'); if (pc) pc.onclick = () => $('#cancel')?.click();
@@ -189,11 +191,11 @@ ${O.store.policy_cancel || O.store.policy_return ? `<details class="card pad"><s
   const cb = $('#caseBtn'); if (cb) cb.onclick = () => {
     const late = O.status !== 'delivered';
     const s = sheet('عندي مشكلة في الطلب', `<form class="col" id="kf">
-<p class="small muted" style="margin:0">المشكلة توصل التاجر أول، وعنده 48 ساعة يرد. إذا ما انحلت تقدر تحولها للإدارة.</p>
+<p class="small muted" style="margin:0">المشكلة توصل المتجر أول، وعنده 48 ساعة يرد. إذا ما انحلت تقدر تحولها للإدارة.</p>
 <div class="field"><label class="label" for="kk">نوع المشكلة</label><select class="select" id="kk">${Object.entries(CASE_KINDS).filter(([k]) => late ? ['late', 'not_received', 'other'].includes(k) : k !== 'late').map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}</select></div>
-<div class="field"><label class="label" for="kd">وش صار؟</label><textarea class="textarea" id="kd" maxlength="1000" required placeholder="اكتب التفاصيل بوضوح"></textarea><span class="hint">عندك صور؟ أرسلها للتاجر على واتساب واذكرها هني.</span></div>
+<div class="field"><label class="label" for="kd">وش صار؟</label><textarea class="textarea" id="kd" maxlength="1000" required placeholder="اكتب التفاصيل بوضوح"></textarea><span class="hint">عندك صور؟ أرسلها للمتجر على واتساب واذكرها هني.</span></div>
 <button class="btn btn-p">أرسل</button></form>`);
-    $('#kf', s.body).onsubmit = async e => { e.preventDefault(); const b = e.submitter; busy(b, true); const { error } = await sb.rpc('open_case', { p_token: token, p_kind: $('#kk', s.body).value, p_details: $('#kd', s.body).value }); busy(b, false); if (error) return toast(errMsg(error), true); s.close(); toast('وصلت مشكلتك للتاجر'); load(true); };
+    $('#kf', s.body).onsubmit = async e => { e.preventDefault(); const b = e.submitter; busy(b, true); const { error } = await sb.rpc('open_case', { p_token: token, p_kind: $('#kk', s.body).value, p_details: $('#kd', s.body).value }); busy(b, false); if (error) return toast(errMsg(error), true); s.close(); toast('وصلت مشكلتك للمتجر'); load(true); };
   };
   const cr = $('#cRes'); if (cr) cr.onclick = () => act('case_customer', { p_action: 'resolved' }, 'الحمدلله، انحلت');
   const ce = $('#cEsc'); if (ce) ce.onclick = () => act('case_customer', { p_action: 'escalate' }, 'حولناها للإدارة');

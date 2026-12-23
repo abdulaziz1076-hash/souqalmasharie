@@ -1,6 +1,6 @@
 // سوق المشاريع — الأساسيات المشتركة لكل الصفحات (النسخة 2.1)
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
-import * as CFG from './config.js?v=33';
+import * as CFG from './config.js?v=34';
 const { SUPABASE_URL, SUPABASE_ANON_KEY, SUPPORT_WHATSAPP, SUPPORT_EMAIL, SITE_URL, ADSENSE_CLIENT, GOOGLE_LOGIN } = CFG;
 // Google Analytics
 if (CFG.GA_ID && !/^(localhost|127\.)/.test(location.hostname)) {
@@ -78,11 +78,11 @@ export const EMIRATES = ['أبوظبي', 'دبي', 'الشارقة', 'عجمان
 export const MODES = { open: ['يستقبل طلبات', 'b-ok'], busy: ['مشغول (الطلبات تتأخر)', 'b-warn'], closed: ['مغلق مؤقتاً', 'b-bad'] };
 export const ORDER_STATUS = {
   new: ['طلب جديد', 'b-gold'], confirmed: ['مؤكد', 'b-new'], preparing: ['قيد التحضير', 'b-new'], ready: ['جاهز', 'b-ok'],
-  out: ['في الطريق', 'b-ok'], delivered: ['تم التسليم', 'b-ok'], cancelled: ['ملغي', 'b-bad'], declined: ['اعتذر التاجر', 'b-bad'],
+  out: ['في الطريق', 'b-ok'], delivered: ['تم التسليم', 'b-ok'], cancelled: ['ملغي', 'b-bad'], declined: ['اعتذر المتجر', 'b-bad'],
   no_show: ['ما استلم', 'b-bad'], expired: ['انتهى بدون رد', 'b-bad']
 };
 export const OPEN_STATUSES = ['new', 'confirmed', 'preparing', 'ready', 'out'];
-export const FULFILL = { delivery: 'التاجر يوصل', pickup: 'استلام من التاجر', courier: 'مندوب أو شركة توصيل' };
+export const FULFILL = { delivery: 'توصيل', pickup: 'استلام من الفرع', courier: 'توصيل من طرف العميل' };
 export const PLANS = { free: 'المجانية', founder: 'المؤسس', pro: 'الاحترافية', premium: 'المميزة' };
 export const PRICES = { pro: { m: 29, y: 290 }, premium: { m: 59, y: 590 }, founder: 19 };
 export const LEVELS = { new: ['جديد', 'b-new'], trusted: ['موثوق', 'b-trust'], star: ['نجم', 'b-star'] };
@@ -115,7 +115,7 @@ export const EX = {
   food: { note: 'مثلاً: بدون بصل، أو سكر خفيف', cart: 'مثال: حساسية من المكسرات، أو أبيه مغلف كهدية', desc: 'الحجم، يكفي كم شخص، طريقة الحفظ…', ingL: 'المكونات', ing: 'مثال: طحين، سكر، زبدة، بيض، فانيلا', sec: 'مثال: كيك، معجنات، عروض', g: [['الحجم', 'صغير، وسط، كبير'], ['النكهة', 'شوكولاتة، فانيلا']], prop: 'مثال: النكهة اللي اخترتها خلصت اليوم، نسويها فانيلا بنفس السعر؟' },
   care: { note: 'مثلاً: أبيه بريحة خفيفة', cart: 'مثال: بشرتي حساسة، أو أبيه مغلف كهدية', desc: 'الحجم أو الوزن، طريقة الاستخدام، الثبات أو الصلاحية…', ingL: 'المكونات', ing: 'مثال: دهن عود، مسك، زيت لوز', sec: 'مثال: دهن عود، بخور، عروض', g: [['الحجم', '6 مل، 12 مل، 50 مل'], ['الريحة', 'عود، ورد، مسك']], prop: 'مثال: الحجم الكبير خلص، نرسل لك حجمين صغار بنفس السعر؟' },
   made: { note: 'مثلاً: اكتب اسم "سارة" عليها، أو أبي اللون أزرق', cart: 'مثال: أبيها جاهزة قبل الخميس، أو أبيها مغلفة كهدية', desc: 'المقاس، الخامة، الألوان المتوفرة، مدة التنفيذ…', ingL: 'الخامات والمواد', ing: 'مثال: خشب زان، أكريليك، خيط قطن', sec: 'مثال: ميداليات، لوحات، عروض', g: [['المقاس', 'صغير، وسط، كبير'], ['اللون', 'أبيض، أسود، ذهبي']], prop: 'مثال: اللون اللي اخترته خلص، نسويها باللون الذهبي بنفس السعر؟' },
-  other: { note: 'مثلاً: تفاصيل تبي التاجر يعرفها', cart: 'مثال: الوقت المناسب للتواصل معك', desc: 'وش يشمل، المدة، طريقة التسليم…', ingL: 'التفاصيل', ing: '', sec: 'مثال: باقات، عروض', g: [['الباقة', 'أساسية، متقدمة']], prop: 'مثال: نقدر نسلمها بعد يومين بدل بكرة، يناسبك؟' }
+  other: { note: 'مثلاً: تفاصيل تبي المتجر يعرفها', cart: 'مثال: الوقت المناسب للتواصل معك', desc: 'وش يشمل، المدة، طريقة التسليم…', ingL: 'التفاصيل', ing: '', sec: 'مثال: باقات، عروض', g: [['الباقة', 'أساسية، متقدمة']], prop: 'مثال: نقدر نسلمها بعد يومين بدل بكرة، يناسبك؟' }
 };
 export const exFor = cat => EX[kindOf(cat)];
 // خيارات المنتج: مجموعات (الحجم، النكهة…) والعميل يختار وحدة من كل مجموعة
@@ -152,16 +152,16 @@ const ERR = {
   bad_whatsapp: 'رقم الجوال غير صحيح، اكتبه مثل 0501234567', bad_items: 'السلة فاضية', too_many_orders: 'وصلت الحد اليومي للطلبات، جرب بكرة',
   product_unavailable: 'فيه منتج في سلتك صار غير متوفر. حدّث السلة وجرب مرة ثانية',
   out_of_stock: 'الكمية المتوفرة أقل من طلبك', option_required: 'اختر النوع للمنتج', product_incomplete: 'بيانات المنتج ناقصة', cannot_edit: 'ما تقدر تعدل الطلب بعد ما تأكد', empty_order: 'لازم يبقى منتج واحد على الأقل', product_blocked: 'هذا المنتج مخفي من الإدارة. شوف السبب وعدّله، وبعدها تواصل مع الدعم', support_access_required: 'لازم صاحب المتجر يسمح للدعم أول (من لوحة متجره › الدعم الفني)', proposal_rejected: 'العميل رفض التعديل',
-  name_required: 'اكتب اسمك', no_delivery: 'هذا المتجر ما يوصل، اختر الاستلام', no_delivery_area: 'التاجر ما يوصل لإمارتك. اختر الاستلام أو مندوبك', no_pickup: 'هذا المتجر ما يوفر الاستلام',
-  no_courier: 'هذا المتجر ما يقبل مندوب خارجي', blocked: 'ما نقدر نرسل طلبك لهذا المتجر',
+  name_required: 'اكتب اسمك', no_delivery: 'هذا المتجر ما يوصل، اختر الاستلام', no_delivery_area: 'المتجر ما يوصل لمنطقتك', no_pickup: 'هذا المتجر ما عنده استلام من الفرع',
+  no_courier: 'اختر الاستلام من الفرع أو التوصيل', bad_delivery_date: 'هذا اليوم ما عاد متاح للتوصيل، اختر يوم ثاني', blocked: 'ما نقدر نرسل طلبك لهذا المتجر',
   too_many_noshows: 'رقمك عليه أكثر من طلب ما انستلم، فالطلب متوقف مؤقتاً. تواصل مع الدعم',
   below_min: 'طلبك أقل من الحد الأدنى للمتجر', order_not_found: 'ما لقينا الطلب. تأكد من الرقم والجوال',
-  cannot_cancel: 'ما تقدر تلغي بعد ما أكد التاجر. تواصل معه', no_proposal: 'ما فيه تعديل ينتظر ردك',
+  cannot_cancel: 'ما تقدر تلغي بعد ما أكد المتجر. تواصل معه', no_proposal: 'ما فيه تعديل ينتظر ردك',
   proposal_pending: 'فيه تعديل ينتظر موافقة العميل', bad_transition: 'هذي الخطوة ما تناسب حالة الطلب الحين',
   due_required: 'حدد موعد التسليم', reason_required: 'اكتب السبب', cannot_review: 'التقييم متاح بعد التسليم ولمدة 14 يوم',
   already_reviewed: 'قيّمت هذا الطلب من قبل', case_exists: 'فيه مشكلة مفتوحة على هذا الطلب',
   cannot_open_case: 'تقدر تفتح مشكلة خلال 48 ساعة من التسليم، أو إذا تأخر الطلب عن موعده',
-  details_required: 'اكتب التفاصيل', cannot_escalate: 'تقدر تحولها للإدارة بعد رد التاجر أو بعد 48 ساعة',
+  details_required: 'اكتب التفاصيل', cannot_escalate: 'تقدر تحولها للإدارة بعد رد المتجر أو بعد 48 ساعة',
   has_store: 'حسابك مربوط بمتجر', license_expired: 'تاريخ انتهاء الرخصة لازم يكون بعد اليوم',
   wait_for_admin: 'انتظر رد الدعم قبل ما ترسل رسالة ثانية', too_many: 'وصلت الحد اليومي، جرب بكرة',
   contact_required: 'اكتب رقم الهاتف أو الإيميل', returns_not_allowed: 'هذا المتجر ما يقبل إرجاع', return_expired: 'خلصت مدة الإرجاع حسب سياسة المتجر', return_exists: 'فيه طلب إرجاع على هذا الطلب', return_not_delivered: 'الإرجاع بعد التسليم بس', invoice_not_ready: 'الفاتورة تطلع بعد ما يتسلم الطلب', bad_amount: 'اكتب مبلغ صحيح', period_closed: 'هذا الشهر انقفل. إذا فيه شي ناقص، كلّم المحاسب', bad_trn: 'الرقم الضريبي لازم 15 رقم ويبدأ بـ 100', license_required: 'لازم تنعتمد رخصة المتجر أول', over_paid: 'المبلغ أكبر من الباقي على الطلب', bad_date: 'التاريخ غير صحيح', no_store: 'ما عندك متجر بعد', login_required: 'سجل دخول أول',
@@ -469,7 +469,7 @@ ${brand()}
   ftr.innerHTML = `<div class="wrap ftr-in"><div class="ftr-g">
 <div class="ftr-brand"><img src="assets/img/logo-w.webp" alt="سوق المشاريع" width="84" height="60"><span class="ftr-tag">سوق للمشاريع المنزلية في الإمارات: تطلب من صاحب المشروع مباشرة، وتتابع طلبك خطوة بخطوة.</span></div>
 <nav class="ftr-col" aria-label="للعملاء"><strong>للعملاء</strong><a class="md-up" href="/market">السوق</a><a href="/market?f=offers">العروض</a><a class="md-up" href="/orders">طلباتي</a><a href="/guide?to=order">كيف تطلب؟</a></nav>
-<nav class="ftr-col" aria-label="للتجار"><strong>للتجار</strong><a href="/merchants">افتح متجرك</a><a href="/post/home-business-licenses-uae">دليل التراخيص</a><a href="/login">دخول التاجر</a><a href="/partners?to=join">انضم كشريك</a></nav>
+<nav class="ftr-col" aria-label="لأصحاب المشاريع"><strong>لأصحاب المشاريع</strong><a href="/merchants">افتح متجرك</a><a href="/post/home-business-licenses-uae">دليل التراخيص</a><a href="/login">دخول لوحة المتجر</a><a href="/partners?to=join">انضم كشريك</a></nav>
 <nav class="ftr-col" aria-label="عن المنصة"><strong>عن المنصة</strong><a href="/blog">المدونة</a><a href="/guide?to=about">من نحن</a><a href="${waLink(SUPPORT_WHATSAPP)}" target="_blank" rel="noopener">تواصل معنا</a><a href="#feedback" data-feedback>شكوى أو اقتراح</a></nav>
 </div>
 <div class="ftr-bot"><span>© ${new Date().getFullYear()} سوق المشاريع</span><span class="ftr-legal"><a href="/terms">الشروط</a><i>·</i><a href="/privacy">الخصوصية</a></span><span class="ftr-ver">${VERSION_NOTE}</span></div></div>`;
@@ -521,7 +521,7 @@ export function prodCard(p, { sizes = '(min-width:1100px) 22vw, (min-width:700px
   return `<article class="card pcard">
 <a class="im" href="${productUrl(p.id)}" aria-label="${esc(p.name)}">${p.img ? img(p.img, p.name, { sizes }) : `<span class="ph" style="background:${tint(s.id)}">${initial(p.name)}</span>`}</a>
 ${favBtn('product', p.id, p.name)}
-<div class="ptags">${off ? `<span class="badge b-gold">-${off}%</span>` : ''}${p.prep_days > 0 ? `<span class="badge b-gold">${countAr(ic('clock', 12), 'طلب')} مسبق</span>` : s.mode !== 'closed' && !soldOut ? '<span class="badge b-ok">متوفر اليوم</span>' : ''}</div>
+<div class="ptags">${off ? `<span class="badge b-gold">-${off}%</span>` : ''}${p.prep_days > 0 ? `<span class="badge b-gold">${ic('clock', 12)} طلب مسبق</span>` : s.mode !== 'closed' && !soldOut ? '<span class="badge b-ok">متوفر اليوم</span>' : ''}</div>
 ${soldOut ? '<span class="soldout">نفدت الكمية</span>' : ''}
 <div class="bd"><a href="${productUrl(p.id)}" class="nm clamp2">${esc(p.name)}</a>
 ${showStore ? `<a href="/store/${encodeURIComponent(s.slug)}" class="tiny muted clamp1" style="text-decoration:none">${esc(s.name)} · ${esc(s.emirate)}</a>` : ''}
@@ -659,7 +659,7 @@ export const PUSH = {
   },
   async off() { const s = await PUSH.sub(); if (!s) return; await sb.rpc('drop_push', { p_endpoint: s.endpoint }); await s.unsubscribe(); }
 };
-// بطاقة التفعيل: للتاجر والمشرف والعميل المسجل
+// بطاقة التفعيل: للمتجر والمشرف والعميل المسجل
 export async function pushCard(el, { title = 'تنبيه الطلبات على جوالك', why = 'يوصلك إشعار أول ما يجيك طلب، حتى لو الموقع مسكّر', test = true } = {}) {
   if (!el) return;
   const st = await PUSH.state();
@@ -690,7 +690,7 @@ export function ding() {
 export const REGIONS = ['أبوظبي', 'العين', 'الغربية', 'دبي', 'الشارقة', 'عجمان', 'أم القيوين', 'رأس الخيمة', 'الفجيرة'];
 // أبوظبي تنقسم لثلاث مناطق، والاسم الظاهر لكل منطقة
 export const ABU = ['أبوظبي', 'العين', 'الغربية'];
-export const regionName = r => r === 'أبوظبي' ? 'مدينة أبوظبي' : r === 'الغربية' ? 'الغربية (الظفرة)' : r;
+export const regionName = r => r === 'الغربية' ? 'المنطقة الغربية' : r;
 export const emirateOf = r => ABU.includes(r) ? 'أبوظبي' : r;
 // رسوم إمارة: null = ما يوصل لها، 0 = مجاني
 export function feeFor(s, region, total = 0) {
@@ -699,27 +699,52 @@ export function feeFor(s, region, total = 0) {
   if (s.free_over != null && total >= s.free_over) return 0;
   return Number(s.delivery_fees[region] || 0);
 }
-// التوصيل والاستلام للعميل: الأسعار مجمعة حسب السعر، والخيارات تحتها
+// ---------- مواعيد التوصيل ----------
+const listAr = a => a.length < 2 ? a.join('') : a.slice(0, -1).join('، ') + ' و' + a[a.length - 1];
+export const regionsText = rs => rs.length === REGIONS.length ? 'جميع الإمارات' : REGIONS.filter(r => rs.includes(r)).map(regionName).join('، ');
+export const daysText = d => !d?.length || d.length === 7 ? 'كل يوم' : listAr([6, 0, 1, 2, 3, 4, 5].filter(x => d.includes(x)).map(x => DAYS_AR[x]));
+export const etaText = p => { const a = +p.a || 1, b = Math.max(a, +p.b || a); return a === b ? (a === 1 ? 'خلال يوم عمل' : a === 2 ? 'خلال يومين عمل' : `خلال ${a} أيام عمل`) : a === 1 && b === 2 ? 'خلال يوم إلى يومين عمل' : `خلال ${a} إلى ${b} ${b > 10 ? 'يوم' : 'أيام'} عمل`; };
+export const slotText = p => p?.f && p?.t ? `${timeAr(p.f)} إلى ${timeAr(p.t)}` : '';
+export const planText = p => !p ? '' : p.m === 'co' ? `عن طريق ${p.co || 'شركة توصيل'} · ${etaText(p)}` : [daysText(p.d), slotText(p)].filter(Boolean).join(' · ');
+// المناطق اللي لها نفس السعر ونفس الموعد تصير بند واحد
+export function deliveryGroups(s) {
+  const m = new Map();
+  REGIONS.filter(r => r in (s.delivery_fees || {})).forEach(r => {
+    const fee = Number(s.delivery_fees[r]) || 0, plan = s.delivery_plan?.[r] || null, k = JSON.stringify([fee, plan && [plan.m, plan.d, plan.f, plan.t, plan.co, plan.a, plan.b]]);
+    if (!m.has(k)) m.set(k, { fee, plan, regions: [] }); m.get(k).regions.push(r);
+  });
+  return [...m.values()].sort((a, b) => a.fee - b.fee);
+}
+// الأيام المتاحة لمنطقة (بتوقيت الإمارات)، نفس حسبة قاعدة البيانات
+export function deliveryDates(s, region, prep = 0, max = 6) {
+  const p = s.delivery_plan?.[region]; if (!p || p.m !== 'self') return [];
+  const now = new Date(Date.now() + 4 * 3600e3), hm = now.toISOString().slice(11, 16), lead = s.delivery_lead || 0;
+  const cut = s.delivery_cut || (lead === 0 ? p.t : null);
+  const from = Math.max(lead + (cut && hm >= cut ? 1 : 0), prep), out = [];
+  for (let i = from; i <= 60 && out.length < max; i++) {
+    const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + i));
+    if ((p.d || []).includes(d.getUTCDay())) out.push({ iso: d.toISOString().slice(0, 10), day: i === 0 ? 'اليوم' : i === 1 ? 'بكرة' : DAYS_AR[d.getUTCDay()], date: d.toLocaleDateString('ar-AE', { day: 'numeric', month: 'long', timeZone: 'UTC' }) });
+  }
+  return out;
+}
+// الاستلام والتوصيل في سياسة المتجر
 export function deliveryHtml(s) {
   const out = [];
+  if (s.pickup) out.push(`<div class="dlv-h">${ic('store', 14)} استلام من الفرع${s.pickup_note ? `<span class="dlv-who"> · ${esc(s.pickup_note)}</span>` : ''}</div>`);
   if (s.delivers) {
-    let rows = '';
-    if (s.delivery_fees) {
-      const g = {}; REGIONS.filter(r => r in s.delivery_fees).forEach(r => { const v = Number(s.delivery_fees[r]) || 0; (g[v] = g[v] || []).push(regionName(r)); });
-      rows = Object.keys(g).map(Number).sort((a, b) => a - b).map(v => `<div class="dlv-r"><b class="num">${v ? money(v) : 'مجاني'}</b><span>${g[v].map(esc).join('، ')}</span></div>`).join('');
-    } else if (s.fee_amount != null) rows = `<div class="dlv-r"><b class="num">${s.fee_amount > 0 ? money(s.fee_amount) : 'مجاني'}</b><span>كل المناطق اللي يوصل لها</span></div>`;
-    else rows = `<div class="dlv-r"><b>حسب الاتفاق</b><span>التاجر يحدد سعر التوصيل معك</span></div>`;
-    out.push(`<div class="dlv-h">التاجر يوصل${s.delivery_fee ? ` <span class="dlv-who">· ${esc(s.delivery_fee)}</span>` : ''}</div><div class="dlv-t">${rows}</div>${s.free_over ? `<div class="dlv-x">${ic('gift', 14)} مجاني للطلبات فوق ${money(s.free_over)}</div>` : ''}`);
-  } else out.push('<div class="dlv-h">ما يوصل</div>');
-  const ch = [s.pickup && 'استلام من التاجر', s.courier_ok && 'تقدر ترسل مندوبك'].filter(Boolean);
-  if (ch.length) out.push(`<div class="dlv-c">${ch.map(x => `<span>${ic('check', 13)} ${x}</span>`).join('')}</div>`);
-  if (s.delivery_note) out.push(`<div class="dlv-x">${ic('clock', 14)} ${esc(s.delivery_note)}</div>`);
+    const g = deliveryGroups(s);
+    const row = (fee, name, sub) => `<div class="dlv-r"><b class="num">${fee}</b><span>${name}${sub ? `<small>${sub}</small>` : ''}</span></div>`;
+    const rows = g.length ? g.map(x => row(x.fee ? money(x.fee) : 'مجاني', esc(regionsText(x.regions)), esc(planText(x.plan)))).join('')
+      : s.fee_amount != null ? row(s.fee_amount > 0 ? money(s.fee_amount) : 'مجاني', 'كل المناطق اللي نوصل لها') : row('حسب الاتفاق', 'نحدد سعر التوصيل معك');
+    const lead = g.some(x => x.plan?.m === 'self') && s.delivery_lead ? `اطلب قبل يوم التوصيل ${({ 1: 'بيوم واحد', 2: 'بيومين' })[s.delivery_lead] || `بـ ${s.delivery_lead} أيام`}${s.delivery_cut ? ' لين ' + timeAr(s.delivery_cut) : ''}` : '';
+    out.push(`<div class="dlv-h">${ic('truck', 14)} توصيل</div><div class="dlv-t">${rows}</div>${s.free_over ? `<div class="dlv-x">${ic('gift', 14)} التوصيل مجاني للطلبات فوق ${money(s.free_over)}</div>` : ''}${lead ? `<div class="dlv-x">${ic('clock', 14)} ${lead}</div>` : ''}${s.delivery_note ? `<div class="dlv-x">${ic('alert', 14)} ${esc(s.delivery_note)}</div>` : ''}`);
+  }
+  if (!out.length) out.push('<div class="dlv-h">اسأل المتجر عن طريقة الاستلام</div>');
   return { html: `<div class="dlv">${out.join('')}</div>` };
 }
-// بنود المشاكل والإرجاع كما يشوفها العميل
-export const problemText = s => s.policy_return || 'إذا وصلك المنتج تالف أو ناقص أو مختلف عن الوصف، افتح مشكلة على الطلب خلال 48 ساعة من الاستلام، والتاجر يرد خلال 48 ساعة.';
-export const returnText = s => s.return_ok ? `يقبل إرجاع المنتج خلال ${countAr(s.return_days || 3, 'يوم')} من الاستلام، ويرجّع المبلغ خلال ${countAr(s.refund_days || 3, 'يوم')} من قبول الإرجاع.${s.return_terms ? ' الشروط: ' + s.return_terms + '.' : ''} تطلبه من صفحة طلبك (يحتاج حساب).` : 'ما يقبل إرجاع المنتج إذا وصل سليم. إذا فيه مشكلة، شوف البند اللي فوق.';
-export const feesText = s => s.delivery_fees ? REGIONS.filter(r => r in s.delivery_fees).map(r => `${regionName(r)} ${Number(s.delivery_fees[r]) ? money(s.delivery_fees[r]) : 'مجاني'}`).join('، ') : '';
+// بند الإرجاع كما يشوفه العميل: إرجاع السليم + إذا وصل فيه مشكلة، في بند واحد
+export const returnText = s => (s.return_ok ? `يقبل المتجر إرجاع المنتج خلال ${countAr(s.return_days || 3, 'يوم')} من الاستلام، ويرجّع المبلغ خلال ${countAr(s.refund_days || 3, 'يوم')} من قبول الإرجاع.${s.return_terms ? ' الشروط: ' + s.return_terms.replace(/[.\s]+$/, '') + '.' : ''}` : 'ما يقبل المتجر إرجاع المنتج إذا وصل سليم.')
+  + ' ' + (s.policy_return || 'وإذا وصلك تالف أو ناقص أو مختلف عن الوصف، افتح مشكلة من صفحة طلبك خلال 48 ساعة من الاستلام.');
 
 // ---------- ساعات العمل (بتوقيت الإمارات) ----------
 export const DAYS_AR = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];

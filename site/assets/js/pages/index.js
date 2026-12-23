@@ -1,4 +1,4 @@
-import { sb, $, esc, ic, chrome, loadCats, skel, n, prodCard, storeCard, bindAdds, CAT_ICONS, CONFIGURED } from '../core.js?v=33';
+import { sb, $, esc, ic, chrome, loadCats, skel, n, prodCard, storeCard, bindAdds, CAT_ICONS, CONFIGURED } from '../core.js?v=34';
 
 chrome({ tab: 'home', ad: true });
 const app = $('#app');
@@ -25,7 +25,7 @@ app.innerHTML = `
 <section class="sec" style="background:#fff;border-block:1px solid var(--line)"><div class="wrap col" style="gap:16px">
   <h2 class="h2">كيف تطلب؟</h2>
   <div class="g sm-2 lg-4" style="gap:12px">
-    ${[['grid', 'تختار من السوق', 'منتجات من مشاريع منزلية في كل الإمارات.'], ['cart', 'ترسل الطلب', 'تختار التوصيل أو الاستلام، وبدون حساب إذا تبي.'], ['check', 'التاجر يأكد ويحدد الموعد', 'لأن أغلب المشاريع تحضّر بالطلب.'], ['truck', 'تتابع لين يوصلك', 'كل خطوة تتحدث في رابط طلبك.']]
+    ${[['grid', 'تختار من السوق', 'منتجات من مشاريع منزلية في كل الإمارات.'], ['cart', 'ترسل الطلب', 'تختار التوصيل أو الاستلام، وبدون حساب إذا تبي.'], ['check', 'المتجر يأكد ويحدد الموعد', 'لأن أغلب المشاريع تحضّر بالطلب.'], ['truck', 'تتابع لين يوصلك', 'كل خطوة تتحدث في رابط طلبك.']]
       .map(([i, t, d], k) => `<div class="card pad row" style="align-items:flex-start;gap:12px"><span class="ring" style="width:44px;height:44px;background:var(--licb);position:relative">${ic(i, 20)}<b style="position:absolute;top:-6px;left:-6px;width:20px;height:20px;border-radius:10px;background:var(--g);color:#fff;font-size:11px;display:flex;align-items:center;justify-content:center">${k + 1}</b></span><div><strong class="h3">${t}</strong><p class="small muted" style="margin:4px 0 0">${d}</p></div></div>`).join('')}
   </div>
   <div class="g md-3" style="gap:10px">

@@ -1,5 +1,5 @@
-import { sb, $, esc, ic, qs, money, errMsg, setTitle, CONFIGURED, licBadge } from '../core.js?v=33';
-// فاتورة الطلب: تطلع من رابط الطلب، والعميل أو التاجر يطبعها أو يحفظها PDF
+import { sb, $, esc, ic, qs, money, errMsg, setTitle, CONFIGURED, licBadge } from '../core.js?v=34';
+// فاتورة الطلب: تطلع من رابط الطلب، والعميل أو المتجر يطبعها أو يحفظها PDF
 const app = $('#app');
 const token = qs('t');
 async function load() {
@@ -37,7 +37,7 @@ async function load() {
   ${Number(v.total) - Number(v.paid || 0) > 0.009 ? `<tr class="tot"><td colspan="3">الباقي على العميل</td><td class="num">${money(Number(v.total) - Number(v.paid || 0))}</td></tr>` : ''}
   </tbody></table>
   ${cns.length ? `<div style="margin-top:18px"><b>${tax ? 'إشعارات دائنة ضريبية' : 'إشعارات دائنة'}</b><table style="margin-top:6px"><thead><tr><th>الرقم</th><th>التاريخ</th><th>السبب</th>${tax ? '<th>بدون الضريبة</th><th>الضريبة</th>' : ''}<th>المبلغ</th></tr></thead><tbody>${cns.map(c => `<tr><td class="num">${c.number}</td><td class="num">${new Date(c.at).toLocaleDateString('ar-AE')}</td><td class="small">${esc(c.reason || '')}</td>${tax ? `<td class="num">${money(Number(c.amount) - Number(c.vat))}</td><td class="num">${money(c.vat)}</td>` : ''}<td class="num">${money(c.amount)}</td></tr>`).join('')}</tbody></table></div>` : ''}
-  <p class="tiny muted" style="margin:16px 0 0;line-height:1.8">${tax ? `الأسعار شاملة ضريبة القيمة المضافة ${rate}%. التاجر مسؤول عن الإقرار الضريبي وتوريد الضريبة. ` : ''}الدفع يكون مع التاجر مباشرة. هذي فاتورة إلكترونية من سوق المشاريع وما تحتاج توقيع${tax ? '.' : '، وهي مو فاتورة ضريبية.'}</p>
+  <p class="tiny muted" style="margin:16px 0 0;line-height:1.8">${tax ? `الأسعار شاملة ضريبة القيمة المضافة ${rate}%. المتجر مسؤول عن الإقرار الضريبي وتوريد الضريبة. ` : ''}الدفع يكون مع المتجر مباشرة. هذي فاتورة إلكترونية من سوق المشاريع وما تحتاج توقيع${tax ? '.' : '، وهي مو فاتورة ضريبية.'}</p>
 </div>`;
   $('#pr').onclick = () => print();
 }

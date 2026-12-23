@@ -1,4 +1,4 @@
-import { sb, $, $$, ic, chrome, fav, favItems, myRole, prodCard, storeCard, bindAdds, skel, CONFIGURED } from '../core.js?v=33';
+import { sb, $, $$, ic, chrome, fav, favItems, myRole, prodCard, storeCard, bindAdds, skel, CONFIGURED } from '../core.js?v=34';
 
 chrome({ tab: 'fav', search: false });
 const app = $('#app');

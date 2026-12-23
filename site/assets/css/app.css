@@ -416,9 +416,26 @@ body.has-bn{padding-bottom:calc(var(--bn) + env(safe-area-inset-bottom))}
 
 /* التوصيل في سياسة المتجر */
 .dlv{display:flex;flex-direction:column;gap:8px;white-space:normal;margin-top:4px}
-.dlv-h{color:var(--ink);font-weight:700}.dlv-who{color:var(--mute);font-weight:400}
+.dlv-h{color:var(--ink);font-weight:700;display:flex;align-items:center;gap:6px;flex-wrap:wrap}.dlv-r small{display:block;color:var(--mute);font-size:12px}.dlv-who{color:var(--mute);font-weight:400}
 .dlv-t{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff}
 .dlv-r{display:flex;gap:12px;align-items:baseline;padding:7px 10px}.dlv-r+.dlv-r{border-top:1px solid #F0EBE2}
 .dlv-r b{flex:none;min-width:62px;color:var(--g)}.dlv-r span{color:var(--ink2,#3A4540)}
 .dlv-c{display:flex;flex-wrap:wrap;gap:6px}.dlv-c span{display:inline-flex;align-items:center;gap:4px;background:var(--sand);color:var(--g);border-radius:99px;padding:3px 10px;font-size:12px;font-weight:700}
 .dlv-x{display:flex;align-items:center;gap:6px;color:var(--mute)}
+
+/* اختيار يوم التوصيل */
+.days{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.days label{position:relative;display:flex;flex-direction:column;align-items:center;gap:1px;border:1.5px solid var(--line2);border-radius:12px;padding:9px 4px;cursor:pointer;background:#fff;text-align:center;font-size:12px;color:var(--mute)}
+.days label b{font-size:14px;color:var(--ink)}
+.days input{position:absolute;opacity:0;inset:0;width:100%;height:100%;cursor:pointer;margin:0}
+.days label:has(:checked){border-color:var(--g);background:var(--g);color:#CFE0D6}.days label:has(:checked) b{color:#fff}
+.days label:has(:focus-visible){outline:3px solid var(--gold);outline-offset:2px}
+/* لوحة المتجر: مجموعات القائمة وبنود التوصيل */
+.dnav .ngt{font-size:11.5px;font-weight:800;color:var(--mute);padding:12px 12px 2px}.dnav .ngt:first-child{padding-top:0}
+.zone{border:1.5px solid var(--line2);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:12px;background:#fff}
+.picks{display:flex;flex-wrap:wrap;gap:6px}
+.picks label{position:relative;border:1.5px solid var(--line2);border-radius:99px;padding:6px 12px;font-size:13px;font-weight:700;cursor:pointer;background:#fff;color:var(--ink)}
+.picks input{position:absolute;opacity:0;inset:0;width:100%;height:100%;cursor:pointer;margin:0}
+.picks label:has(:checked){background:var(--g);border-color:var(--g);color:#fff}
+.picks label:has(:disabled){opacity:.38}
+.picks label:has(:focus-visible){outline:3px solid var(--gold);outline-offset:2px}

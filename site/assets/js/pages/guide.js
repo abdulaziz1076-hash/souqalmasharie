@@ -1,4 +1,4 @@
-import { $, ic, chrome } from '../core.js?v=33';
+import { $, ic, chrome } from '../core.js?v=34';
 
 chrome({ active: 'guide', tab: 'acct', search: false, ad: true });
 $('#app').innerHTML = `<div class="wrap col" style="padding-block:18px;gap:16px;max-width:820px">
@@ -9,12 +9,12 @@ $('#app').innerHTML = `<div class="wrap col" style="padding-block:18px;gap:16px;
 <h2 class="h3">كيف تطلب من سوق المشاريع؟</h2>
 <div class="steps">
 <div class="step"><div><b>تصفح السوق وأضف للسلة</b><div class="small muted">ابحث باسم المنتج، أو اختر قسم وإمارة. تقدر تطلب من أكثر من متجر، وكل متجر يستلم طلبه لحاله.</div></div></div>
-<div class="step"><div><b>اختر طريقة الاستلام واكتب اسمك وجوالك</b><div class="small muted">التاجر يوصل، أو تستلم منه، أو ترسل مندوبك. ما تحتاج حساب.</div></div></div>
-<div class="step"><div><b>التاجر يأكد ويحدد الموعد</b><div class="small muted">أغلب المشاريع المنزلية تحضّر بالطلب، فالتاجر يأكد أول. إذا ما رد خلال 24 ساعة، الطلب ينلغي تلقائياً.</div></div></div>
+<div class="step"><div><b>اختر طريقة الاستلام واكتب اسمك وجوالك</b><div class="small muted">استلام من الفرع، أو توصيل: تختار إمارتك ويطلع لك السعر والأيام المتاحة. ما تحتاج حساب.</div></div></div>
+<div class="step"><div><b>المتجر يأكد ويحدد الموعد</b><div class="small muted">أغلب المشاريع المنزلية تحضّر بالطلب، فالمتجر يأكد أول. إذا ما رد خلال 24 ساعة، الطلب ينلغي تلقائياً.</div></div></div>
 <div class="step"><div><b>تابع طلبك خطوة بخطوة</b><div class="small muted">من رابط الطلب أو "طلباتي": مؤكد، قيد التحضير، جاهز، في الطريق، تم التسليم.</div></div></div>
-<div class="step"><div><b>قيّم، أو افتح مشكلة إذا صار شي</b><div class="small muted">التقييم بس من طلب مكتمل. وعندك 48 ساعة بعد الاستلام تفتح مشكلة، والتاجر يرد، وإذا ما انحلت تحولها للإدارة.</div></div></div>
+<div class="step"><div><b>قيّم، أو افتح مشكلة إذا صار شي</b><div class="small muted">التقييم بس من طلب مكتمل. وعندك 48 ساعة بعد الاستلام تفتح مشكلة، والمتجر يرد، وإذا ما انحلت تحولها للإدارة.</div></div></div>
 </div>
-<div class="note n-info small">السعر ينقفل وقت ما ترسل الطلب، وأي تعديل من التاجر يحتاج موافقتك. الدفع يكون مع صاحب المشروع مباشرة (كاش أو تحويل)، وما ناخذ عمولة على طلبك.</div>
+<div class="note n-info small">السعر ينقفل وقت ما ترسل الطلب، وأي تعديل من المتجر يحتاج موافقتك. الدفع يكون مع صاحب المشروع مباشرة (كاش أو تحويل)، وما ناخذ عمولة على طلبك.</div>
 </section>
 
 <section id="license" class="card pad col" style="gap:12px;scroll-margin-top:90px">
@@ -40,7 +40,7 @@ $('#app').innerHTML = `<div class="wrap col" style="padding-block:18px;gap:16px;
 
 <section id="about" class="card pad col" style="gap:10px;scroll-margin-top:90px">
 <h2 class="h3">من نحن</h2>
-<p style="margin:0;line-height:1.9;color:var(--ink2)">سوق المشاريع منصة إماراتية تجمع المشاريع المنزلية في مكان واحد: العميل يلقى اللي يبيه من أسر منتجة قريبة منه، وصاحب المشروع يحصل صفحة مرتبة وطلبات واضحة بدون عمولة. وهدفنا نربط التجار بشركات التوصيل والموردين والجهات الداعمة عشان المشروع الصغير يكبر.</p>
+<p style="margin:0;line-height:1.9;color:var(--ink2)">سوق المشاريع منصة إماراتية تجمع المشاريع المنزلية في مكان واحد: العميل يلقى اللي يبيه من أسر منتجة قريبة منه، وصاحب المشروع يحصل صفحة مرتبة وطلبات واضحة بدون عمولة. وهدفنا نربط المتاجر بشركات التوصيل والموردين والجهات الداعمة عشان المشروع الصغير يكبر.</p>
 </section>
 </div>`;
 

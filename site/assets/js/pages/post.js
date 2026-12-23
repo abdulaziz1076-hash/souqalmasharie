@@ -1,9 +1,9 @@
-import { sb, $, $$, esc, ic, chrome, qs, ago, n, md, toast, busy, errMsg, myRole, share, confirmBox, setTitle, CONFIGURED, pathParam } from '../core.js?v=33';
+import { sb, $, $$, esc, ic, chrome, qs, ago, n, md, toast, busy, errMsg, myRole, share, confirmBox, setTitle, CONFIGURED, pathParam } from '../core.js?v=34';
 
 chrome({ active: 'blog', tab: 'acct', search: false, ad: true });
 const app = $('#app');
 const K = { article: ['دليل', 'b-new'], discussion: ['نقاش مفتوح', 'b-gold'], news: ['خبر', 'b-ok'] };
-const R = { merchant: ['تاجر', 'b-trust'], admin: ['الإدارة', 'b-feat'], customer: ['', ''] };
+const R = { merchant: ['صاحب متجر', 'b-trust'], admin: ['الإدارة', 'b-feat'], customer: ['', ''] };
 let P, ROLE, MY = 0;
 app.innerHTML = `<div class="wrap" style="max-width:820px;padding-top:18px"><div class="sk" style="height:60px;margin-bottom:12px"></div><div class="sk" style="height:400px"></div></div>`;
 

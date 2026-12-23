@@ -1,5 +1,5 @@
-import { sb, $, $$, esc, ic, chrome, money, img, initial, tint, cart, toast, sheet, share, track, waLink, qs, catName, loadCats, MODES, visitor, errMsg, busy, storeUrl, setTitle, prodCard, bindAdds, favBtn, bindFavs, licBadge, levelBadge, stars, productUrl, CONFIGURED, countAr, pathParam , feesText, openInfo, DAYS_AR, timeAr , problemText, returnText, deliveryHtml } from '../core.js?v=33';
-import { showMap, gmaps } from '../map.js?v=33';
+import { sb, $, $$, esc, ic, chrome, money, img, initial, tint, cart, toast, sheet, share, track, waLink, qs, catName, loadCats, MODES, visitor, errMsg, busy, storeUrl, setTitle, prodCard, bindAdds, favBtn, bindFavs, licBadge, levelBadge, stars, productUrl, CONFIGURED, countAr, pathParam , openInfo, DAYS_AR, timeAr , returnText, deliveryHtml } from '../core.js?v=34';
+import { showMap, gmaps } from '../map.js?v=34';
 
 chrome({ active: 'market', tab: 'market', search: false });
 const app = $('#app');
@@ -44,17 +44,13 @@ function render() {
     S.website && ['globe', 'الموقع', /^https?:/.test(S.website) ? S.website : 'https://' + S.website],
     S.public_email && ['mail', S.public_email, 'mailto:' + S.public_email]
   ].filter(Boolean);
-  const fee = S.delivery_fees ? feesText(S) : S.fee_amount != null ? (S.fee_amount > 0 ? money(S.fee_amount) : 'مجاني') : S.delivery_fee || '';
   const oi = openInfo(S.hours);
   const info = [
     [ic('pin', 16), [S.area, S.emirate].filter(Boolean).join('، ')],
-    S.delivers && [ic('truck', 16), `يوصل${fee ? ' · ' + fee : ''}${S.free_over ? ` · مجاني فوق ${money(S.free_over)}` : ''}`],
     oi && [ic('clock', 16), oi.label],
-    S.pickup && [ic('store', 16), 'استلام من التاجر'],
     S.prep_time && [ic('clock', 16), 'التجهيز: ' + S.prep_time],
     S.min_order && [ic('cart', 16), 'أقل طلب: ' + money(S.min_order)],
     S.vat_status === 'ok' && [ic('shield', 16), 'مسجّل في الضريبة · الأسعار شاملة ضريبة 5%'],
-    [ic('globe', 16), { emirate: 'يخدم إمارته', uae: 'يخدم كل الإمارات', gcc: 'يوصل للخليج' }[S.coverage]]
   ].filter(Boolean);
 
   app.innerHTML = `
@@ -72,7 +68,7 @@ function render() {
     ${S.notice || S.mode !== 'open' ? `<div class="note ${S.mode === 'closed' ? 'n-bad' : 'n-warn'}">${S.mode === 'closed' ? `المتجر مغلق مؤقتاً${S.closed_until ? ' لين ' + new Date(S.closed_until).toLocaleDateString('ar-AE', { day: 'numeric', month: 'long' }) : ''}. تقدر تتصفح، بس الطلبات متوقفة.` : S.mode === 'busy' ? 'عليه ضغط طلبات الحين، يمكن يتأخر التجهيز.' : ''}${S.notice ? `<div>${esc(S.notice)}</div>` : ''}</div>` : ''}
     <div class="row wrapx small muted" style="gap:6px 16px">${info.map(([i, t]) => `<span class="row" style="gap:5px">${i}${esc(t)}</span>`).join('')}${S.orders_done ? `<span class="row" style="gap:5px">${ic('check', 16)}${countAr(S.orders_done, 'طلب')} مكتمل</span>` : ''}</div>
     <div class="row wrapx" style="gap:8px">
-      ${S.whatsapp ? `<a class="btn btn-wa grow" style="min-width:150px" href="${waLink(S.whatsapp, `السلام عليكم، شفت متجركم "${S.name}" في سوق المشاريع`)}" target="_blank" rel="noopener" data-contact>${ic('wa')} اسأل التاجر</a>` : ''}
+      ${S.whatsapp ? `<a class="btn btn-wa grow" style="min-width:150px" href="${waLink(S.whatsapp, `السلام عليكم، شفت متجركم "${S.name}" في سوق المشاريع`)}" target="_blank" rel="noopener" data-contact>${ic('wa')} اسأل المتجر</a>` : ''}
       <button class="btn btn-l" id="shareBtn">${ic('share', 18)} مشاركة</button>
       <span style="position:relative;width:48px;height:48px">${favBtn('store', S.id, S.name).replace('class="favb', 'style="top:0;left:0;width:48px;height:48px;border-radius:12px;border:1px solid var(--line2)" class="favb')}</span>
     </div>
@@ -88,10 +84,8 @@ function render() {
   </section>
   <aside class="col" style="gap:14px">
     <div class="card pad col" style="gap:8px" id="policy"><h2 class="h3">سياسة المتجر</h2>
-      ${[['truck', 'التوصيل والاستلام', deliveryHtml(S)],
-
-         ['ban', 'الإلغاء', S.policy_cancel || 'تقدر تلغي قبل ما يأكد التاجر. بعد التأكيد بالاتفاق معه.'],
-         ['alert', 'إذا وصل فيه مشكلة', problemText(S)],
+      ${[[S.delivers ? 'truck' : 'store', S.delivers && S.pickup ? 'الاستلام والتوصيل' : S.delivers ? 'التوصيل' : 'الاستلام', deliveryHtml(S)],
+         ['ban', 'الإلغاء', S.policy_cancel || 'تقدر تلغي قبل ما يأكد المتجر. بعد التأكيد بالاتفاق معه.'],
          ['box', 'الإرجاع', returnText(S)],
          S.hours && ['clock', 'ساعات العمل', DAYS_AR.map((d, i) => `${d}: ${S.hours[i] ? timeAr(S.hours[i][0]) + ' إلى ' + timeAr(S.hours[i][1]) : 'إجازة'}`).join('\n')],
          S.deposit_note && ['lock', 'العربون', S.deposit_note]].filter(Boolean).map(([i, t, d]) => `<div class="row" style="gap:10px;align-items:flex-start;padding-top:8px;border-top:1px solid #F0EBE2"><span style="color:var(--g);margin-top:2px">${ic(i, 17)}</span><div class="col" style="gap:2px"><b style="font-size:13.5px">${t}</b><div class="small muted" style="line-height:1.7;white-space:pre-line">${d && d.html ? d.html : esc(d)}</div></div></div>`).join('')}
@@ -122,7 +116,7 @@ function drawProducts() {
   const t = term.toLowerCase();
   const list = PRODUCTS.filter(p => (!section || p.section === section) && (!t || p.name.toLowerCase().includes(t)));
   $('#prods').innerHTML = list.length ? list.map(p => prodCard(p, { showStore: false })).join('')
-    : `<div class="card empty" style="grid-column:1/-1"><b>${PRODUCTS.length ? 'ما فيه نتائج' : 'المنتجات قريباً'}</b>${PRODUCTS.length ? 'جرّب كلمة ثانية' : 'تقدر تسأل التاجر عن المتوفر.'}</div>`;
+    : `<div class="card empty" style="grid-column:1/-1"><b>${PRODUCTS.length ? 'ما فيه نتائج' : 'المنتجات قريباً'}</b>${PRODUCTS.length ? 'جرّب كلمة ثانية' : 'تقدر تسأل المتجر عن المتوفر.'}</div>`;
   bindAdds($('#prods'), list);
   $$('#prods [data-add]').forEach(b => b.addEventListener('click', () => setTimeout(cartBar, 0)));
 }

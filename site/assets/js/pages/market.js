@@ -1,6 +1,6 @@
-import { sb, $, $$, esc, ic, chrome, loadCats, skel, prodCard, storeCard, bindAdds, CAT_ICONS, EMIRATES, qs, toast, sheet, setTitle, favItems, fav, myRole, CONFIGURED, countAr } from '../core.js?v=33';
+import { sb, $, $$, esc, ic, chrome, loadCats, skel, prodCard, storeCard, bindAdds, CAT_ICONS, EMIRATES, qs, toast, sheet, setTitle, favItems, fav, myRole, CONFIGURED, countAr } from '../core.js?v=34';
 
-const F = { fav: 'المفضلة', today: 'جاهز اليوم', preorder: 'طلب مسبق', offers: 'العروض', licensed: 'مرخص فقط', pickup: 'استلام من التاجر' };
+const F = { fav: 'المفضلة', today: 'جاهز اليوم', preorder: 'طلب مسبق', offers: 'العروض', licensed: 'مرخص فقط', pickup: 'استلام من الفرع' };
 const st = {
   view: qs('v') === 'stores' ? 'stores' : 'products', q: qs('q') || '', cat: qs('cat') || '',
   em: (qs('em') || '').split(',').filter(e => EMIRATES.includes(e)),
@@ -97,7 +97,7 @@ $('#em').onchange = e => { st.em = e.target.value ? [e.target.value] : []; reset
 $('#so').onchange = e => { st.sort = e.target.value; reset(); };
 // فلاتر الجوال: نافذة من تحت، تختار وبعدين "اعرض النتائج"
 const FI = { fav: 'heart', today: 'bolt', preorder: 'clock', offers: 'gift', licensed: 'shield', pickup: 'store' };
-const FD = { fav: 'اللي حفظتها بالقلب', today: 'تقدر تطلبها الحين', preorder: 'تحتاج حجز قبل بيوم أو أكثر', offers: 'عليها خصم', licensed: 'متاجر راجعنا رخصتها', pickup: 'تستلم من التاجر بنفسك' };
+const FD = { fav: 'اللي حفظتها بالقلب', today: 'تقدر تطلبها الحين', preorder: 'تحتاج حجز قبل بيوم أو أكثر', offers: 'عليها خصم', licensed: 'متاجر راجعنا رخصتها', pickup: 'تستلم من المتجر بنفسك' };
 $('#fbtn').onclick = () => {
   let em = [...st.em], f = [...st.f];
   const opts = Object.entries(F).filter(([k]) => !(st.view === 'stores' && STORE_HIDE.includes(k)));

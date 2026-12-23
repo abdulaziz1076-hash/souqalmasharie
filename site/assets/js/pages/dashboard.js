@@ -1,15 +1,20 @@
-import { sb, $, $$, esc, ic, qs, money, n, ago, dateAr, whenAr, dayAr, toast, sheet, confirmBox, share, copy, busy, errMsg, waLink, waShare, normPhone, localPhone, thumb, initial, loadCats, brand, logout as doLogout, EMIRATES, MODES, ORDER_STATUS, OPEN_STATUSES, FULFILL, PLANS, PRICES, LEVELS, ALLERGENS, FOOD_CATS, CASE_KINDS, kindOf, EX, exFor, optGroups, missingInfo, storeUrl, trackUrl, levelBadge, stars, SUPPORT_WHATSAPP, setTitle, CONFIGURED, countAr, viewRouter , pushCard, ding, REGIONS, ABU, regionName, emirateOf, feesText, DAYS_AR, openInfo, FIN_CATS, FIN_METHODS, RET_STATUS, problemText, returnText } from '../core.js?v=33';
-import { uploadImage, removeImage, compress } from '../image.js?v=33';
-import { pickMap, gmaps } from '../map.js?v=33';
-import { supportList, newTicket } from '../support.js?v=33';
+import { sb, $, $$, esc, ic, qs, money, n, ago, dateAr, whenAr, dayAr, toast, sheet, confirmBox, share, copy, busy, errMsg, waLink, waShare, normPhone, localPhone, thumb, initial, loadCats, brand, logout as doLogout, EMIRATES, MODES, ORDER_STATUS, OPEN_STATUSES, FULFILL, PLANS, PRICES, LEVELS, ALLERGENS, FOOD_CATS, CASE_KINDS, kindOf, EX, exFor, optGroups, missingInfo, storeUrl, trackUrl, levelBadge, stars, SUPPORT_WHATSAPP, setTitle, CONFIGURED, countAr, viewRouter , pushCard, ding, REGIONS, ABU, regionName, emirateOf, DAYS_AR, openInfo, FIN_CATS, FIN_METHODS, RET_STATUS, returnText, deliveryGroups, deliveryHtml, regionsText, slotText } from '../core.js?v=34';
+import { uploadImage, removeImage, compress } from '../image.js?v=34';
+import { pickMap, gmaps } from '../map.js?v=34';
+import { supportList, newTicket } from '../support.js?v=34';
 
 const app = $('#app');
 let U, S, LOC, CATS = [], COUNTS = {};
-const NAV = [
-  ['home', 'الرئيسية', 'home'], ['orders', 'الطلبات', 'orders'], ['products', 'المنتجات', 'box'], ['finance', 'المالية', 'wallet'], ['store', 'بيانات المتجر', 'store'],
-  ['ops', 'التوصيل والسياسات', 'truck'], ['reviews', 'التقييمات والمشاكل', 'star'], ['share', 'المشاركة و QR', 'qr'],
-  ['license', 'الرخصة', 'shield'], ['partners', 'شركات التوصيل والموردين', 'users'], ['support', 'الدعم الفني', 'help']
+const NAVG = [
+  ['اليومي', [['home', 'الرئيسية', 'home'], ['orders', 'الطلبات', 'orders'], ['products', 'المنتجات', 'box']]],
+  ['المتجر', [['store', 'بيانات المتجر والرخصة', 'store'], ['delivery', 'الاستلام والتوصيل', 'truck'], ['policies', 'السياسات', 'edit'], ['status', 'الحالة وساعات العمل', 'clock']]],
+  ['المال', [['finance', 'المالية', 'wallet']]],
+  ['العملاء والنمو', [['reviews', 'التقييمات والمشاكل', 'star'], ['share', 'المشاركة و QR', 'qr'], ['partners', 'شركات التوصيل والموردين', 'users']]],
+  ['المساعدة', [['support', 'الدعم الفني', 'help']]]
 ];
+const NAV = NAVG.flatMap(g => g[1]);
+const navOf = v => v === 'license' ? 'store' : v === 'ops' ? 'delivery' : v; // الرخصة داخل بيانات المتجر، و ops رابط قديم
+const BOTTOM = ['home', 'orders', 'products', 'store'];
 const isPaid = () => true; // الباقات مؤجلة: كل الميزات مجانية
 const logout = () => doLogout();
 
@@ -66,7 +71,7 @@ function frame() {
     document.body.insertAdjacentHTML('afterbegin', `<div style="position:sticky;top:0;z-index:60;background:${ok ? '#0F3D2E' : '#8A1F1F'};color:#fff;padding:8px 14px;font-size:13px;text-align:center">${ok ? `وضع الدعم: تعدل متجر "${esc(S.name)}" بإذن صاحبه لين ${new Date(S.support_until).toLocaleString('ar-AE', { hour: 'numeric', minute: '2-digit', day: 'numeric', month: 'short' })}. كل تعديل ينسجل باسمك.` : `ما عندك إذن تعدل متجر "${esc(S.name)}". تقدر تشوف بس، واطلب من صاحبه يسمح للدعم من لوحته.`} <a href="/admin/stores" style="color:#fff;text-decoration:underline">ارجع للإدارة</a></div>`);
   }
   document.body.insertAdjacentHTML('afterbegin', `<header class="hdr"><div class="wrap"><div class="hdr-in">
-${brand('لوحة التاجر')}
+${brand('لوحة المتجر')}
 <span class="grow row" style="gap:8px;min-width:0;justify-content:flex-end"><span style="width:34px;height:34px;border-radius:50%;background:var(--cream);overflow:hidden;flex:none;display:flex;align-items:center;justify-content:center;color:var(--g);font-weight:800" id="hLogo"></span><b class="clamp1 md-up" id="hName" style="font-size:15px"></b></span>
 <span class="badge" id="hMode" style="background:rgba(255,255,255,.12);color:#fff"></span>
 <a class="acct" href="${storeUrl(S.slug)}" target="_blank" rel="noopener" id="viewStore">${ic('eye', 16)}<span class="md-up" style="display:inline">متجري</span></a>
@@ -74,7 +79,7 @@ ${brand('لوحة التاجر')}
   hdr();
   const badge = k => ['orders', 'support', 'reviews'].includes(k) ? `<span class="dot" data-badge="${k}"></span>` : '';
   app.innerHTML = `<div class="wrap dash">
-<nav class="dnav" aria-label="أقسام اللوحة">${NAV.map(([k, l, i]) => `<a href="#${k}" data-nav="${k}">${ic(i, 19)}<span>${l}</span>${badge(k)}</a>`).join('')}
+<nav class="dnav" aria-label="أقسام اللوحة">${NAVG.map(([gt, L]) => `<span class="ngt">${gt}</span>${L.map(([k, l, i]) => `<a href="#${k}" data-nav="${k}">${ic(i, 19)}<span>${l}</span>${badge(k)}</a>`).join('')}`).join('')}
 <div class="hr" style="margin:8px 0"></div><a href="/account">${ic('user', 19)}<span>حسابي كعميل</span></a><button id="lo1">${ic('logout', 19)}<span>خروج</span></button></nav>
 <div><nav class="scroll-x dash-tabs" style="display:none;margin-bottom:14px" aria-label="أقسام اللوحة">${NAV.map(([k, l]) => `<a class="chip" href="#${k}" data-nav="${k}">${l}${badge(k).replace('class="dot"', 'class="cnt" style="position:static"')}</a>`).join('')}</nav>
 <section id="view" aria-live="polite"></section></div></div>
@@ -82,9 +87,8 @@ ${brand('لوحة التاجر')}
   document.body.classList.add('has-bn');
   $('#lo1').onclick = logout;
   $('#moreBtn').onclick = () => {
-    const s = sheet('المزيد', `<div class="menu-list">${NAV.slice(4).map(([k, l, i]) => `<a href="#${k}">${ic(i)}<span class="grow">${l}</span>${COUNTS[k] ? `<span class="badge b-warn">${COUNTS[k]}</span>` : ''}</a>`).join('')}
+    const s = sheet('المزيد', `${NAVG.map(([gt, L]) => [gt, L.filter(x => !BOTTOM.includes(x[0]))]).filter(g => g[1].length).map(([gt, L]) => `<div class="tiny muted" style="font-weight:800;margin:10px 0 4px">${gt}</div><div class="menu-list">${L.map(([k, l, i]) => `<a href="#${k}">${ic(i)}<span class="grow">${l}</span>${COUNTS[k] ? `<span class="badge b-warn">${COUNTS[k]}</span>` : ''}</a>`).join('')}</div>`).join('')}<div class="menu-list" style="margin-top:12px">
       <a href="${storeUrl(S.slug)}" target="_blank" rel="noopener">${ic('eye')}<span class="grow">عرض متجري</span></a>
-      <a href="/partners?k=delivery" target="_blank" rel="noopener">${ic('truck')}<span class="grow">دليل التوصيل والمناديب</span></a>
       <a href="${waLink(SUPPORT_WHATSAPP, 'السلام عليكم، أنا صاحب متجر ' + S.name + ' في سوق المشاريع')}" target="_blank" rel="noopener">${ic('wa')}<span class="grow">كلم الإدارة على واتساب</span></a>
       <a href="/account">${ic('user')}<span class="grow">حسابي كعميل</span></a>
       <button id="lo2">${ic('logout')}<span class="grow">خروج</span></button></div>`);
@@ -100,8 +104,8 @@ function hdr() {
 }
 function route() {
   $$('.ovl').forEach(o => o.remove()); document.body.style.overflow = '';
-  const v = CUR();
-  $$('[data-nav]').forEach(a => { const on = a.dataset.nav === v || (a.dataset.nav === 'more' && NAV.slice(4).some(x => x[0] === v)); a.classList.toggle('on', on); on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
+  const v = CUR(), nv = navOf(v);
+  $$('[data-nav]').forEach(a => { const on = a.dataset.nav === nv || (a.dataset.nav === 'more' && !BOTTOM.includes(nv)); a.classList.toggle('on', on); on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
   $('#view').innerHTML = '<div class="sk" style="height:180px"></div>';
   scrollTo(0, 0);
   VIEWS[v]().then(() => { if (v === 'home' && !SUPPORT) pushCard($('#pushBox')); }).catch(e => { console.error(e); $('#view').innerHTML = `<div class="card empty"><b>صار خطأ</b>${esc(errMsg(e))}</div>`; });
@@ -118,11 +122,11 @@ async function vHome() {
   ]);
   if (CUR() !== 'home') return;
   const w = qs('welcome');
-  const delivSet = S.delivers || S.pickup || S.courier_ok;
+  const delivSet = S.delivers || S.pickup;
   const checks = [
     [!!S.logo_url, 'أضف شعار متجرك', '#store'], [(pc || 0) >= 3, 'أضف 3 منتجات على الأقل', '#products'],
-    [delivSet && (!S.delivers || !!S.delivery_fees || S.fee_amount != null), 'حدد التوصيل ورسومه', '#ops'], [!!S.policy_cancel, 'اكتب سياسة الإلغاء', '#ops'],
-    [!!LOC, 'حدد موقعك للمندوب', '#ops'], [['approved', 'pending'].includes(S.license_status), 'ارفع رخصتك', '#license']
+    [delivSet && (!S.delivers || !!S.delivery_plan), 'حدد الاستلام والتوصيل ومواعيده', '#delivery'], [!!S.policy_cancel, 'اكتب سياسة الإلغاء', '#policies'],
+    [!!LOC, 'حدد موقع الفرع', '#delivery'], [['approved', 'pending'].includes(S.license_status), 'ارفع رخصتك', '#license']
   ];
   const done = checks.filter(c => c[0]).length;
   const trialLeft = S.approved_at ? 0 : Math.ceil((new Date(S.trial_ends_at) - Date.now()) / 864e5);
@@ -136,7 +140,7 @@ async function vHome() {
 ${w ? `<div class="note n-ok" style="margin-bottom:14px">${w === 'claim' ? `مبروك! استلمت متجر <b>${esc(qs('n') || S.name)}</b>. راجع بياناته ومنتجاته، وكمّل إعدادات التوصيل.` : 'مبروك! متجرك جاهز. كمّل الخطوات تحت عشان يطلع بأحسن شكل للعملاء.'}</div>` : ''}
 ${S.status === 'expired' ? `<div class="note n-bad" style="margin-bottom:14px">متجرك مخفي من السوق لأن فترة التجربة خلصت بدون رخصة معتمدة. <a href="#license"><b>ارفع رخصتك</b></a> ويرجع يظهر بعد الاعتماد.</div>`
       : S.status === 'suspended' ? `<div class="note n-bad" style="margin-bottom:14px">متجرك موقوف من الإدارة${S.status_reason ? ': ' + esc(S.status_reason) : ''}. <a href="#support"><b>تواصل مع الدعم</b></a></div>`
-      : S.status === 'disabled' ? `<div class="note n-warn" style="margin-bottom:14px">متجرك مخفي بطلبك. تقدر ترجعه من <a href="#ops">التوصيل والسياسات</a>.</div>`
+      : S.status === 'disabled' ? `<div class="note n-warn" style="margin-bottom:14px">متجرك مخفي بطلبك. تقدر ترجعه من <a href="#status">الحالة وساعات العمل</a>.</div>`
       : !S.approved_at ? `<div class="note ${trialLeft <= 2 ? 'n-warn' : 'n-gold'}" style="margin-bottom:14px">${ic('clock', 16)} متجرك في فترة التجربة: باقي <b>${countAr(Math.max(0, trialLeft), 'يوم')}</b>. ${S.license_status === 'pending' ? 'رخصتك قيد المراجعة.' : '<a href="#license"><b>ارفع رخصتك</b></a> عشان يبقى متجرك ظاهر.'}</div>` : ''}
 ${licLeft != null && licLeft <= 30 ? `<div class="note ${licLeft < 0 ? 'n-bad' : 'n-warn'}" style="margin-bottom:14px">${ic('shield', 16)} ${licLeft < 0 ? 'رخصتك انتهت وانشالت شارة "مرخص".' : `رخصتك تنتهي بعد ${countAr(licLeft, 'يوم')}.`} <a href="#license"><b>ارفع الرخصة الجديدة</b></a></div>` : ''}
 ${st.orders_new ? `<a class="lvlcard" href="#orders" style="margin-bottom:14px;background:var(--g);border-color:var(--g);color:#fff">${ic('orders', 22)}<span class="grow"><b>عندك ${countAr(st.orders_new, 'طلب')} جديد ينتظر تأكيدك</b><span class="small" style="display:block;color:#CFE0D6">الطلب ينلغي إذا ما رديت خلال 24 ساعة</span></span>${ic('fwd', 18)}</a>` : ''}
@@ -176,7 +180,7 @@ ${st.top_products.length ? `<div class="card pad" style="margin-top:14px"><b cla
 }
 
 // ---------- الطلبات: رحلة الطلب ----------
-let ordTab = 'new', COURIERS = null;
+let ordTab = 'new', ordDay = '', COURIERS = null;
 const ORD_TABS = [['new', 'جديدة', ['new']], ['active', 'جارية', ['confirmed', 'preparing', 'ready', 'out']], ['done', 'منتهية', ['delivered', 'cancelled', 'declined', 'no_show', 'expired']]];
 async function vOrders() {
   const tabDef = ORD_TABS.find(t => t[0] === ordTab);
@@ -186,11 +190,19 @@ async function vOrders() {
   ]);
   if (error) throw error;
   window.__orders = data;
+  // فلتر يوم التوصيل: يرتب المشوار حسب المنطقة
+  const days = {}; if (ordTab !== 'done') data.forEach(o => { if (o.delivery_date) days[o.delivery_date] = (days[o.delivery_date] || 0) + 1; });
+  if (!days[ordDay]) ordDay = '';
+  const list = ordDay ? data.filter(o => o.delivery_date === ordDay).sort((a, b) => REGIONS.indexOf(a.customer_emirate) - REGIONS.indexOf(b.customer_emirate)) : data;
+  const byR = {}; if (ordDay) list.forEach(o => { byR[o.customer_emirate] = (byR[o.customer_emirate] || 0) + 1; });
   $('#view').innerHTML = `${H('الطلبات', 'أكد الطلب وحدد موعده، والعميل يشوف كل خطوة في رابط طلبه', '<button class="btn btn-l btn-sm" id="xls">' + ic('download', 16) + ' تصدير Excel</button><button class="btn btn-l btn-sm" id="blk">' + ic('ban', 16) + ' الأرقام المحظورة</button>')}
 <div class="tabs" role="tablist" style="max-width:420px;margin-bottom:14px">${ORD_TABS.map(([k, l], i) => `<button role="tab" data-t="${k}" aria-selected="${k === ordTab}">${l}${cnt[i] ? ` (${cnt[i]})` : ''}</button>`).join('')}</div>
-<div class="col" style="gap:12px">${data.length ? data.map(orderCard).join('') : `<div class="card empty"><b>${ordTab === 'new' ? 'ما فيه طلبات جديدة' : ordTab === 'active' ? 'ما فيه طلبات جارية' : 'ما فيه طلبات منتهية بعد'}</b>${ordTab === 'new' ? 'أول ما يوصلك طلب، يطلع هني وتوصلك علامة على الأيقونة.' : ''}<div style="margin-top:12px"><a class="btn btn-l" href="#share">شارك متجرك</a></div></div>`}</div>`;
+${Object.keys(days).length ? `<div class="scroll-x" style="margin-bottom:12px"><button class="chip ${ordDay ? '' : 'on'}" data-dd="">كل المواعيد</button>${Object.keys(days).sort().map(d => `<button class="chip ${d === ordDay ? 'on' : ''}" data-dd="${d}">${ic('truck', 14)} ${dayAr(d)} (${days[d]})</button>`).join('')}</div>` : ''}
+${ordDay ? `<div class="note n-info small" style="margin-bottom:12px">${Object.entries(byR).map(([k, c]) => `<b>${esc(regionName(k))}</b>: ${countAr(c, 'طلب')}`).join(' · ')}</div>` : ''}
+<div class="col" style="gap:12px">${list.length ? list.map(orderCard).join('') : `<div class="card empty"><b>${ordTab === 'new' ? 'ما فيه طلبات جديدة' : ordTab === 'active' ? 'ما فيه طلبات جارية' : 'ما فيه طلبات منتهية بعد'}</b>${ordTab === 'new' ? 'أول ما يوصلك طلب، يطلع هني وتوصلك علامة على الأيقونة.' : ''}<div style="margin-top:12px"><a class="btn btn-l" href="#share">شارك متجرك</a></div></div>`}</div>`;
   $$('[data-t]').forEach(b => b.onclick = () => { ordTab = b.dataset.t; vOrders(); });
   if (ordTab === 'new' && data.some(o => !o.seen_at)) sb.rpc('orders_seen', { p_store: S.id }).then(() => {});
+  $$('[data-dd]').forEach(b => b.onclick = () => { ordDay = b.dataset.dd; vOrders(); });
   $('#blk').onclick = blocksSheet;
   $('#xls').onclick = exportOrders;
   $$('[data-act]').forEach(b => b.onclick = () => orderAction(window.__orders.find(o => o.id === b.dataset.o), b.dataset.act, b));
@@ -214,7 +226,7 @@ ${B('confirm', ic('check', 18) + ' أكّد الطلب', 'btn-p btn-block')}<div
   else if (o.status === 'confirmed') acts = `<div class="g sm-2" style="gap:8px">${B('preparing', 'بدأت التحضير', 'btn-p')}${B('ready', 'صار جاهز', 'btn-g')}</div><div class="g sm-2" style="gap:8px">${B('propose', 'اقترح تعديل')}${B('cancel', 'إلغاء بالاتفاق', 'btn-bad')}</div>`;
   else if (o.status === 'preparing') acts = `${B('ready', o.fulfillment === 'pickup' ? 'جاهز للاستلام' : 'صار جاهز', 'btn-g btn-block')}<div class="g sm-2" style="gap:8px">${B('propose', 'اقترح تعديل')}${B('cancel', 'إلغاء بالاتفاق', 'btn-bad')}</div>`;
   else if (o.status === 'ready') acts = o.fulfillment === 'pickup' ? `${B('delivered', ic('check', 18) + ' استلم العميل', 'btn-p btn-block')}<div class="g sm-2" style="gap:8px">${B('notify', ic('wa', 16) + ' أرسل للعميل الموقع', 'btn-wa')}${B('no_show', 'ما استلم', 'btn-bad')}</div>`
-    : `<div class="g sm-2" style="gap:8px">${B('out', o.fulfillment === 'courier' ? 'سلمته للمندوب' : 'طلع للتوصيل', 'btn-p')}${B('courier', ic('truck', 16) + ' أرسل للمندوب', 'btn-l')}</div><div class="g sm-2" style="gap:8px">${B('delivered', 'تم التسليم')}${B('no_show', 'ما استلم', 'btn-bad')}</div>`;
+    : `<div class="g sm-2" style="gap:8px">${B('out', o.delivery_info?.m === 'co' ? 'سلمته لشركة التوصيل' : 'طلع للتوصيل', 'btn-p')}${B('courier', ic('wa', 16) + ' أرسل التفاصيل للموصّل', 'btn-l')}</div><div class="g sm-2" style="gap:8px">${B('delivered', 'تم التسليم')}${B('no_show', 'ما استلم', 'btn-bad')}</div>`;
   else if (o.status === 'out') acts = `${B('delivered', ic('check', 18) + ' تم التسليم', 'btn-p btn-block')}${B('no_show', 'العميل ما استلم', 'btn-bad btn-block')}`;
   return `<article class="card ocard">
 <div class="oh"><b class="num" style="font-size:16px">${esc(o.number)}</b><span class="badge ${cls}">${lbl}</span>${o.edited_at && o.status === 'new' ? '<span class="badge b-warn">العميل عدّل الطلب</span>' : ''}${pend ? '<span class="badge b-gold">تعديل ينتظر العميل</span>' : o.proposal_status === 'rejected' && OPEN_STATUSES.includes(o.status) ? '<span class="badge b-warn">رفض التعديل</span>' : ''}<span class="grow"></span><span class="small muted">${ago(o.created_at)}</span></div>
@@ -224,17 +236,19 @@ ${custLine(o)}
 <div class="col" style="gap:2px">${o.items.map(i => `<div class="kv"><span>${esc(i.name)}${i.opt ? ` <span class="badge b-new">${esc(i.opt)}</span>` : ''} × ${i.qty}</span><span class="num">${i.price != null ? money(i.price * i.qty) : 'حسب الاتفاق'}</span></div>`).join('')}
 ${o.fulfillment === 'delivery' ? `<div class="kv"><span>التوصيل</span><span class="num">${o.delivery_fee == null ? 'حسب الاتفاق' : o.delivery_fee > 0 ? money(o.delivery_fee) : 'مجاني'}</span></div>` : ''}
 <div class="kv tot"><span>الإجمالي</span><span class="num">${money(total)}</span></div>${o.proposal_status === 'accepted' ? '<span class="tiny muted">بعد التعديل اللي وافق عليه العميل</span>' : ''}</div>
-<div class="row wrapx" style="gap:6px"><span class="badge b-new">${ic(o.fulfillment === 'pickup' ? 'store' : 'truck', 12)} ${FULFILL[o.fulfillment]}</span>${o.customer_area || o.customer_emirate ? `<span class="badge b-new">${ic('pin', 12)} ${esc([o.customer_area, o.customer_emirate].filter(Boolean).join('، '))}</span>` : ''}${o.opens_at && new Date(o.opens_at) > new Date(o.created_at) && o.status === 'new' ? `<span class="badge b-warn">${ic('clock', 12)} انطلب والمتجر مسكّر</span>` : ''}${o.preferred_time ? `<span class="badge b-gold">${ic('clock', 12)} يفضل: ${esc(o.preferred_time)}</span>` : ''}${o.earliest_date ? `<span class="badge b-gold">أقرب موعد: ${dayAr(o.earliest_date)}</span>` : ''}${o.due_at ? `<span class="badge b-ok">${ic('clock', 12)} الموعد: ${whenAr(o.due_at)}</span>` : ''}</div>
+<div class="row wrapx" style="gap:6px"><span class="badge b-new">${ic(o.fulfillment === 'pickup' ? 'store' : 'truck', 12)} ${FULFILL[o.fulfillment]}</span>${o.fulfillment !== 'pickup' && (o.customer_area || o.customer_emirate) ? `<span class="badge b-new">${ic('pin', 12)} ${esc([o.customer_emirate && regionName(o.customer_emirate), o.customer_area].filter(Boolean).join('، '))}</span>` : ''}${o.delivery_date ? `<span class="badge b-gold">${ic('truck', 12)} ${o.status === 'new' ? 'اختار' : 'توصيل'}: ${dayAr(o.delivery_date)}${slotText(o.delivery_info) ? ' · ' + slotText(o.delivery_info) : ''}</span>` : ''}${o.delivery_info?.m === 'co' ? `<span class="badge b-gold">${ic('truck', 12)} ${esc(o.delivery_info.co || 'شركة توصيل')}</span>` : ''}${o.tracking_no ? `<span class="badge b-ok">شحنة: <span dir="ltr">${esc(o.tracking_no)}</span></span>` : ''}${o.opens_at && new Date(o.opens_at) > new Date(o.created_at) && o.status === 'new' ? `<span class="badge b-warn">${ic('clock', 12)} انطلب والمتجر مسكّر</span>` : ''}${o.preferred_time ? `<span class="badge b-gold">${ic('clock', 12)} يفضل: ${esc(o.preferred_time)}</span>` : ''}${o.earliest_date ? `<span class="badge b-gold">أقرب موعد: ${dayAr(o.earliest_date)}</span>` : ''}${o.due_at ? `<span class="badge b-ok">${ic('clock', 12)} الموعد: ${whenAr(o.due_at)}</span>` : ''}</div>
 ${o.items.some(i => (i.allergens || []).length) ? `<div class="row wrapx" style="gap:6px"><span class="small">مسببات حساسية:</span>${[...new Set(o.items.flatMap(i => i.allergens || []))].map(a => `<span class="alg">${ALLERGENS[a] || esc(a)}</span>`).join('')}</div>` : ''}
 ${o.customer_note ? `<div class="note n-info small" style="white-space:pre-line">${ic('edit', 13)} ${esc(o.customer_note)}</div>` : ''}
 ${o.decline_reason && !OPEN_STATUSES.includes(o.status) ? `<div class="note n-bad small">${esc(o.decline_reason)}</div>` : ''}
 ${rej}${acts}
-<div class="row wrapx" style="gap:12px">${o.customer_location ? `<a class="small" href="${esc(o.customer_location)}" target="_blank" rel="noopener">${ic('pin', 14)} موقع العميل</a>` : ''}<button class="link small" data-act="notify" data-o="${o.id}">${ic('wa', 14)} كلّم العميل</button><button class="link small" data-act="link" data-o="${o.id}">${ic('link', 14)} رابط الطلب</button>${o.status !== 'new' ? '' : ''}<button class="link small" data-act="block" data-o="${o.id}" style="color:var(--mute)">${ic('ban', 14)} احظر الرقم</button></div>
+<div class="row wrapx" style="gap:12px">${o.customer_location ? `<a class="small" href="${esc(o.customer_location)}" target="_blank" rel="noopener">${ic('pin', 14)} موقع العميل</a>` : ''}<button class="link small" data-act="notify" data-o="${o.id}">${ic('wa', 14)} كلّم العميل</button><button class="link small" data-act="link" data-o="${o.id}">${ic('link', 14)} رابط الطلب</button>${o.status === 'out' && o.fulfillment !== 'pickup' ? `<button class="link small" data-act="ship" data-o="${o.id}">${ic('truck', 14)} ${o.tracking_no ? 'عدّل رقم الشحنة' : 'أضف رقم الشحنة'}</button>` : ''}<button class="link small" data-act="block" data-o="${o.id}" style="color:var(--mute)">${ic('ban', 14)} احظر الرقم</button></div>
 </div></article>`;
 }
 const toLocal = d => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
 function defaultDue(o) {
   let d;
+  if (o.delivery_date) return `${o.delivery_date}T${o.delivery_info?.t || '20:00'}`;
+  if (o.delivery_info?.m === 'co') { d = new Date(Math.max(Date.now(), o.earliest_date ? new Date(o.earliest_date).getTime() : 0) + (+o.delivery_info.b || 1) * 864e5); d.setHours(20, 0, 0, 0); return toLocal(d); }
   if (o.earliest_date) d = new Date(o.earliest_date + 'T17:00');
   else {
     d = new Date(Date.now() + 2 * 3600e3); d.setMinutes(0, 0, 0); d.setHours(d.getHours() + 1);
@@ -249,7 +263,7 @@ function custMsg(o, kind) {
     decline: `أهلاً ${o.customer_name || ''}، نعتذر عن طلبك رقم ${o.number} من ${S.name}.\nالسبب: ${o.decline_reason || ''}\n${link}`,
     propose: `أهلاً ${o.customer_name || ''}، بخصوص طلبك رقم ${o.number} من ${S.name}، اقترحنا تعديل ونحتاج موافقتك من هني:\n${link}`,
     ready: o.fulfillment === 'pickup' ? `طلبك رقم ${o.number} جاهز للاستلام من ${S.name} ✅\n${LOC ? 'الموقع: ' + gmaps(LOC.lat, LOC.lng) + (LOC.note ? `\n${LOC.note}` : '') + '\n' : ''}${link}` : `طلبك رقم ${o.number} جاهز ✅ ونجهزه للتوصيل.\n${link}`,
-    out: `طلبك رقم ${o.number} في الطريق لك 🚗\n${link}`,
+    out: `طلبك رقم ${o.number} في الطريق لك 🚗${o.tracking_no ? `\nرقم الشحنة${o.delivery_info?.co ? ` (${o.delivery_info.co})` : ''}: ${o.tracking_no}` : ''}\n${link}`,
     delivered: `شكراً لطلبك من ${S.name}! نتمنى عجبك 🌿\nإذا تقدر، قيّم طلبك من هني:\n${link}`
   };
   return m[kind] || `أهلاً ${o.customer_name || ''}، بخصوص طلبك رقم ${o.number} من ${S.name}.\n${link}`;
@@ -270,6 +284,7 @@ async function orderAction(o, act, btn) {
   if (act === 'link') return copy(trackUrl(o.token), 'نسخنا رابط الطلب');
   if (act === 'notify') return open(waLink(o.customer_whatsapp, custMsg(o, o.proposal_status === 'pending' ? 'propose' : o.status === 'ready' ? 'ready' : '')), '_blank', 'noopener');
   if (act === 'courier') return courierSheet(o);
+  if (act === 'ship' || (act === 'out' && o.delivery_info?.m === 'co')) return shipSheet(o, act === 'out');
   if (act === 'block') {
     if (!await confirmBox(`تحظر الرقم ${localPhone(o.customer_whatsapp)} من الطلب من متجرك؟ تقدر تفك الحظر بعدين.`, 'احظر', true)) return;
     const { error } = await sb.rpc('block_order_phone', { p_order: o.id, p_block: true });
@@ -306,8 +321,8 @@ ${act === 'decline' ? '<span class="hint" style="margin-top:-6px">الاعتذا
 <div class="field"><span class="label">العميل دفع الحين؟</span><div class="g sm-3" style="gap:8px"><button type="button" class="btn btn-l btn-sm" data-pay="${rest}">دفع الباقي كامل</button><button type="button" class="btn btn-l btn-sm" data-pay="part">دفع جزء</button><button type="button" class="btn btn-l btn-sm" data-pay="0">بيدفع بعدين</button></div></div>
 <div class="field"><label class="label" for="dlA">المبلغ اللي استلمته الحين (درهم)</label><input class="input" id="dlA" inputmode="decimal" value="${rest}"></div>
 <div class="field"><label class="label" for="dlM">الطريقة</label><select class="input" id="dlM">${FIN_METHODS.map(m => `<option>${m}</option>`).join('')}</select></div>
-${o.fulfillment === 'delivery' ? `<div class="field"><span class="label">مين وصّل الطلب؟</span><div class="g sm-2" style="gap:8px"><label class="choice"><input type="radio" name="dlW" value="me" checked><span>أنا وصلته<br><span class="tiny muted">التوصيل${Number(o.delivery_fee) ? ` (${money(o.delivery_fee)})` : ''} لك</span></span></label><label class="choice"><input type="radio" name="dlW" value="c"><span>مندوب أو شركة توصيل<br><span class="tiny muted">دفعت لهم التوصيل</span></span></label></div></div>
-<div class="col" id="dlC" style="gap:10px" hidden><div class="g sm-2" style="gap:10px"><div class="field"><label class="label" for="dlCA">دفعت للمندوب (درهم)</label><input class="input" id="dlCA" inputmode="decimal" value="${Number(o.delivery_fee) || ''}"></div><div class="field"><label class="label" for="dlCM">دفعت له</label><select class="input" id="dlCM">${FIN_METHODS.map(m => `<option>${m}</option>`).join('')}</select></div></div><div class="field"><label class="label" for="dlCN">اسم المندوب أو الشركة (اختياري)</label><input class="input" id="dlCN" maxlength="80"></div><span class="tiny muted">ينسجل سند صرف "توصيل" بالمبلغ.</span></div>` : ''}
+${o.fulfillment === 'delivery' ? `<div class="field"><span class="label">مين وصّل الطلب؟</span><div class="g sm-2" style="gap:8px"><label class="choice"><input type="radio" name="dlW" value="me" ${o.delivery_info?.m === 'co' ? '' : 'checked'}><span>أنا وصلته<br><span class="tiny muted">التوصيل${Number(o.delivery_fee) ? ` (${money(o.delivery_fee)})` : ''} لك</span></span></label><label class="choice"><input type="radio" name="dlW" value="c" ${o.delivery_info?.m === 'co' ? 'checked' : ''}><span>مندوب أو شركة توصيل<br><span class="tiny muted">دفعت لهم التوصيل</span></span></label></div></div>
+<div class="col" id="dlC" style="gap:10px" ${o.delivery_info?.m === 'co' ? '' : 'hidden'}><div class="g sm-2" style="gap:10px"><div class="field"><label class="label" for="dlCA">دفعت للمندوب (درهم)</label><input class="input" id="dlCA" inputmode="decimal" value="${Number(o.delivery_fee) || ''}"></div><div class="field"><label class="label" for="dlCM">دفعت له</label><select class="input" id="dlCM">${FIN_METHODS.map(m => `<option>${m}</option>`).join('')}</select></div></div><div class="field"><label class="label" for="dlCN">اسم المندوب أو الشركة (اختياري)</label><input class="input" id="dlCN" maxlength="80" value="${esc(o.delivery_info?.m === 'co' ? o.delivery_info.co || '' : '')}"></div><span class="tiny muted">ينسجل سند صرف "توصيل" بالمبلغ.</span></div>` : ''}
 <p class="tiny muted" style="margin:0">ينسجل سند قبض بالمبلغ، وتطلع الفاتورة. وإذا باقي شي، يطلع لك في "المالية" تحت فلوس عند العملاء.</p>
 <div class="err" id="dlE"></div><button class="btn btn-p btn-block">تأكيد التسليم</button></form>`);
     $$('[name="dlW"]', s.body).forEach(r => r.onchange = () => { $('#dlC', s.body).hidden = r.value !== 'c' || !r.checked; });
@@ -331,14 +346,27 @@ ${o.fulfillment === 'delivery' ? `<div class="field"><span class="label">مين 
   busy(btn, true); const r = await run(o, act); busy(btn, false);
   if (r) { vOrders(); if (['ready', 'out', 'delivered'].includes(act)) afterAction(r, act); else toast('تحدثت حالة الطلب'); }
 }
+// تسليم الطلب لشركة التوصيل: اسمها ورقم الشحنة
+function shipSheet(o, thenOut) {
+  const s = sheet(thenOut ? 'سلمته لشركة التوصيل' : 'رقم الشحنة', `<form class="col" id="shf" style="gap:12px"><div class="field"><label class="label" for="shc">شركة التوصيل</label><input class="input" id="shc" maxlength="60" value="${esc(o.delivery_info?.co || '')}" placeholder="مثال: أرامكس"></div>
+<div class="field"><label class="label" for="sht">رقم الشحنة (اختياري)</label><input class="input" id="sht" maxlength="60" dir="ltr" style="text-align:right" value="${esc(o.tracking_no || '')}"><span class="hint">يطلع للعميل في صفحة طلبه، ويوصله تنبيه.</span></div><div class="err" id="she"></div><button class="btn btn-p">${thenOut ? 'أكد التسليم للشركة' : 'احفظ'}</button></form>`);
+  $('#shf', s.body).onsubmit = async e => {
+    e.preventDefault(); const b = e.submitter; busy(b, true);
+    const { error } = await sb.rpc('set_shipping', { p_order: o.id, p_company: $('#shc', s.body).value.trim() || null, p_tracking: $('#sht', s.body).value.trim() || null });
+    if (error) { busy(b, false); return $('#she', s.body).textContent = errMsg(error); }
+    const res = thenOut ? await run(o, 'out') : true; busy(b, false);
+    if (!res) return;
+    s.close(); vOrders(); if (thenOut) afterAction(res, 'out'); else toast('انحفظ رقم الشحنة');
+  };
+}
 async function courierSheet(o) {
   if (!COURIERS) { const { data } = await sb.from('partners').select('*').in('kind', ['delivery', 'courier']).eq('is_active', true); COURIERS = data || []; }
   const list = COURIERS.filter(p => !p.emirates?.length || p.emirates.includes(S.emirate));
   const msg = `السلام عليكم، طلب توصيل من ${S.name} (سوق المشاريع)\nرقم الطلب: ${o.number}\nالاستلام: ${LOC ? gmaps(LOC.lat, LOC.lng) + (LOC.note ? ` (${LOC.note})` : '') : [S.area, S.emirate].filter(Boolean).join('، ')}\nالتسليم: ${[o.customer_area, o.customer_location].filter(Boolean).join(' · ') || 'بنرسلها لك'}${o.due_at ? `\nالموعد: ${whenAr(o.due_at)}` : ''}\nعدد القطع: ${o.items.reduce((a, i) => a + i.qty, 0)}`;
-  sheet('أرسل الطلب للمندوب', `<div class="col" style="gap:12px">
-${LOC ? '' : `<div class="note n-warn small">ما حددت موقعك للحين. <a href="#ops">حدده من التوصيل والسياسات</a> عشان يوصل للمندوب.</div>`}
-<div class="field"><label class="label" for="cm">الرسالة</label><textarea class="textarea" id="cm" style="min-height:140px">${esc(msg)}</textarea><span class="hint">رقم العميل ما ينضاف تلقائياً. أضفه إذا المندوب يحتاجه.</span></div>
-<a class="btn btn-wa" id="anyC" href="#" target="_blank" rel="noopener">${ic('wa', 18)} أرسل لمندوبك (اختر من واتساب)</a>
+  sheet('أرسل تفاصيل التوصيل', `<div class="col" style="gap:12px">
+${LOC ? '' : `<div class="note n-warn small">ما حددت موقعك للحين. <a href="#delivery">حدده من الاستلام والتوصيل</a> عشان يوصل للموصّل.</div>`}
+<div class="field"><label class="label" for="cm">الرسالة</label><textarea class="textarea" id="cm" style="min-height:140px">${esc(msg)}</textarea><span class="hint">رقم العميل ما ينضاف تلقائياً. أضفه إذا الموصّل يحتاجه.</span></div>
+<a class="btn btn-wa" id="anyC" href="#" target="_blank" rel="noopener">${ic('wa', 18)} اختر من واتساب</a>
 ${list.length ? `<b class="h3" style="font-size:15px">من دليل الشركاء (${esc(S.emirate)})</b><div class="col" style="gap:8px">${list.map(p => `<div class="card row" style="padding:10px;gap:10px"><span class="grow col" style="gap:2px"><b class="small">${esc(p.name)}</b><span class="tiny muted">${p.kind === 'courier' ? 'مندوب مستقل' : 'شركة توصيل'}${p.services ? ' · ' + esc(p.services) : ''}</span></span>${p.whatsapp ? `<a class="btn btn-wa btn-sm" data-cw="${esc(p.whatsapp)}" href="#" target="_blank" rel="noopener">${ic('wa', 16)}</a>` : ''}</div>`).join('')}</div>` : `<p class="small muted" style="margin:0">ما فيه شركاء توصيل في إمارتك بالدليل للحين. <a href="/partners?k=delivery" target="_blank" rel="noopener">شوف الدليل</a></p>`}
 </div>`);
   const m = () => $('#cm').value;
@@ -581,7 +609,7 @@ function editProduct(p) {
 // ---------- بيانات المتجر ----------
 async function vStore() {
   const f = (id, label, val, attrs = '', hint = '') => `<div class="field"><label class="label" for="${id}">${label}</label><input class="input" id="${id}" value="${esc(val || '')}" ${attrs}>${hint ? `<span class="hint">${hint}</span>` : ''}</div>`;
-  $('#view').innerHTML = `${H('بيانات المتجر', 'هذا اللي يشوفه العميل في صفحتك')}
+  $('#view').innerHTML = `${H('بيانات المتجر', 'هذا اللي يشوفه العميل في صفحتك')}${storeTabs('store')}
 <form id="sf" class="col" style="gap:14px" novalidate>
 <div class="card pad col" style="gap:12px"><b class="h3">الصور</b>
   <div class="row" style="gap:14px;align-items:flex-end">
@@ -598,7 +626,7 @@ async function vStore() {
     <div class="field"><label class="label" for="sc">التصنيف</label><select class="select" id="sc">${CATS.map(c => `<option value="${c.slug}" ${c.slug === S.category ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></div>
     <div class="field"><label class="label" for="se">الإمارة</label><select class="select" id="se">${EMIRATES.map(e => `<option ${e === S.emirate ? 'selected' : ''}>${e}</option>`).join('')}</select></div></div>
   <div class="g sm-2" style="gap:10px">${f('sar', 'المنطقة', S.area, 'maxlength="60" placeholder="مثال: الخوانيج"')}
-    <div class="field"><label class="label" for="scv">التوصيل لـ</label><select class="select" id="scv">${[['emirate', 'إمارتي بس'], ['uae', 'كل الإمارات'], ['gcc', 'دول الخليج']].map(([k, l]) => `<option value="${k}" ${k === S.coverage ? 'selected' : ''}>${l}</option>`).join('')}</select></div></div>
+    </div>
 </div>
 <div class="card pad col" style="gap:12px"><b class="h3">التواصل</b>
   <div class="g sm-1 md-2" style="gap:10px">
@@ -638,7 +666,7 @@ async function vStore() {
     ev.preventDefault();
     const v = id => $(id).value.trim();
     const wa = normPhone(v('#sw'));
-    const row = { name: v('#sn'), slug: v('#sl').toLowerCase(), tagline: v('#st') || null, about: v('#sa') || null, category: v('#sc'), emirate: v('#se'), area: v('#sar') || null, coverage: v('#scv'),
+    const row = { name: v('#sn'), slug: v('#sl').toLowerCase(), tagline: v('#st') || null, about: v('#sa') || null, category: v('#sc'), emirate: v('#se'), area: v('#sar') || null,
       whatsapp: wa || null, phone: v('#sp') || null, instagram: v('#si').replace(/^@/, '').replace(/^https?:\/\/(www\.)?instagram\.com\//, '').replace(/\/$/, '') || null,
       tiktok: v('#stt').replace(/^@/, '') || null, snapchat: v('#ssc').replace(/^@/, '') || null, website: v('#sweb') || null, public_email: v('#sem') || null };
     const er = row.name.length < 2 ? 'اكتب اسم المشروع' : !/^[a-z0-9][a-z0-9-]{2,39}$/.test(row.slug) ? 'الرابط لازم 3 أحرف أو أكثر، إنجليزي صغير وأرقام وشرطة بس' : (wa && !/^\d{11,15}$/.test(wa)) ? 'رقم الواتساب غير صحيح' : '';
@@ -652,14 +680,182 @@ async function vStore() {
 }
 
 
-// ---------- التوصيل والسياسات والموقع ----------
+// ---------- الاستلام والتوصيل ----------
+const numIn = v => { v = String(v ?? '').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(',', '.').trim(); return v === '' ? null : Number(v); };
+async function saveStore(btn, row, done = 'انحفظ') {
+  busy(btn, true); $('#oerr').textContent = '';
+  const { data, error } = await sb.from('stores').update(row).eq('id', S.id).select().single();
+  busy(btn, false);
+  if (error) { $('#oerr').textContent = errMsg(error); return false; }
+  S = data; hdr(); if (done) toast(done); return true;
+}
+const newZone = regions => ({ regions, fee: '', free: false, m: 'self', d: [0, 1, 2, 3, 4, 5, 6], f: '16:00', t: '20:00', co: '', a: 1, b: 2 });
+async function vDelivery() {
+  // البنود من المحفوظ: المناطق اللي لها نفس السعر والموعد تنجمع بروحها
+  let Z = deliveryGroups(S).map(g => ({ ...newZone(g.regions), fee: g.fee || '', free: !g.fee, ...(!g.plan ? {} : g.plan.m === 'co' ? { m: 'co', co: g.plan.co || '', a: g.plan.a || 1, b: g.plan.b || g.plan.a || 1 } : { d: g.plan.d || [], f: g.plan.f || '', t: g.plan.t || '' }) }));
+  if (!Z.length) Z = [{ ...newZone((S.delivery_emirates || []).filter(x => REGIONS.includes(x))), fee: S.fee_amount > 0 ? S.fee_amount : '', free: S.fee_amount === 0 }];
+  $('#view').innerHTML = `${H('الاستلام والتوصيل', 'العميل يختار في السلة: استلام من الفرع، أو توصيل بالسعر واليوم اللي تحدده هني')}
+<form id="of" class="col" style="gap:14px" novalidate>
+<div class="card pad col" style="gap:10px">
+  <label class="switch"><input type="checkbox" id="pk" ${S.pickup ? 'checked' : ''}><span class="tr"></span><b class="h3">استلام من الفرع</b></label>
+  <div class="field" id="pkBox" ${S.pickup ? '' : 'hidden'}><label class="label" for="pkn">أوقات الاستلام (اختياري)</label><input class="input" id="pkn" maxlength="160" value="${esc(S.pickup_note || '')}" placeholder="مثال: كل يوم من 4 العصر لين 10 الليل"></div>
+</div>
+<div class="card pad col" style="gap:12px">
+  <label class="switch"><input type="checkbox" id="dv" ${S.delivers ? 'checked' : ''}><span class="tr"></span><b class="h3">توصيل</b></label>
+  <div class="col" id="dvBox" style="gap:12px" ${S.delivers ? '' : 'hidden'}>
+    <p class="small muted" style="margin:0;line-height:1.8">اختر المناطق وسعرها وأيامها. المناطق اللي لها نفس السعر حطها في بند واحد، وإذا يختلف السعر أو اليوم أضف بند ثاني.</p>
+    <div class="col" id="zones" style="gap:12px"></div>
+    <button type="button" class="btn btn-l" id="addZ">${ic('plus', 16)} أضف بند لمناطق بسعر أو يوم ثاني</button>
+    <div class="g sm-2" style="gap:10px" id="leadBox"><div class="field"><label class="label" for="ld">لازم العميل يطلب قبل يوم التوصيل بـ</label><select class="select" id="ld">${[['0', 'يقدر يطلب في نفس اليوم'], ['1', 'يوم'], ['2', 'يومين'], ['3', '3 أيام']].map(([v, l]) => `<option value="${v}" ${+v === (S.delivery_lead || 0) ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
+    <div class="field"><label class="label" for="lc">آخر ساعة لاستقبال الطلب (اختياري)</label><input class="input" type="time" id="lc" value="${esc(S.delivery_cut || '')}"></div></div>
+    <div class="g sm-2" style="gap:10px"><div class="field"><label class="label" for="fo">توصيل مجاني للطلبات فوق (درهم)</label><input class="input" id="fo" inputmode="decimal" value="${S.free_over ?? ''}" placeholder="فاضي = ما فيه"></div>
+    <div class="field"><label class="label" for="dn">ملاحظة عن التوصيل (اختياري)</label><input class="input" id="dn" maxlength="160" value="${esc(S.delivery_note || '')}" placeholder="مثال: نتصل قبل ما نوصل بنص ساعة"></div></div>
+  </div>
+</div>
+<div class="card pad col" style="gap:8px"><b class="h3">${ic('eye', 16)} كذا يشوفها العميل</b><div id="dlvPrev" class="small muted"></div></div>
+<div class="card pad col" style="gap:12px"><div class="row between"><b class="h3">موقع الفرع</b>${LOC ? '<span class="badge b-ok">محدد</span>' : '<span class="badge b-warn">غير محدد</span>'}</div>
+  <p class="small muted" style="margin:0">يوصل للعميل اللي اختار الاستلام بعد ما تأكد طلبه بس. اضغط على الخريطة أو استخدم موقعك الحالي.</p>
+  <div class="mapbox" id="pmap" style="height:280px"></div>
+  <div class="row wrapx" style="gap:8px"><button type="button" class="btn btn-l btn-sm" id="myLoc">${ic('locate', 16)} استخدم موقعي الحالي</button><span class="small muted num" id="coords" dir="ltr"></span></div>
+  <div class="field"><label class="label" for="ln">وصف المكان</label><input class="input" id="ln" maxlength="160" value="${esc(LOC?.note || '')}" placeholder="مثال: فيلا 12، البوابة البنية جنب المسجد"></div>
+  <label class="switch"><input type="checkbox" id="lp" ${LOC?.is_public ? 'checked' : ''}><span class="tr"></span><span>أظهر الموقع للكل في صفحة متجري</span></label>
+  <span class="hint" style="margin-top:-6px">إذا مشروعك من البيت، الأفضل تخليه مخفي.</span>
+</div>
+<div class="err" id="oerr" role="alert"></div>
+<div style="position:sticky;bottom:calc(var(--bn) + 8px);z-index:5"><button class="btn btn-p btn-block" style="box-shadow:0 6px 18px rgba(15,61,46,.25)">احفظ</button></div>
+</form>`;
+  const read = () => {
+    const fees = {}, plan = {};
+    Z.forEach(z => z.regions.forEach(rg => {
+      fees[rg] = z.free ? 0 : numIn(z.fee) ?? 0;
+      plan[rg] = z.m === 'co' ? { m: 'co', co: z.co.trim(), a: +z.a, b: Math.max(+z.a, +z.b) } : { m: 'self', d: [...z.d].sort(), ...(z.f && z.t ? { f: z.f, t: z.t } : {}) };
+    }));
+    const delivers = $('#dv').checked;
+    return { pickup: $('#pk').checked, pickup_note: $('#pkn').value.trim() || null, courier_ok: false, delivers, delivery_fees: delivers ? fees : null, delivery_plan: delivers ? plan : null, fee_amount: null, delivery_fee: null,
+      delivery_emirates: delivers ? [...new Set(Object.keys(fees).map(emirateOf))] : [], free_over: delivers ? numIn($('#fo').value) : null, delivery_note: delivers ? $('#dn').value.trim() || null : null,
+      delivery_lead: +$('#ld').value, delivery_cut: $('#lc').value || null };
+  };
+  const prev = () => {
+    const d = read(); $('#leadBox').hidden = !Z.some(z => z.m === 'self');
+    if (!Object.keys(d.delivery_fees || {}).length) d.delivers = false;
+    $('#dlvPrev').innerHTML = d.delivers || d.pickup ? deliveryHtml(d).html : 'شغّل الاستلام أو اختر منطقة للتوصيل';
+  };
+  const draw = () => {
+    // نرجع التركيز لنفس الخيار بعد إعادة الرسم (لمستخدمي لوحة المفاتيح)
+    const fe = document.activeElement?.closest?.('#zones') ? document.activeElement : null, fk = fe && ['rg', 'all', 'fr', 'm', 'day'].filter(k => fe.dataset[k] != null).map(k => `[data-${k}="${fe.dataset[k]}"]`).join('') + (fe.dataset.z != null ? `[data-z="${fe.dataset.z}"]` : '');
+    $('#zones').innerHTML = Z.map((z, i) => {
+      const taken = new Set(Z.flatMap((o, k) => k === i ? [] : o.regions));
+      const pick = rg => `<label ${taken.has(rg) ? 'title="موجودة في بند ثاني"' : ''}><input type="checkbox" data-z="${i}" data-rg="${rg}" ${z.regions.includes(rg) ? 'checked' : ''} ${taken.has(rg) ? 'disabled' : ''}>${regionName(rg)}</label>`;
+      return `<div class="zone" data-zone="${i}"><div class="row between" style="gap:8px"><b>${z.regions.length ? esc(regionsText(z.regions)) : 'بند جديد'}</b>${Z.length > 1 ? `<button type="button" class="ibtn" data-del="${i}" aria-label="احذف البند">${ic('trash', 17)}</button>` : ''}</div>
+<div class="col" style="gap:8px"><div class="row between"><span class="label" style="margin:0">المناطق</span><button type="button" class="link small" data-all="${i}">${z.regions.length + taken.size >= REGIONS.length ? 'شيل الكل' : taken.size ? 'اختر الباقي' : 'جميع الإمارات'}</button></div>
+<div class="col" style="gap:6px"><span class="tiny muted">إمارة أبوظبي</span><div class="picks">${ABU.map(pick).join('')}</div><span class="tiny muted">باقي الإمارات</span><div class="picks">${REGIONS.filter(x => !ABU.includes(x)).map(pick).join('')}</div></div></div>
+<div class="field"><label class="label" for="zf${i}">سعر التوصيل (درهم)</label><div class="row" style="gap:12px"><input class="input" id="zf${i}" data-k="fee" data-z="${i}" inputmode="decimal" style="max-width:130px" value="${z.free ? '' : esc(z.fee)}" placeholder="مثال: 30" ${z.free ? 'disabled' : ''}><label class="check small"><input type="checkbox" data-fr="${i}" ${z.free ? 'checked' : ''}><span>مجاني</span></label></div></div>
+<div class="field"><span class="label">كيف يوصل؟</span><div class="picks"><label><input type="radio" name="zm${i}" data-m="self" data-z="${i}" ${z.m === 'self' ? 'checked' : ''}>أوصل بنفسي</label><label><input type="radio" name="zm${i}" data-m="co" data-z="${i}" ${z.m === 'co' ? 'checked' : ''}>شركة توصيل</label></div></div>
+${z.m === 'self' ? `<div class="field"><span class="label">أيام التوصيل (العميل يختار منها)</span><div class="picks">${[6, 0, 1, 2, 3, 4, 5].map(d => `<label><input type="checkbox" data-day="${d}" data-z="${i}" ${z.d.includes(d) ? 'checked' : ''}>${DAYS_AR[d]}</label>`).join('')}</div></div>
+<div class="field"><span class="label">وقت التوصيل (اختياري)</span><div class="row" style="gap:8px;align-items:center"><input class="input grow" type="time" data-k="f" data-z="${i}" value="${z.f}" aria-label="من" style="min-width:0"><span class="small muted">إلى</span><input class="input grow" type="time" data-k="t" data-z="${i}" value="${z.t}" aria-label="إلى" style="min-width:0"></div></div>`
+      : `<div class="field"><label class="label" for="zc${i}">اسم شركة التوصيل</label><input class="input" id="zc${i}" data-k="co" data-z="${i}" maxlength="40" value="${esc(z.co)}" placeholder="مثال: أرامكس"></div>
+<div class="field"><span class="label">مدة التوصيل (أيام عمل)</span><div class="row" style="gap:8px;align-items:center"><span class="small muted">من</span><input class="input" data-k="a" data-z="${i}" type="number" min="1" max="30" value="${z.a}" aria-label="من يوم" style="max-width:90px"><span class="small muted">إلى</span><input class="input" data-k="b" data-z="${i}" type="number" min="1" max="30" value="${z.b}" aria-label="إلى يوم" style="max-width:90px"></div></div>
+<span class="hint">العميل ما يختار يوم، يشوف المدة. وتكتب رقم الشحنة لما تسلّم الطلب للشركة.</span>`}</div>`;
+    }).join('');
+    $('#addZ').hidden = new Set(Z.flatMap(z => z.regions)).size >= REGIONS.length;
+    $$('[data-rg]').forEach(c => c.onchange = () => { const z = Z[c.dataset.z]; z.regions = c.checked ? [...z.regions, c.dataset.rg] : z.regions.filter(x => x !== c.dataset.rg); draw(); });
+    $$('[data-all]').forEach(b => b.onclick = () => { const i = +b.dataset.all, taken = Z.flatMap((o, k) => k === i ? [] : o.regions); Z[i].regions = Z[i].regions.length + taken.length >= REGIONS.length ? [] : REGIONS.filter(x => !taken.includes(x)); draw(); });
+    $$('[data-del]').forEach(b => b.onclick = () => { Z.splice(+b.dataset.del, 1); draw(); });
+    $$('[data-fr]').forEach(c => c.onchange = () => { Z[c.dataset.fr].free = c.checked; draw(); });
+    $$('[data-m]').forEach(c => c.onchange = () => { Z[c.dataset.z].m = c.dataset.m; draw(); });
+    $$('[data-day]').forEach(c => c.onchange = () => { const z = Z[c.dataset.z], d = +c.dataset.day; z.d = c.checked ? [...z.d, d] : z.d.filter(x => x !== d); prev(); });
+    $$('[data-k]').forEach(c => c.oninput = () => { Z[c.dataset.z][c.dataset.k] = c.value; prev(); });
+    prev(); if (fk) $('#zones ' + fk)?.focus({ preventScroll: true });
+  };
+  draw();
+  $('#addZ').onclick = () => { Z.push(newZone([])); draw(); $(`[data-zone="${Z.length - 1}"]`).scrollIntoView({ behavior: 'smooth', block: 'center' }); };
+  $('#dv').onchange = e => { $('#dvBox').hidden = !e.target.checked; prev(); };
+  $('#pk').onchange = e => { $('#pkBox').hidden = !e.target.checked; prev(); };
+  ['#pkn', '#fo', '#dn', '#ld', '#lc'].forEach(k => $(k).addEventListener('input', prev));
+  let lat = LOC?.lat ?? null, lng = LOC?.lng ?? null, picker;
+  const showC = () => { const c = $('#coords'); if (c) c.textContent = lat != null ? `${(+lat).toFixed(5)}, ${(+lng).toFixed(5)}` : ''; };
+  showC();
+  pickMap($('#pmap'), lat, lng, (a, b) => { lat = a; lng = b; showC(); }).then(p => picker = p).catch(() => { const m = $('#pmap'); if (m) m.innerHTML = '<div class="empty small">تعذر تحميل الخريطة</div>'; });
+  $('#myLoc').onclick = () => {
+    if (!navigator.geolocation) return toast('جهازك ما يدعم تحديد الموقع', true);
+    const b = $('#myLoc'); busy(b, true, 'نحدد…');
+    navigator.geolocation.getCurrentPosition(p => { busy(b, false); picker && picker.set(p.coords.latitude, p.coords.longitude, true); }, () => { busy(b, false); toast('ما قدرنا نحدد موقعك. اسمح للمتصفح', true); }, { enableHighAccuracy: true, timeout: 15000 });
+  };
+  $('#of').onsubmit = async ev => {
+    ev.preventDefault();
+    const fail = (m, el) => { $('#oerr').textContent = m; if (el) el.scrollIntoView({ block: 'center' }); toast(m, true); };
+    if (!$('#pk').checked && !$('#dv').checked) return fail('شغّل الاستلام من الفرع أو التوصيل، واحد على الأقل');
+    if ($('#dv').checked) {
+      if (Z.some(z => z.regions.length)) Z = Z.filter(z => z.regions.length);
+      draw();
+      for (const [i, z] of Z.entries()) {
+        const el = $(`[data-zone="${i}"]`), v = numIn(z.fee), nm = regionsText(z.regions);
+        if (!z.regions.length) return fail('اختر منطقة وحدة على الأقل للتوصيل', el);
+        if (!z.free && (v == null || isNaN(v) || v <= 0)) return fail(`اكتب سعر التوصيل لـ ${nm}، أو علّم "مجاني"`, el);
+        if (z.m === 'self' && !z.d.length) return fail(`اختر يوم توصيل واحد على الأقل لـ ${nm}`, el);
+        if (z.m === 'self' && (!!z.f !== !!z.t || (z.f && z.f >= z.t))) return fail(`وقت التوصيل لـ ${nm}: لازم وقت البداية قبل النهاية`, el);
+        if (z.m === 'co' && !z.co.trim()) return fail(`اكتب اسم شركة التوصيل لـ ${nm}`, el);
+        if (z.m === 'co' && !(+z.a >= 1 && +z.b >= +z.a && +z.b <= 30)) return fail(`مدة التوصيل لـ ${nm} غير صحيحة`, el);
+      }
+    }
+    const row = read();
+    if (row.free_over != null && (isNaN(row.free_over) || row.free_over < 0)) return fail('مبلغ التوصيل المجاني لازم يكون رقم', $('#fo'));
+    if (!await saveStore(ev.submitter, row, '')) return;
+    if (lat != null) {
+      const { data, error } = await sb.from('store_locations').upsert({ store_id: S.id, lat, lng, note: $('#ln').value.trim() || null, is_public: $('#lp').checked, updated_at: new Date().toISOString() }).select().single();
+      if (error) return fail(errMsg(error)); LOC = data;
+    }
+    toast('انحفظ'); vDelivery();
+  };
+}
+
+// ---------- السياسات ----------
 const POLICY_T = {
   cancel: ['تقدر تلغي قبل ما نأكد الطلب. بعد التأكيد ما نقدر نلغي لأننا نبدأ التحضير.', 'تقدر تلغي لين قبل الموعد بيوم. الطلبات الخاصة (مناسبات، تصميم خاص) ما تنلغي بعد التأكيد.', 'الإلغاء بالاتفاق معنا في أي وقت قبل التحضير.'],
   ret: ['إذا وصلك المنتج تالف أو مختلف عن الوصف، كلمنا خلال 48 ساعة مع صورة ونعوضك أو نرجع المبلغ.', 'الأكل ما يسترجع بعد الاستلام، بس إذا فيه مشكلة في الجودة كلمنا خلال يوم ونحلها.', 'إذا فيه مشكلة في المنتج، كلمنا خلال 48 ساعة من الاستلام مع صورة، ونستبدله أو نرجّع المبلغ.']
 };
-async function vOps() {
-  const emSel = S.delivery_emirates || [], FEES = S.delivery_fees, HRS = S.hours;
-  $('#view').innerHTML = `${H('التوصيل والسياسات', 'هذا اللي يشوفه العميل قبل ما يطلب، ويمنع الخلاف بعدين')}
+async function vPolicies() {
+  $('#view').innerHTML = `${H('السياسات', 'العميل يشوفها في صفحة المتجر والمنتج، ويوافق عليها قبل ما يرسل الطلب')}
+<form id="of" class="col" style="gap:14px" novalidate>
+<div class="card pad col" style="gap:12px"><b class="h3">الطلب</b>
+  <div class="g sm-2" style="gap:10px"><div class="field"><label class="label" for="mo">أقل طلب (درهم)</label><input class="input" id="mo" inputmode="decimal" value="${S.min_order ?? ''}" placeholder="فاضي = ما فيه حد"></div>
+  <div class="field"><label class="label" for="pt">مدة التجهيز المعتادة</label><input class="input" id="pt" maxlength="40" value="${esc(S.prep_time || '')}" placeholder="مثال: يوم واحد"></div></div>
+  <div class="field"><label class="label" for="dp">العربون (اختياري)</label><input class="input" id="dp" maxlength="200" value="${esc(S.deposit_note || '')}" placeholder="مثال: الطلبات فوق 300 درهم نطلب عربون 30% بالتحويل"></div>
+</div>
+<div class="card pad col" style="gap:12px"><b class="h3">الإلغاء</b>
+  <div class="field"><label class="label" for="pc">سياسة الإلغاء</label><select class="select" id="pcT" style="margin-bottom:6px"><option value="">اختر قالب جاهز أو اكتب بنفسك</option>${POLICY_T.cancel.map((t, i) => `<option value="${i}">${esc(t.slice(0, 60))}…</option>`).join('')}</select><textarea class="textarea" id="pc" maxlength="400" style="min-height:70px">${esc(S.policy_cancel || '')}</textarea></div>
+</div>
+<div class="card pad col" style="gap:12px"><b class="h3">الإرجاع</b>
+  <label class="switch"><input type="checkbox" id="rtOn" ${S.return_ok ? 'checked' : ''}><span class="tr"></span><span>أقبل إرجاع المنتج حتى لو كان سليم</span></label>
+  <span class="hint" style="margin-top:-6px">للأكل والعناية الأحسن تخليها مطفية.</span>
+  <div class="col" id="rtBox" style="gap:10px" ${S.return_ok ? '' : 'hidden'}><div class="g sm-2" style="gap:10px"><div class="field"><label class="label" for="rtD">يقدر يرجّع خلال</label><select class="input" id="rtD">${[1, 2, 3, 7, 14].map(d => `<option value="${d}" ${d === S.return_days ? 'selected' : ''}>${countAr(d, 'يوم')} من الاستلام</option>`).join('')}</select></div>
+  <div class="field"><label class="label" for="rtR">أرجّع المبلغ خلال (من قبول الإرجاع)</label><select class="input" id="rtR">${[1, 2, 3, 7].map(d => `<option value="${d}" ${d === S.refund_days ? 'selected' : ''}>${countAr(d, 'يوم')}</option>`).join('')}</select></div></div>
+  <div class="field"><label class="label" for="rtT">شروط الإرجاع (اختياري)</label><input class="input" id="rtT" maxlength="200" value="${esc(S.return_terms || '')}" placeholder="مثال: المنتج بحالته وبتغليفه"></div></div>
+  <div class="field"><label class="label" for="pr">وإذا وصل تالف أو ناقص أو مختلف عن الوصف؟</label><select class="select" id="prT" style="margin-bottom:6px"><option value="">اختر قالب جاهز أو اكتب بنفسك</option>${POLICY_T.ret.map((t, i) => `<option value="${i}">${esc(t.slice(0, 60))}…</option>`).join('')}</select><textarea class="textarea" id="pr" maxlength="400" style="min-height:70px" placeholder="إذا تركته فاضي نكتب: يفتح مشكلة من صفحة طلبه خلال 48 ساعة من الاستلام">${esc(S.policy_return || '')}</textarea></div>
+  <div class="note n-info small col" style="gap:4px" id="polPrev"></div>
+</div>
+<div class="err" id="oerr" role="alert"></div>
+<div style="position:sticky;bottom:calc(var(--bn) + 8px);z-index:5"><button class="btn btn-p btn-block" style="box-shadow:0 6px 18px rgba(15,61,46,.25)">احفظ</button></div>
+</form>`;
+  const ret = () => ({ return_ok: $('#rtOn').checked, return_days: +$('#rtD').value, refund_days: +$('#rtR').value, return_terms: $('#rtT').value.trim() || null, policy_return: $('#pr').value.trim() || null });
+  const prev = () => { $('#polPrev').innerHTML = `<b>كذا يطلع للعميل في بند الإرجاع:</b><span>${esc(returnText(ret()))}</span>`; };
+  $('#pcT').onchange = e => { if (e.target.value !== '') $('#pc').value = POLICY_T.cancel[+e.target.value]; };
+  $('#prT').onchange = e => { if (e.target.value !== '') $('#pr').value = POLICY_T.ret[+e.target.value]; prev(); };
+  $('#rtOn').onchange = e => { $('#rtBox').hidden = !e.target.checked; prev(); };
+  ['#rtD', '#rtR', '#rtT', '#pr'].forEach(k => $(k).addEventListener('input', prev));
+  prev();
+  $('#of').onsubmit = async ev => {
+    ev.preventDefault();
+    const mo = numIn($('#mo').value);
+    if (mo != null && (isNaN(mo) || mo < 0)) return $('#oerr').textContent = 'أقل طلب لازم يكون رقم';
+    await saveStore(ev.submitter, { ...ret(), min_order: mo, prep_time: $('#pt').value.trim() || null, deposit_note: $('#dp').value.trim() || null, policy_cancel: $('#pc').value.trim() || null });
+  };
+}
+
+// ---------- الحالة وساعات العمل ----------
+async function vStatus() {
+  const HRS = S.hours;
+  $('#view').innerHTML = `${H('الحالة وساعات العمل', 'متى تستقبل الطلبات، ووش يشوف العميل')}
 <form id="of" class="col" style="gap:14px" novalidate>
 <div class="card pad col" style="gap:12px"><b class="h3">حالة المتجر الحين</b>
   <div class="g sm-3" style="gap:8px" role="radiogroup" aria-label="حالة المتجر">${Object.entries(MODES).map(([k, [l, c]]) => `<label class="choice" style="flex-direction:column;align-items:center;text-align:center;gap:6px"><input type="radio" name="mode" value="${k}" ${k === S.mode ? 'checked' : ''}><span class="badge ${c}">${l.split(' (')[0]}</span><span class="tiny muted">${{ open: 'يستقبل طلبات', busy: 'يستقبل مع تأخير', closed: 'ما يستقبل طلبات' }[k]}</span></label>`).join('')}</div>
@@ -671,111 +867,23 @@ async function vOps() {
   <span class="hint">إذا طفيتها، متجرك يبين مفتوح دايماً. الطلب اللي يجيك والمتجر مسكّر يوصلك عادي، والعميل يشوف متى تفتح، ومهلة الـ 24 ساعة تبدأ من وقت الفتح.</span>
   <div class="col" id="hrBox" style="gap:6px" ${HRS ? '' : 'hidden'}>${DAYS_AR.map((d, i) => { const r = (HRS || {})[i]; const on = HRS ? !!r : true; return `<div class="col" style="gap:6px;padding:6px 0;border-bottom:1px solid #F0EBE2"><label class="chip" style="cursor:pointer;justify-content:flex-start;align-self:flex-start"><input type="checkbox" data-hd="${i}" ${on ? 'checked' : ''} style="accent-color:var(--g)"> ${d}</label><div class="row" style="gap:6px;align-items:center"><input class="input grow" type="time" data-hs="${i}" value="${r ? r[0] : '16:00'}" style="min-width:0" aria-label="${d} من" ${on ? '' : 'disabled'}><span class="small muted">إلى</span><input class="input grow" type="time" data-he="${i}" value="${r ? r[1] : '23:00'}" style="min-width:0" aria-label="${d} إلى" ${on ? '' : 'disabled'}></div></div>`; }).join('')}<span class="hint">إذا تسكّر بعد نص الليل، اكتب وقت السكّر عادي (مثلاً 4 العصر إلى 2 الفجر).</span></div>
 </div>
-<div class="card pad col" style="gap:12px"><b class="h3">طرق الاستلام</b>
-  <label class="switch"><input type="checkbox" id="dv" ${S.delivers ? 'checked' : ''}><span class="tr"></span><span>أوصل بنفسي</span></label>
-  <div class="col" id="dvBox" style="gap:10px;padding-inline-start:12px;border-inline-start:3px solid var(--line)" ${S.delivers ? '' : 'hidden'}>
-    <div class="field"><span class="label">الإمارات اللي توصل لها وسعر التوصيل</span><span class="hint">اختر الإمارة، واكتب سعر التوصيل لها، أو علّم "مجاني".</span>
-      <div class="col" style="gap:6px;margin-top:6px">${(() => {
-        const isOn = r => FEES ? r in FEES : (emSel.includes(r) || (!emSel.length && r === S.emirate));
-        const row = (r, sub) => { const on = isOn(r); const raw = FEES ? FEES[r] : (on ? S.fee_amount : null); const free = on && FEES && !Number(raw); const v = free || raw == null ? '' : raw; return `<div class="row wrapx" style="gap:8px;align-items:center${sub ? ';padding-inline-start:22px' : ''}"><label class="chip grow" style="cursor:pointer;justify-content:flex-start;min-width:120px"><input type="checkbox" data-rg value="${r}" ${on ? 'checked' : ''} style="accent-color:var(--g)"> ${sub ? regionName(r) : r}</label><span class="row" style="gap:6px;align-items:center"><input class="input" data-rf="${r}" inputmode="decimal" style="width:84px;text-align:center" value="${v}" placeholder="السعر" aria-label="سعر التوصيل لـ ${regionName(r)}" ${on && !free ? '' : 'disabled'}><span class="small muted">درهم</span><label class="check small" style="gap:4px"><input type="checkbox" data-free="${r}" ${free ? 'checked' : ''} ${on ? '' : 'disabled'}><span>مجاني</span></label></span></div>`; };
-        const abuOn = ABU.some(isOn);
-        return EMIRATES.map(e => e !== 'أبوظبي' ? row(e) : `<label class="chip" style="cursor:pointer;justify-content:flex-start"><input type="checkbox" id="abu" ${abuOn ? 'checked' : ''} style="accent-color:var(--g)"> أبوظبي</label><div class="col" id="abuBox" style="gap:6px" ${abuOn ? '' : 'hidden'}><span class="tiny muted" style="padding-inline-start:22px">اختر المناطق اللي توصل لها في أبوظبي:</span>${ABU.map(r => row(r, true)).join('')}</div>`).join('');
-      })()}</div></div>
-    <div class="field"><label class="label" for="fo">مجاني فوق (درهم)</label><input class="input" id="fo" inputmode="decimal" value="${S.free_over ?? ''}" placeholder="فاضي = ما فيه"><span class="hint">إذا الطلب وصل هذا المبلغ، التوصيل مجاني لكل الإمارات.</span></div>
-    <div class="field"><label class="label" for="df">مين يوصل؟ (اختياري)</label><input class="input" id="df" maxlength="40" value="${esc(S.delivery_fee || '')}" placeholder="مثال: أوصل بنفسي، أو مندوب: سالم 05xxxxxxxx"></div>
-  </div>
-  <label class="switch"><input type="checkbox" id="pk" ${S.pickup ? 'checked' : ''}><span class="tr"></span><span>العميل يقدر يستلم مني</span></label>
-  <span class="hint" style="margin-top:-6px">الموقع يوصل العميل بس بعد ما تأكد طلبه.</span>
-  <label class="switch"><input type="checkbox" id="co" ${S.courier_ok ? 'checked' : ''}><span class="tr"></span><span>العميل يقدر يرسل مندوب أو شركة توصيل</span></label>
-  <div class="g sm-2" style="gap:10px">
-    <div class="field"><label class="label" for="pt">مدة التجهيز المعتادة</label><input class="input" id="pt" maxlength="40" value="${esc(S.prep_time || '')}" placeholder="مثال: يوم واحد"></div>
-    <div class="field"><label class="label" for="mo">أقل طلب (درهم)</label><input class="input" id="mo" inputmode="decimal" value="${S.min_order ?? ''}"></div></div>
-  <div class="field"><label class="label" for="dn">ملاحظات التوصيل والاستلام</label><textarea class="textarea" id="dn" maxlength="160" style="min-height:70px" placeholder="مثال: التوصيل يومياً من 4 العصر لين 9 الليل">${esc(S.delivery_note || '')}</textarea></div>
-</div>
-<div class="card pad col" style="gap:12px"><b class="h3">سياسة المتجر</b>
-  <p class="small muted" style="margin:0">تطلع للعميل في صفحة المنتج والسلة، ويوافق عليها قبل ما يرسل الطلب.</p>
-  <div class="field"><label class="label" for="pc">سياسة الإلغاء</label><select class="select" id="pcT" style="margin-bottom:6px"><option value="">اختر قالب جاهز أو اكتب بنفسك</option>${POLICY_T.cancel.map((t, i) => `<option value="${i}">${esc(t.slice(0, 60))}…</option>`).join('')}</select><textarea class="textarea" id="pc" maxlength="400" style="min-height:70px">${esc(S.policy_cancel || '')}</textarea></div>
-  <div class="field"><label class="label" for="dp">العربون (اختياري)</label><input class="input" id="dp" maxlength="200" value="${esc(S.deposit_note || '')}" placeholder="مثال: الطلبات فوق 300 درهم نطلب عربون 30% بالتحويل"></div>
-</div>
-<div class="card pad col" style="gap:12px"><b class="h3">المشاكل والإرجاع</b>
-  <p class="small muted" style="margin:0">بندين منفصلين يطلعون للعميل في سياسة المتجر: وش يصير إذا وصل المنتج فيه مشكلة، وهل تقبل إرجاع المنتج السليم.</p>
-  <div class="field"><label class="label" for="pr">إذا وصل المنتج فيه مشكلة (تالف، ناقص، مختلف عن الوصف)</label><select class="select" id="prT" style="margin-bottom:6px"><option value="">اختر قالب جاهز أو اكتب بنفسك</option>${POLICY_T.ret.map((t, i) => `<option value="${i}">${esc(t.slice(0, 60))}…</option>`).join('')}</select><textarea class="textarea" id="pr" maxlength="400" style="min-height:70px" placeholder="إذا تركته فاضي يطلع البند العام: يفتح مشكلة خلال 48 ساعة من الاستلام">${esc(S.policy_return || '')}</textarea></div>
-  <label class="switch"><input type="checkbox" id="rtOn" ${S.return_ok ? 'checked' : ''}><span class="tr"></span><span>أقبل إرجاع المنتج حتى لو كان سليم</span></label>
-  <span class="hint" style="margin-top:-6px">لو شغلتها يطلع بند "الإرجاع" بشروطك، والعميل يطلب الإرجاع من صفحة طلبه. للأكل والعناية الأحسن تخليها مطفية.</span>
-  <div class="col" id="rtBox" style="gap:10px" ${S.return_ok ? '' : 'hidden'}><div class="g sm-2" style="gap:10px"><div class="field"><label class="label" for="rtD">يقدر يرجّع خلال</label><select class="input" id="rtD">${[1, 2, 3, 7, 14].map(d => `<option value="${d}" ${d === S.return_days ? 'selected' : ''}>${countAr(d, 'يوم')} من الاستلام</option>`).join('')}</select></div>
-  <div class="field"><label class="label" for="rtR">أرجّع المبلغ خلال (من قبول الإرجاع)</label><select class="input" id="rtR">${[1, 2, 3, 7].map(d => `<option value="${d}" ${d === S.refund_days ? 'selected' : ''}>${countAr(d, 'يوم')}</option>`).join('')}</select></div></div>
-  <div class="field"><label class="label" for="rtT">شروط الإرجاع (اختياري)</label><input class="input" id="rtT" maxlength="200" value="${esc(S.return_terms || '')}" placeholder="مثال: المنتج بحالته وبتغليفه"></div></div>
-
-  <div class="note n-info small col" style="gap:6px" id="polPrev"></div>
-</div>
-<div class="card pad col" style="gap:12px"><div class="row between"><b class="h3">موقعك للمندوب والاستلام</b>${LOC ? `<span class="badge b-ok">محدد</span>` : '<span class="badge b-warn">غير محدد</span>'}</div>
-  <p class="small muted" style="margin:0">اضغط على الخريطة أو اسحب الدبوس لمكانك بالضبط، أو استخدم موقعك الحالي.</p>
-  <div class="mapbox" id="pmap" style="height:300px"></div>
-  <div class="row wrapx" style="gap:8px"><button type="button" class="btn btn-l btn-sm" id="myLoc">${ic('locate', 16)} استخدم موقعي الحالي</button><span class="small muted num" id="coords" dir="ltr"></span></div>
-  <div class="field"><label class="label" for="ln">وصف يساعد المندوب</label><input class="input" id="ln" maxlength="160" value="${esc(LOC?.note || '')}" placeholder="مثال: فيلا 12، البوابة البنية جنب المسجد"></div>
-  <label class="switch"><input type="checkbox" id="lp" ${LOC?.is_public ? 'checked' : ''}><span class="tr"></span><span>أظهر الموقع للكل في صفحة متجري</span></label>
-  <span class="hint" style="margin-top:-6px">الأفضل للبيوت تخليه مخفي. الموقع يوصل المندوب من زر "أرسل للمندوب" في الطلب، ويوصل العميل اللي بيستلم بعد التأكيد.</span>
-</div>
 <div class="card pad col" style="gap:10px"><b class="h3">ظهور المتجر</b>
   <label class="switch"><input type="checkbox" id="vis" ${S.status === 'disabled' ? '' : 'checked'} ${['active', 'disabled'].includes(S.status) ? '' : 'disabled'}><span class="tr"></span><span>متجري ظاهر في السوق</span></label>
   <span class="hint">تقدر تخفي متجرك مؤقتاً بدون ما تحذف أي شي.</span></div>
 <div class="err" id="oerr" role="alert"></div>
 <div style="position:sticky;bottom:calc(var(--bn) + 8px);z-index:5"><button class="btn btn-p btn-block" style="box-shadow:0 6px 18px rgba(15,61,46,.25)">احفظ</button></div>
 </form>`;
-  $$('[name=mode]').forEach(r => r.onchange = () => { $('#cuW').hidden = $('[name=mode]:checked').value !== 'closed'; });
-  $('#dv').onchange = e => $('#dvBox').hidden = !e.target.checked;
-  $('#pcT').onchange = e => { if (e.target.value !== '') $('#pc').value = POLICY_T.cancel[+e.target.value]; };
-  $('#prT').onchange = e => { if (e.target.value !== '') $('#pr').value = POLICY_T.ret[+e.target.value]; };
-  let lat = LOC?.lat ?? null, lng = LOC?.lng ?? null;
-  const showC = () => $('#coords').textContent = lat != null ? `${(+lat).toFixed(5)}, ${(+lng).toFixed(5)}` : '';
-  showC();
-  let picker;
-  pickMap($('#pmap'), lat, lng, (a, b) => { lat = a; lng = b; showC(); }).then(p => picker = p).catch(() => { $('#pmap').innerHTML = '<div class="empty small">تعذر تحميل الخريطة</div>'; });
-  $('#myLoc').onclick = () => {
-    if (!navigator.geolocation) return toast('جهازك ما يدعم تحديد الموقع', true);
-    const b = $('#myLoc'); busy(b, true, 'نحدد…');
-    navigator.geolocation.getCurrentPosition(p => { busy(b, false); picker && picker.set(p.coords.latitude, p.coords.longitude, true); }, () => { busy(b, false); toast('ما قدرنا نحدد موقعك. اسمح للمتصفح', true); }, { enableHighAccuracy: true, timeout: 15000 });
-  };
-  const num = v => { v = String(v).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(',', '.').trim(); return v === '' ? null : Number(v); };
-  const rgSync = r => { const c = $$('[data-rg]').find(x => x.value === r), fr = $(`[data-free="${r}"]`), f = $(`[data-rf="${r}"]`); fr.disabled = !c.checked; f.disabled = !c.checked || fr.checked; if (fr.checked) f.value = ''; };
-  $$('[data-rg]').forEach(c => c.onchange = () => { rgSync(c.value); if (c.checked && !$(`[data-free="${c.value}"]`).checked) $(`[data-rf="${c.value}"]`).focus(); });
-  $$('[data-free]').forEach(c => c.onchange = () => { rgSync(c.dataset.free); if (!c.checked) $(`[data-rf="${c.dataset.free}"]`).focus(); });
-  $('#abu').onchange = e => { $('#abuBox').hidden = !e.target.checked; ABU.forEach((r, i) => { const c = $(`[data-rg="${r}"]`) || $$('[data-rg]').find(x => x.value === r); if (!e.target.checked || i === 0) { c.checked = e.target.checked; rgSync(r); } }); };
+  $$('[name=mode]').forEach(x => x.onchange = () => { $('#cuW').hidden = $('[name=mode]:checked').value !== 'closed'; });
   $('#hrOn').onchange = e => $('#hrBox').hidden = !e.target.checked;
-  const polPrev = () => { const t = { return_ok: $('#rtOn').checked, return_days: +$('#rtD').value, refund_days: +$('#rtR').value, return_terms: $('#rtT').value.trim(), policy_return: $('#pr').value.trim() }; $('#polPrev').innerHTML = `<b>كذا يطلع للعميل:</b><span><b>إذا وصل فيه مشكلة:</b> ${esc(problemText(t))}</span><span><b>الإرجاع:</b> ${esc(returnText(t))}</span>`; };
-  $('#rtOn').onchange = e => { $('#rtBox').hidden = !e.target.checked; polPrev(); };
-  ['#rtD', '#rtR', '#rtT', '#pr', '#prT'].forEach(k => $(k).addEventListener(k === '#rtT' || k === '#pr' ? 'input' : 'change', () => setTimeout(polPrev)));
-  polPrev();
   $$('[data-hd]').forEach(c => c.onchange = () => $$(`[data-hs="${c.dataset.hd}"],[data-he="${c.dataset.hd}"]`).forEach(x => x.disabled = !c.checked));
   $('#of').onsubmit = async ev => {
     ev.preventDefault();
     const mode = $('[name=mode]:checked').value;
-    const fo = num($('#fo').value), mo = num($('#mo').value);
-    const fees = {}; let badFee = false;
-    let noFee = null;
-    $$('[data-rg]:checked').forEach(c => { const free = $(`[data-free="${c.value}"]`).checked, v = num($(`[data-rf="${c.value}"]`).value); if (!free && v == null) noFee ||= c.value; else if (!free && (isNaN(v) || v < 0)) badFee = true; fees[c.value] = free ? 0 : v; });
-    if ($('#dv').checked && noFee) { $(`[data-rf="${noFee}"]`).focus(); return $('#oerr').textContent = `اكتب سعر التوصيل لـ ${regionName(noFee)}، أو علّم "مجاني"`; }
-    if (badFee) return $('#oerr').textContent = 'سعر التوصيل لازم يكون رقم';
     let hours = null;
     if ($('#hrOn').checked) { hours = {}; $$('[data-hd]:checked').forEach(c => { const i = c.dataset.hd, a = $(`[data-hs="${i}"]`).value, b = $(`[data-he="${i}"]`).value; if (a && b && a !== b) hours[i] = [a, b]; }); if (!Object.keys(hours).length) return $('#oerr').textContent = 'اختر يوم واحد على الأقل في ساعات العمل، أو طفّ ساعات العمل'; }
-    if ([fo, mo].some(x => x != null && (isNaN(x) || x < 0))) return $('#oerr').textContent = 'الرسوم والمبالغ لازم تكون أرقام';
-    const delivers = $('#dv').checked, pickup = $('#pk').checked, courier_ok = $('#co').checked;
-    if (!delivers && !pickup && !courier_ok) return $('#oerr').textContent = 'اختر طريقة استلام وحدة على الأقل';
-    if (delivers && !Object.keys(fees).length) return $('#oerr').textContent = 'اختر إمارة وحدة على الأقل للتوصيل';
-    const emOf = emirateOf;
-    const row = { mode, closed_until: mode === 'closed' ? ($('#cu').value || null) : null, notice: $('#nt').value.trim() || null, delivers, pickup, courier_ok,
-      fee_amount: null, delivery_fees: delivers ? fees : null, hours, return_ok: $('#rtOn').checked, return_days: +$('#rtD').value, refund_days: +$('#rtR').value, return_terms: $('#rtT').value.trim() || null, free_over: delivers ? fo : null, delivery_emirates: delivers ? [...new Set(Object.keys(fees).map(emOf))] : [], delivery_fee: $('#df').value.trim() || null,
-      prep_time: $('#pt').value.trim() || null, min_order: mo, delivery_note: $('#dn').value.trim() || null,
-      policy_cancel: $('#pc').value.trim() || null, policy_return: $('#pr').value.trim() || null, deposit_note: $('#dp').value.trim() || null };
+    const row = { mode, closed_until: mode === 'closed' ? ($('#cu').value || null) : null, notice: $('#nt').value.trim() || null, hours };
     const vis = $('#vis'); if (!vis.disabled) row.status = vis.checked ? 'active' : 'disabled';
-    const b = ev.submitter; busy(b, true); $('#oerr').textContent = '';
-    const r1 = await sb.from('stores').update(row).eq('id', S.id).select().single();
-    let r2 = { error: null };
-    if (lat != null) r2 = await sb.from('store_locations').upsert({ store_id: S.id, lat, lng, note: $('#ln').value.trim() || null, is_public: $('#lp').checked, updated_at: new Date().toISOString() }).select().single();
-    busy(b, false);
-    if (r1.error || r2.error) return $('#oerr').textContent = errMsg(r1.error || r2.error);
-    S = r1.data; if (r2.data) LOC = r2.data; hdr();
-    toast('انحفظ');
+    await saveStore(ev.submitter, row);
   };
 }
 
@@ -1016,7 +1124,7 @@ async function finRet() {
   const { data: os } = ids.length ? await sb.from('orders').select('id,number,customer_name,customer_whatsapp').in('id', ids) : { data: [] };
   const om = Object.fromEntries((os || []).map(o => [o.id, o]));
   window.__ret = data || [];
-  $('#finBody').innerHTML = `<div class="note n-info small" style="margin-bottom:12px">${S.return_ok ? `سياستك: تقبل الإرجاع خلال ${countAr(S.return_days, 'يوم')}، وترجّع المبلغ خلال ${countAr(S.refund_days, 'يوم')}. تغيّرها من <a href="#ops">التوصيل والسياسات</a>.` : `متجرك ما يقبل إرجاع. العميل يقدر يفتح "مشكلة" بس إذا المنتج فيه خلل. تغيّرها من <a href="#ops">التوصيل والسياسات</a>.`}</div>
+  $('#finBody').innerHTML = `<div class="note n-info small" style="margin-bottom:12px">${S.return_ok ? `سياستك: تقبل الإرجاع خلال ${countAr(S.return_days, 'يوم')}، وترجّع المبلغ خلال ${countAr(S.refund_days, 'يوم')}. تغيّرها من <a href="#policies">السياسات</a>.` : `متجرك ما يقبل إرجاع. العميل يقدر يفتح "مشكلة" بس إذا المنتج فيه خلل. تغيّرها من <a href="#policies">السياسات</a>.`}</div>
 <div class="col" style="gap:10px">${(data || []).length ? data.map(r => { const o = om[r.order_id] || {}; const st = RET_STATUS[r.status]; return `<article class="card pad col" style="gap:6px"><div class="row between wrapx" style="gap:6px"><b>${esc(o.number || '')} · ${esc(o.customer_name || 'عميل')}</b><span class="badge ${st[1]}">${st[0]}</span></div>
 <div class="small">${r.items.map(i => `${esc(i.name)}${i.opt ? ' (' + esc(i.opt) + ')' : ''} × ${i.qty}`).join('، ')} · <b class="num">${money(r.amount)}</b></div>
 <span class="small muted">السبب: ${esc(r.reason || '')}</span>${r.reject_reason ? `<span class="small muted">سبب الرفض: ${esc(r.reject_reason)}</span>` : ''}${r.admin_note ? `<span class="small muted">الإدارة: ${esc(r.admin_note)}</span>` : ''}
@@ -1098,11 +1206,12 @@ ${r.reply ? `<div class="rp"><b class="tiny" style="color:var(--g)">ردك:</b> 
 }
 
 // ---------- الرخصة ----------
+const storeTabs = k => `<div class="tabs" role="tablist" style="max-width:320px;margin-bottom:14px"><button type="button" role="tab" aria-selected="${k === 'store'}" onclick="location.hash='store'">البيانات</button><button type="button" role="tab" aria-selected="${k === 'license'}" onclick="location.hash='license'">الرخصة</button></div>`;
 async function vLicense() {
   const { data: reqs } = await sb.from('license_requests').select('*').eq('store_id', S.id).order('created_at', { ascending: false });
   const st = { none: ['ما رفعت رخصة', 'b-warn'], pending: ['قيد المراجعة', 'b-new'], approved: ['معتمدة', 'b-ok'], rejected: ['مرفوضة', 'b-bad'], expired: ['منتهية', 'b-bad'] }[S.license_status];
   const left = S.license_expires ? Math.ceil((new Date(S.license_expires) - Date.now()) / 864e5) : null;
-  $('#view').innerHTML = `${H('الرخصة', 'الرخصة المعتمدة تعطي متجرك شارة "مرخص" وتخليه ظاهر بشكل دائم')}
+  $('#view').innerHTML = `${H('الرخصة', 'الرخصة المعتمدة تعطي متجرك شارة "مرخص" وتخليه ظاهر بشكل دائم')}${storeTabs('license')}
 <div class="card pad col" style="gap:12px">
   <div class="row between"><b class="h3">حالة الرخصة</b><span class="badge ${st[1]}">${st[0]}</span></div>
   ${S.license_expires ? `<span class="small ${left != null && left <= 30 ? 'err' : 'muted'}">${ic('clock', 14)} تنتهي ${dateAr(S.license_expires)}${left != null && left >= 0 ? ` (باقي ${countAr(left, 'يوم')})` : ''}</span>` : ''}
@@ -1208,13 +1317,13 @@ function roundRect(x, a, b, w, h, r) { x.beginPath(); x.moveTo(a + r, b); x.arcT
 // تصدير كل الطلبات لملف يفتح في Excel
 async function exportOrders() {
   const b = $('#xls'); busy(b, true);
-  const { data, error } = await sb.from('orders').select('number,created_at,status,customer_name,customer_whatsapp,customer_area,fulfillment,items,subtotal,delivery_fee,customer_note,decline_reason').eq('store_id', S.id).order('created_at', { ascending: false }).limit(5000);
+  const { data, error } = await sb.from('orders').select('number,created_at,status,customer_name,customer_whatsapp,customer_area,customer_emirate,delivery_date,tracking_no,fulfillment,items,subtotal,delivery_fee,customer_note,decline_reason').eq('store_id', S.id).order('created_at', { ascending: false }).limit(5000);
   busy(b, false); if (error) return toast(errMsg(error), true);
   if (!data.length) return toast('ما عندك طلبات للتصدير', true);
-  const F = { delivery: 'توصيل', pickup: 'استلام', courier: 'مندوب العميل' };
+  const F = FULFILL;
   const q = v => `"${String(v ?? '').replace(/"/g, '""').replace(/\r?\n/g, ' ')}"`;
-  const rows = [['رقم الطلب', 'التاريخ', 'الحالة', 'العميل', 'الجوال', 'المنطقة', 'الاستلام', 'المنتجات', 'المجموع', 'التوصيل', 'الإجمالي', 'ملاحظة العميل', 'سبب الإلغاء']]
-    .concat(data.map(o => [o.number, new Date(o.created_at).toLocaleString('en-GB'), ORDER_STATUS[o.status]?.[0] || o.status, o.customer_name, o.customer_whatsapp, o.customer_area, F[o.fulfillment] || o.fulfillment,
+  const rows = [['رقم الطلب', 'التاريخ', 'الحالة', 'العميل', 'الجوال', 'المنطقة', 'الاستلام', 'يوم التوصيل', 'رقم الشحنة', 'المنتجات', 'المجموع', 'التوصيل', 'الإجمالي', 'ملاحظة العميل', 'سبب الإلغاء']]
+    .concat(data.map(o => [o.number, new Date(o.created_at).toLocaleString('en-GB'), ORDER_STATUS[o.status]?.[0] || o.status, o.customer_name, o.customer_whatsapp, [o.customer_emirate, o.customer_area].filter(Boolean).join('، '), F[o.fulfillment] || o.fulfillment, o.delivery_date, o.tracking_no,
       (o.items || []).map(i => `${i.name}${i.opt ? ' (' + i.opt + ')' : ''} × ${i.qty}`).join(' | '), o.subtotal, o.delivery_fee ?? '', Number(o.subtotal || 0) + Number(o.delivery_fee || 0), o.customer_note, o.decline_reason]));
   const csv = '\ufeff' + rows.map(r => r.map(q).join(',')).join('\r\n');
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
@@ -1240,5 +1349,5 @@ ${ok ? `<div class="note n-ok small">الدعم يقدر يعدل متجرك ل�
   go();
 }
 
-const VIEWS = { finance: vFinance, partners: vPartners, home: vHome, orders: vOrders, products: vProducts, store: vStore, ops: vOps, reviews: vReviews, share: vShare, license: vLicense, support: vSupport };
+const VIEWS = { finance: vFinance, partners: vPartners, home: vHome, orders: vOrders, products: vProducts, store: vStore, delivery: vDelivery, ops: vDelivery, policies: vPolicies, status: vStatus, reviews: vReviews, share: vShare, license: vLicense, support: vSupport };
 boot();

@@ -1,4 +1,4 @@
-import { sb, $, $$, esc, ic, chrome, qs, money, img, thumb, initial, tint, cart, toast, sheet, share, track, waLink, visitor, errMsg, busy, storeUrl, productUrl, setTitle, prodCard, bindAdds, favBtn, bindFavs, licBadge, levelBadge, stars, ALLERGENS, FOOD_CATS, MODES, dayAr, optGroups, optLabel, exFor, kindOf, CONFIGURED, countAr, pathParam , problemText, returnText, deliveryHtml, feesText } from '../core.js?v=33';
+import { sb, $, $$, esc, ic, chrome, qs, money, img, thumb, initial, tint, cart, toast, sheet, share, track, waLink, visitor, errMsg, busy, storeUrl, productUrl, setTitle, prodCard, bindAdds, favBtn, bindFavs, licBadge, levelBadge, stars, ALLERGENS, FOOD_CATS, MODES, dayAr, optGroups, optLabel, exFor, kindOf, CONFIGURED, countAr, pathParam , returnText, deliveryHtml } from '../core.js?v=34';
 
 chrome({ active: 'market', tab: 'market', search: false });
 const app = $('#app');
@@ -49,10 +49,9 @@ function render() {
   if (!picks) picks = groups.map(g => g.v.length === 1 ? g.v[0] : null);
   const rating = S.rating_count ? Math.round(S.rating_sum / S.rating_count * 10) / 10 : null;
   const policy = [
-    ['truck', 'التوصيل والاستلام', deliveryHtml(S)],
-    ['clock', 'التجهيز', P.prep_days > 0 ? `يحتاج ${P.prep_days} ${P.prep_days === 1 ? 'يوم' : 'أيام'}. أقرب موعد ${dayAr(ready)}` : S.prep_time ? S.prep_time : 'التاجر يحدد الموعد وقت تأكيد طلبك'],
-    ['ban', 'الإلغاء', S.policy_cancel || 'تقدر تلغي قبل ما يأكد التاجر. بعد التأكيد بالاتفاق معه.'],
-    ['alert', 'إذا وصل فيه مشكلة', problemText(S)],
+    [S.delivers ? 'truck' : 'store', S.delivers && S.pickup ? 'الاستلام والتوصيل' : S.delivers ? 'التوصيل' : 'الاستلام', deliveryHtml(S)],
+    ['clock', 'التجهيز', P.prep_days > 0 ? `يحتاج ${P.prep_days} ${P.prep_days === 1 ? 'يوم' : 'أيام'}. أقرب موعد ${dayAr(ready)}` : S.prep_time ? S.prep_time : 'المتجر يحدد الموعد وقت تأكيد طلبك'],
+    ['ban', 'الإلغاء', S.policy_cancel || 'تقدر تلغي قبل ما يأكد المتجر. بعد التأكيد بالاتفاق معه.'],
          ['box', 'الإرجاع', returnText(S)]
   ];
   app.innerHTML = `<div class="wrap" style="padding-top:12px">
@@ -78,14 +77,14 @@ function render() {
 
   ${food || P.allergens?.length ? `<div class="note" style="background:#FFF7E6;border:1px solid #F1DEB0;color:#5C4A1E;display:flex;flex-direction:column;gap:8px">
     <b class="row" style="gap:8px;color:#7A4F00">${ic('alert', 18)} ${ingL} والحساسية</b>
-    <span style="white-space:pre-line">${P.ingredients ? esc(P.ingredients) : `التاجر ما كتب ${ingL} بعد. اسأله قبل الطلب إذا عندك حساسية.`}</span>
+    <span style="white-space:pre-line">${P.ingredients ? esc(P.ingredients) : `المتجر ما كتب ${ingL} بعد. اسأله قبل الطلب إذا عندك حساسية.`}</span>
     ${P.allergens?.length ? `<div class="row wrapx" style="gap:6px"><span class="small">يحتوي على:</span>${P.allergens.map(a => `<span class="alg">${ALLERGENS[a] || esc(a)}</span>`).join('')}</div>` : ''}
   </div>` : ''}
   ${!food && !P.allergens?.length && P.ingredients ? `<div class="card pad col" style="gap:6px"><b class="small">${ingL}</b><span class="small" style="white-space:pre-line">${esc(P.ingredients)}</span></div>` : ''}
 
   ${canBuy ? `<div class="row md-up" style="gap:10px"><div class="qty"><button data-q="1" aria-label="زيادة">${ic('plus', 18)}</button><b class="num" data-qv aria-live="polite">1</b><button data-q="-1" aria-label="نقص">${ic('minus', 18)}</button></div><button class="btn btn-p grow" data-buy>${ic('cart', 18)} أضف للسلة</button></div>`
       : `<div class="note ${closed ? 'n-bad' : 'n-warn'}">${closed ? 'المتجر مغلق مؤقتاً وما يستقبل طلبات.' : 'المنتج غير متوفر الحين.'}</div>`}
-  <div class="field"><label class="label" for="pnote">ملاحظة للتاجر <span class="small muted">(اختياري)</span></label><input class="input" id="pnote" maxlength="120" placeholder="${esc(exFor(P.category || S.category).note)}"></div>
+  <div class="field"><label class="label" for="pnote">ملاحظة للمتجر <span class="small muted">(اختياري)</span></label><input class="input" id="pnote" maxlength="120" placeholder="${esc(exFor(P.category || S.category).note)}"></div>
 
   <a class="card row" href="${storeUrl(S.slug)}" style="padding:12px;gap:12px;text-decoration:none;color:var(--ink)">
     <span style="width:52px;height:52px;border-radius:50%;overflow:hidden;background:var(--g);color:var(--gold);display:flex;align-items:center;justify-content:center;font-weight:800;flex:none;border:1px solid var(--line)">${S.logo_url ? `<img src="${esc(S.logo_url)}" alt="" style="width:100%;height:100%;object-fit:cover">` : initial(S.name)}</span>
@@ -95,7 +94,7 @@ function render() {
   ${S.deposit_note ? `<div class="note n-info small">${ic('lock', 14)} ${esc(S.deposit_note)}</div>` : ''}
 
   <div class="card pad col" style="gap:8px" id="revs"><div class="sk" style="height:60px"></div></div>
-  <div class="row wrapx" style="gap:14px">${S.whatsapp ? `<a class="small" href="${waLink(S.whatsapp, `السلام عليكم، عندي سؤال عن "${P.name}" في سوق المشاريع`)}" target="_blank" rel="noopener" data-c>${ic('wa', 14)} اسأل التاجر عن المنتج</a>` : ''}<button class="link small" id="rep" style="color:var(--mute)">${ic('flag', 13)} بلّغ عن هالمنتج</button></div>
+  <div class="row wrapx" style="gap:14px">${S.whatsapp ? `<a class="small" href="${waLink(S.whatsapp, `السلام عليكم، عندي سؤال عن "${P.name}" في سوق المشاريع`)}" target="_blank" rel="noopener" data-c>${ic('wa', 14)} اسأل المتجر عن المنتج</a>` : ''}<button class="link small" id="rep" style="color:var(--mute)">${ic('flag', 13)} بلّغ عن هالمنتج</button></div>
 </div></div>
 <section class="sec" id="more"></section>
 </div>

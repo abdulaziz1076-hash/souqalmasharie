@@ -1,4 +1,4 @@
-import { sb, $, $$, esc, ic, qs, errMsg, busy, siteUrl, toast, sheet, brand, myRole, homeFor, me, normPhone, GOOGLE_LOGIN, GOOGLE_ICON, CONFIGURED, RECOVERY, SUPPORT_WHATSAPP } from '../core.js?v=33';
+import { sb, $, $$, esc, ic, qs, errMsg, busy, siteUrl, toast, sheet, brand, myRole, homeFor, me, normPhone, GOOGLE_LOGIN, GOOGLE_ICON, CONFIGURED, RECOVERY, SUPPORT_WHATSAPP } from '../core.js?v=34';
 
 document.body.insertAdjacentHTML('afterbegin', `<header class="hdr"><div class="wrap"><div class="hdr-in">${brand('الدخول')}<span class="grow"></span><a class="acct" href="/">${ic('home', 18)}<span>الرئيسية</span></a></div></div></header>`);
 const app = $('#app');
@@ -24,7 +24,7 @@ async function go() {
 function form() {
   const su = mode === 'signup';
   shell(`<div class="tabs" role="tablist"><button role="tab" data-m="login" aria-selected="${!su}">دخول</button><button role="tab" data-m="signup" aria-selected="${su}">حساب جديد</button></div>
-  <div><h1 class="h2">${su ? 'سوّ حسابك' : 'أهلاً فيك'}</h1><p class="small muted" style="margin:4px 0 0">${su ? 'عشان طلباتك ومفضلتك تكون معك في أي جهاز.' : 'دخول واحد للعملاء والتجار والإدارة، ونوديك لمكانك.'}</p></div>
+  <div><h1 class="h2">${su ? 'سوّ حسابك' : 'أهلاً فيك'}</h1><p class="small muted" style="margin:4px 0 0">${su ? 'عشان طلباتك ومفضلتك تكون معك في أي جهاز.' : 'دخول واحد للعملاء وأصحاب المتاجر والإدارة، ونوديك لمكانك.'}</p></div>
   ${GOOGLE_LOGIN ? `<button class="btn btn-o" id="gg" type="button" style="border-color:var(--line2)">${GOOGLE_ICON} ${su ? 'سجّل' : 'ادخل'} بحساب Google</button><div class="row small muted" style="gap:10px"><span class="grow hr"></span>أو بالإيميل<span class="grow hr"></span></div>` : ''}
   <form id="f" class="col" novalidate>
     ${su ? `<div class="field"><label class="label" for="nm">اسمك</label><input class="input" id="nm" autocomplete="name" maxlength="60" value="${esc(me.get().name)}" required></div>` : ''}
