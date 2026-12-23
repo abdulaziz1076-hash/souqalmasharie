@@ -1,6 +1,6 @@
 // سوق المشاريع — الأساسيات المشتركة لكل الصفحات (النسخة 2.1)
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
-import * as CFG from './config.js?v=24';
+import * as CFG from './config.js?v=25';
 const { SUPABASE_URL, SUPABASE_ANON_KEY, SUPPORT_WHATSAPP, SUPPORT_EMAIL, SITE_URL, ADSENSE_CLIENT, GOOGLE_LOGIN } = CFG;
 // Google Analytics
 if (CFG.GA_ID && !/^(localhost|127\.)/.test(location.hostname)) {
@@ -193,6 +193,7 @@ const P = {
   search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>',
   check: '<path d="M20 6L9 17l-5-5"/>',
   wa: '<path d="M21 12a8.5 8.5 0 0 1-12.6 7.4L3 21l1.6-5.2A8.5 8.5 0 1 1 21 12z"/><path d="M9 9.5c.4 2 1.7 3.6 3.8 4.6l1.2-1 2 .8c-.2 1.2-1.1 1.8-2.2 1.6-3-.6-5.6-3.2-6.2-6.2-.2-1.1.4-2 1.6-2.2l.8 2z"/>',
+  bell: '<path d="M18 16v-5a6 6 0 0 0-12 0v5l-2 2h16z"/><path d="M10 21a2 2 0 0 0 4 0"/>',
   share: '<circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="M8.2 10.8l7.6-4.4M8.2 13.2l7.6 4.4"/>',
   phone: '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/>',
   pin: '<path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',
@@ -628,4 +629,56 @@ document.addEventListener('click', e => {
 {
   const to = new URLSearchParams(location.search).get('to');
   if (to) { let k = 0; const t = setInterval(() => { const el = document.getElementById(to); if (el || ++k > 50) { clearInterval(t); el?.scrollIntoView({ block: 'start' }); } }, 100); }
+}
+
+// ---------- التنبيهات على الجوال ----------
+const b64u = s => { const p = '='.repeat((4 - s.length % 4) % 4), r = atob((s + p).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(r, c => c.charCodeAt(0)); };
+export const PUSH = {
+  ios: () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1),
+  app: () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true,
+  can: () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window,
+  async reg() { return navigator.serviceWorker.register('/sw.js', { scope: '/' }); },
+  async sub() { if (!PUSH.can()) return null; const r = await navigator.serviceWorker.getRegistration('/'); return r ? r.pushManager.getSubscription() : null; },
+  // on | off | blocked | install (آيفون لازم ينزّل الموقع) | none (الجهاز ما يدعم) | soon (المفتاح ما انحط)
+  async state() {
+    if (!CFG.VAPID_PUBLIC) return 'soon';
+    if (!PUSH.can()) return PUSH.ios() && !PUSH.app() ? 'install' : 'none';
+    if (Notification.permission === 'denied') return 'blocked';
+    return (await PUSH.sub()) ? 'on' : 'off';
+  },
+  async on(orderToken = null) {
+    const perm = await Notification.requestPermission();
+    if (perm !== 'granted') throw new Error(perm === 'denied' ? 'push_blocked' : 'push_dismissed');
+    const r = await PUSH.reg(); await navigator.serviceWorker.ready;
+    const s = (await r.pushManager.getSubscription()) || await r.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64u(CFG.VAPID_PUBLIC) });
+    const j = s.toJSON();
+    const { error } = await sb.rpc('save_push', { p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth, p_order_token: orderToken });
+    if (error) throw error;
+  },
+  async off() { const s = await PUSH.sub(); if (!s) return; await sb.rpc('drop_push', { p_endpoint: s.endpoint }); await s.unsubscribe(); }
+};
+// بطاقة التفعيل: للتاجر والمشرف والعميل المسجل
+export async function pushCard(el, { title = 'تنبيه الطلبات على جوالك', why = 'يوصلك إشعار أول ما يجيك طلب، حتى لو الموقع مسكّر', test = true } = {}) {
+  if (!el) return;
+  const st = await PUSH.state();
+  if (st === 'soon') { el.hidden = true; return; }
+  const steps = `<ol class="small" style="margin:6px 0 0;padding-inline-start:20px;line-height:2">
+    <li>افتح الموقع من <b>Safari</b></li><li>اضغط زر المشاركة ${ic('share', 14)} تحت</li><li>اختر <b>إضافة إلى الشاشة الرئيسية</b></li><li>افتح سوق المشاريع من الشاشة الرئيسية، وارجع لهذي الصفحة واضغط "فعّل"</li></ol>`;
+  const body = {
+    on: `<span class="badge b-ok">${ic('check', 12)} مفعّل على هذا الجهاز</span><div class="row wrapx" style="gap:8px;margin-top:8px">${test ? '<button class="btn btn-l btn-sm" id="pTest">جرّب التنبيه</button>' : ''}<button class="btn btn-ghost btn-sm" id="pOff">أوقف التنبيه</button></div>`,
+    off: `<p class="small muted" style="margin:0">${why}</p><button class="btn btn-p" id="pOn" style="margin-top:8px">${ic('bell', 16)} فعّل التنبيه</button>`,
+    blocked: `<p class="small" style="margin:0">التنبيهات مقفلة من المتصفح. افتح إعدادات الموقع في المتصفح (القفل جنب الرابط) › الإشعارات › سماح، وبعدها حدّث الصفحة.</p>`,
+    install: `<p class="small muted" style="margin:0">${why}. في الآيفون لازم تضيف الموقع للشاشة الرئيسية أول:</p>${steps}`,
+    none: `<p class="small muted" style="margin:0">هذا المتصفح ما يدعم التنبيهات. جرّب Chrome في أندرويد، أو Safari في الآيفون بعد ما تضيف الموقع للشاشة الرئيسية.</p>`
+  }[st];
+  el.hidden = false;
+  el.innerHTML = `<div class="card pad col push-card" style="gap:6px;${st === 'off' ? 'border:2px solid var(--gold)' : ''}"><b class="h3">${ic('bell', 18)} ${title}</b>${body}</div>`;
+  const again = () => pushCard(el, { title, why, test });
+  const on = $('#pOn', el); if (on) on.onclick = async () => { busy(on, true); try { await PUSH.on(); toast('تفعّل التنبيه ✓'); } catch (e) { toast(e.message === 'push_blocked' ? 'رفضت التنبيهات من المتصفح' : e.message === 'push_dismissed' ? 'ما تفعّل، جرّب مرة ثانية' : errMsg(e), true); } again(); };
+  const off = $('#pOff', el); if (off) off.onclick = async () => { busy(off, true); await PUSH.off().catch(() => {}); toast('وقف التنبيه على هذا الجهاز'); again(); };
+  const tt = $('#pTest', el); if (tt) tt.onclick = async () => { busy(tt, true); const { error } = await sb.rpc('test_push'); busy(tt, false); toast(error ? errMsg(error) : 'أرسلنا تنبيه تجربة، يوصلك خلال ثواني', !!error); };
+}
+// صوت قصير للطلب الجديد (اللوحة مفتوحة)
+export function ding() {
+  try { const A = new (window.AudioContext || window.webkitAudioContext)(); [0, .18].forEach((t, i) => { const o = A.createOscillator(), g = A.createGain(); o.frequency.value = i ? 1175 : 880; o.connect(g); g.connect(A.destination); g.gain.setValueAtTime(.0001, A.currentTime + t); g.gain.exponentialRampToValueAtTime(.3, A.currentTime + t + .02); g.gain.exponentialRampToValueAtTime(.0001, A.currentTime + t + .3); o.start(A.currentTime + t); o.stop(A.currentTime + t + .32); }); } catch (_) { }
 }

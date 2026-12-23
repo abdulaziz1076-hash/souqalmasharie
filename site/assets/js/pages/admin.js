@@ -1,6 +1,6 @@
-import { sb, $, $$, esc, ic, md, copy, money, n, ago, dateAr, toast, sheet, confirmBox, busy, errMsg, waLink, siteUrl, storeUrl, trackUrl, debounce, brand, logout, myRole, stars, EMIRATES, ORDER_STATUS, PLANS, LEVELS, CASE_KINDS, setTitle, CONFIGURED, countAr, viewRouter } from '../core.js?v=24';
-import { TICKET_KINDS } from '../support.js?v=24';
-import { uploadImage } from '../image.js?v=24';
+import { sb, $, $$, esc, ic, md, copy, money, n, ago, dateAr, toast, sheet, confirmBox, busy, errMsg, waLink, siteUrl, storeUrl, trackUrl, debounce, brand, logout, myRole, stars, EMIRATES, ORDER_STATUS, PLANS, LEVELS, CASE_KINDS, setTitle, CONFIGURED, countAr, viewRouter , pushCard } from '../core.js?v=25';
+import { TICKET_KINDS } from '../support.js?v=25';
+import { uploadImage } from '../image.js?v=25';
 
 const app = $('#app');
 const TABS = [['home', 'نظرة عامة', 'chart'], ['stores', 'المتاجر', 'store'], ['licenses', 'الرخص', 'shield'], ['orders', 'الطلبات', 'orders'], ['cases', 'المشاكل', 'alert'], ['reviews', 'التقييمات', 'star'], ['partners', 'الشركاء', 'users'], ['blog', 'المدونة', 'edit'], ['tickets', 'التذاكر', 'help'], ['reports', 'البلاغات', 'flag'], ['log', 'سجل الإدارة', 'lock'], ['deletions', 'حذف الحسابات', 'trash']];
@@ -47,7 +47,7 @@ ${k(P.customers, 'عملاء مسجلين', `${countAr(P.accounts_7d, 'حساب'
 ${k(P.merchants, 'تجار بحسابات', `${countAr(P.stores_unclaimed, 'متجر')} بدون صاحب`)}${k(P.merchants_active, 'تجار نشطين', 'جاهم طلب آخر 30 يوم')}${k(P.products, 'منتجات معروضة')}${k(P.partners, 'شركاء في الدليل')}
 ${k(P.orders_7d, 'طلبات هالأسبوع', `${countAr(P.orders_30d, 'طلب')} آخر 30 يوم`)}${k(P.delivered_30d, 'طلبات تسلمت', 'آخر 30 يوم')}${k(P.sales_30d, 'مبيعات (درهم)', 'المسلّمة، آخر 30 يوم')}${k(P.expired_30d, 'طلبات انتهت بدون رد', 'آخر 30 يوم')}</div>
 <h2 class="h3" style="margin:4px 0 10px">تنتظرك</h2>` : '';
-  $('#view').innerHTML = `${H('نظرة عامة')}${plat}
+  $('#view').innerHTML = `${H('نظرة عامة')}<div id="pushBox" hidden style="margin-bottom:16px"></div>${plat}
 <div class="g sm-2 lg-4" style="gap:12px">
 ${c(OV.stores_active, 'متاجر ظاهرة', '#stores')}${c(OV.stores_trial, 'في فترة التجربة', '#stores')}${c(OV.stores_total, 'كل المتاجر', '#stores')}
 ${c(OV.licenses_pending, 'رخص تنتظر المراجعة', '#licenses', 1)}${c(OV.tickets_open, 'تذاكر تنتظر رد', '#tickets', 1)}${c(OV.reports_new, 'بلاغات جديدة', '#reports', 1)}${c(OV.partners_new, 'طلبات شراكة جديدة', '#partners', 1)}
@@ -55,6 +55,7 @@ ${c(OV.cases_escalated, 'مشاكل محولة للإدارة', '#cases', 1)}${c
 ${c(OV.orders_7d, 'طلبات آخر 7 أيام', '#orders')}${c(OV.delivered_7d, 'انسلمت آخر 7 أيام', '#orders')}${c(OV.views_7d, 'زيارات متاجر آخر 7 أيام', '#stores')}${c(OV.cases_open, 'مشاكل مفتوحة', '#cases')}
 </div>
 <div class="note n-info small" style="margin-top:14px">المتاجر اللي ما لها صاحب (المنقولة من النسخة الأولى) تلقاها في <a href="#stores">المتاجر</a> بعلامة "بدون صاحب". افتح المتجر واضغط "رابط التسليم" وأرسله لصاحبه.</div>`;
+  pushCard($('#pushBox'), { title: 'تنبيهات الإدارة على جوالك', why: 'يوصلك إشعار بالتذاكر والبلاغات والرخص ومشاكل الطلبات' });
 }
 
 let sf = { q: '', st: '' };

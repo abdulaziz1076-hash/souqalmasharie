@@ -1,5 +1,5 @@
-import { sb, $, $$, esc, ic, chrome, money, ago, myRole, logout, fav, me, normPhone, localPhone, toast, sheet, busy, errMsg, confirmBox, waLink, SUPPORT_WHATSAPP, ORDER_STATUS, LEVELS, prodCard, storeCard, bindAdds, bindFavs, loadCats, withRating, STORE_PUBLIC, skel, setTitle, CONFIGURED, countAr } from '../core.js?v=24';
-import { supportList, newTicket } from '../support.js?v=24';
+import { sb, $, $$, esc, ic, chrome, money, ago, myRole, logout, fav, me, normPhone, localPhone, toast, sheet, busy, errMsg, confirmBox, waLink, SUPPORT_WHATSAPP, ORDER_STATUS, LEVELS, prodCard, storeCard, bindAdds, bindFavs, loadCats, withRating, STORE_PUBLIC, skel, setTitle, CONFIGURED, countAr , pushCard } from '../core.js?v=25';
+import { supportList, newTicket } from '../support.js?v=25';
 
 chrome({ tab: 'acct', search: false });
 setTitle('حسابي');
@@ -20,6 +20,7 @@ async function boot() {
   const next = lv === 'new' ? ['موثوق', 3] : lv === 'trusted' ? ['نجم', 15] : null;
   const pct = next ? Math.min(100, Math.round(prof.orders_done / next[1] * 100)) : 100;
   app.innerHTML = `<div class="wrap col" style="max-width:720px;padding-block:18px;gap:14px">
+${!r.store && !r.admin ? '<div id="pushBox" hidden></div>' : ''}
 ${r.admin ? `<a class="lvlcard" href="/admin">${ic('shield', 22)}<span class="grow"><b>لوحة الإدارة</b><span class="small" style="display:block">أنت مشرف في سوق المشاريع</span></span>${ic('fwd', 18)}</a>` : ''}
 ${r.store ? `<a class="lvlcard" href="/dashboard" style="background:#EAF2EE;border-color:#CFE3D7;color:var(--g)">${ic('store', 22)}<span class="grow"><b>لوحة متجري: ${esc(r.store.name)}</b><span class="small" style="display:block">الطلبات والمنتجات والإعدادات</span></span>${ic('fwd', 18)}</a>` : ''}
 <div class="card pad col" style="gap:12px">
@@ -43,6 +44,7 @@ ${general.match(/<div class="menu-list">([\s\S]*)<\/div><\/div>$/)[1]}
 <button id="del" style="color:var(--bad)">${ic('trash')}<span class="grow">${r.store ? 'احذف حسابي ومتجري' : 'احذف حسابي وبياناتي'}</span>${ic('fwd', 16)}</button>
 <button id="out">${ic('logout')}<span class="grow">تسجيل الخروج</span></button></div></section>
 </div>`;
+  pushCard($('#pushBox'), { title: 'تنبيه طلباتك على جوالك', why: 'يوصلك إشعار إذا التاجر قبل طلبك أو جهّزه أو رد على مشكلتك', test: true });
 
   const favTab = async k => {
     $$('[data-t]').forEach(b => b.setAttribute('aria-selected', b.dataset.t === k));

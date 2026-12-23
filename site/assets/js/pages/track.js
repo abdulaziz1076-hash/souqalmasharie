@@ -1,5 +1,5 @@
-import { sb, $, $$, esc, ic, chrome, qs, money, toast, sheet, errMsg, busy, waLink, normPhone, myOrders, me, ORDER_STATUS, FULFILL, CASE_KINDS, whenAr, dayAr, ago, stars, trackUrl, copy, confirmBox, setTitle, CONFIGURED } from '../core.js?v=24';
-import { gmaps } from '../map.js?v=24';
+import { sb, $, $$, esc, ic, chrome, qs, money, toast, sheet, errMsg, busy, waLink, normPhone, myOrders, me, ORDER_STATUS, FULFILL, CASE_KINDS, whenAr, dayAr, ago, stars, trackUrl, copy, confirmBox, setTitle, CONFIGURED, PUSH } from '../core.js?v=25';
+import { gmaps } from '../map.js?v=25';
 
 chrome({ tab: 'orders', search: false });
 const app = $('#app');
@@ -34,7 +34,7 @@ async function load(quiet = false) {
   O = data;
   myOrders.add({ token, number: O.number, store_name: O.store.name, at: O.created_at, status: O.status });
   setTitle('طلب ' + O.number);
-  render();
+  render(); pushRow();
   clearTimeout(timer);
   if (['new', 'confirmed', 'preparing', 'ready', 'out'].includes(O.status) || O.case?.status === 'open') timer = setTimeout(() => load(true), 60000);
 }
@@ -61,6 +61,22 @@ function stages() {
   return `<ol class="journey">${rows.join('')}</ol>`;
 }
 
+function nudgeMsg() {
+  const lines = (O.items || []).map(i => `- ${i.name}${i.opt ? ' (' + i.opt + ')' : ''} × ${i.qty}`).join('\n');
+  return `السلام عليكم، عندي طلب جديد في متجرك على سوق المشاريع\nرقم الطلب: ${O.number}\n${lines}\nالمجموع: ${money(Number(O.subtotal) + Number(O.fee || 0))}\n\nتفاصيل الطلب في لوحتك: ${location.origin}/dashboard/orders`;
+}
+// تنبيه العميل إذا تغيّر طلبه
+async function pushRow() {
+  const el = $('#pushT'); if (!el) return;
+  const st = await PUSH.state();
+  if (st === 'soon' || st === 'none') return;
+  el.innerHTML = `<div class="card pad row between wrapx" style="gap:8px">${st === 'on' ? `<span class="small">${ic('bell', 16)} بيوصلك تنبيه إذا تغيّر طلبك</span>`
+    : st === 'install' ? `<span class="small muted" style="line-height:1.8">${ic('bell', 16)} تبي تنبيه إذا تغيّر طلبك؟ في الآيفون: زر المشاركة › إضافة إلى الشاشة الرئيسية، وافتح الطلب من هناك.</span>`
+    : st === 'blocked' ? `<span class="small muted">${ic('bell', 16)} التنبيهات مقفلة من إعدادات المتصفح</span>`
+    : `<span class="small">${ic('bell', 16)} تبي تنبيه إذا تغيّر طلبك؟</span><button class="btn btn-l btn-sm" id="pOnT">نبّهني</button>`}</div>`;
+  const b = $('#pOnT'); if (b) b.onclick = async () => { busy(b, true); try { await PUSH.on(token); toast('بيوصلك تنبيه ✓'); } catch (e) { toast(e.message === 'push_blocked' ? 'رفضت التنبيهات من المتصفح' : e.message === 'push_dismissed' ? 'ما تفعّل، جرّب مرة ثانية' : errMsg(e), true); } pushRow(); };
+}
+
 function render() {
   const st = ORDER_STATUS[O.status];
   const bad = ['cancelled', 'declined', 'expired', 'no_show'].includes(O.status);
@@ -79,6 +95,9 @@ ${pend ? `<div class="card pad col" style="gap:10px;border:2px solid var(--gold)
 <div class="g sm-2" style="gap:8px"><button class="btn btn-p" id="pAcc">أوافق على التعديل</button><button class="btn btn-l" id="pRej">ما أوافق، أبي طلبي مثل ما هو</button></div>
 ${O.can_cancel ? '<button class="link small" id="pCan" style="align-self:center;color:var(--bad)">أبي ألغي الطلب كله</button>' : ''}</div>` : ''}
 ${O.proposal_status === 'rejected' && ['new', 'confirmed', 'preparing'].includes(O.status) ? `<div class="note n-info small">${ic('alert', 14)} رفضت التعديل، وطلبك باقي مثل ما طلبته. ${O.status === 'new' ? 'التاجر بيأكده أو يعتذر عنه.' : 'التاجر يكمله لك.'}</div>` : ''}
+
+${O.nudge && O.store.whatsapp ? `<div class="card pad col" style="gap:8px;border:2px solid var(--gold)"><b class="h3">${ic('alert', 18)} التاجر ما شاف طلبك للحين</b><p class="small muted" style="margin:0;line-height:1.8">أرسل له الطلب على الواتساب عشان ينتبه له. الرسالة جاهزة، اضغط إرسال بس.</p><a class="btn btn-wa" href="${waLink(O.store.whatsapp, nudgeMsg())}" target="_blank" rel="noopener">${ic('wa', 18)} أرسل الطلب للتاجر</a></div>` : ''}
+${!bad && O.status !== 'delivered' ? '<div id="pushT"></div>' : ''}
 
 <div class="card pad">${stages()}</div>
 

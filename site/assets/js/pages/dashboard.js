@@ -1,7 +1,7 @@
-import { sb, $, $$, esc, ic, qs, money, n, ago, dateAr, whenAr, dayAr, toast, sheet, confirmBox, share, copy, busy, errMsg, waLink, waShare, normPhone, localPhone, thumb, initial, loadCats, brand, logout as doLogout, EMIRATES, MODES, ORDER_STATUS, OPEN_STATUSES, FULFILL, PLANS, PRICES, LEVELS, ALLERGENS, FOOD_CATS, CASE_KINDS, kindOf, EX, exFor, optGroups, missingInfo, storeUrl, trackUrl, levelBadge, stars, SUPPORT_WHATSAPP, setTitle, CONFIGURED, countAr, viewRouter } from '../core.js?v=24';
-import { uploadImage, removeImage, compress } from '../image.js?v=24';
-import { pickMap, gmaps } from '../map.js?v=24';
-import { supportList, newTicket } from '../support.js?v=24';
+import { sb, $, $$, esc, ic, qs, money, n, ago, dateAr, whenAr, dayAr, toast, sheet, confirmBox, share, copy, busy, errMsg, waLink, waShare, normPhone, localPhone, thumb, initial, loadCats, brand, logout as doLogout, EMIRATES, MODES, ORDER_STATUS, OPEN_STATUSES, FULFILL, PLANS, PRICES, LEVELS, ALLERGENS, FOOD_CATS, CASE_KINDS, kindOf, EX, exFor, optGroups, missingInfo, storeUrl, trackUrl, levelBadge, stars, SUPPORT_WHATSAPP, setTitle, CONFIGURED, countAr, viewRouter , pushCard, ding } from '../core.js?v=25';
+import { uploadImage, removeImage, compress } from '../image.js?v=25';
+import { pickMap, gmaps } from '../map.js?v=25';
+import { supportList, newTicket } from '../support.js?v=25';
 
 const app = $('#app');
 let U, S, LOC, CATS = [], COUNTS = {};
@@ -37,7 +37,7 @@ async function boot() {
   frame();
   CUR = viewRouter('dashboard', VIEWS, route);
   route();
-  refreshBadges(); setInterval(refreshBadges, 60000);
+  refreshBadges(); setInterval(() => { if (!document.hidden) refreshBadges(); }, 20000); document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshBadges(); });
 }
 async function loadStore() {
   const sid = qs('store');
@@ -55,7 +55,7 @@ async function refreshBadges() {
   const prev = COUNTS.orders;
   COUNTS = { orders: o || 0, support: t || 0, reviews: c || 0 };
   $$('[data-badge]').forEach(e => e.textContent = COUNTS[e.dataset.badge] || '');
-  if (prev != null && COUNTS.orders > prev) { toast('وصلك طلب جديد'); if (CUR() === 'orders') vOrders(); }
+  if (prev != null && COUNTS.orders > prev) { ding(); toast('وصلك طلب جديد'); if (CUR() === 'orders') vOrders(); }
   document.title = (COUNTS.orders ? `(${COUNTS.orders}) ` : '') + 'لوحة ' + S.name + ' · سوق المشاريع';
 }
 
@@ -104,7 +104,7 @@ function route() {
   $$('[data-nav]').forEach(a => { const on = a.dataset.nav === v || (a.dataset.nav === 'more' && NAV.slice(4).some(x => x[0] === v)); a.classList.toggle('on', on); on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
   $('#view').innerHTML = '<div class="sk" style="height:180px"></div>';
   scrollTo(0, 0);
-  VIEWS[v]().catch(e => { console.error(e); $('#view').innerHTML = `<div class="card empty"><b>صار خطأ</b>${esc(errMsg(e))}</div>`; });
+  VIEWS[v]().then(() => { if (v === 'home' && !SUPPORT) pushCard($('#pushBox')); }).catch(e => { console.error(e); $('#view').innerHTML = `<div class="card empty"><b>صار خطأ</b>${esc(errMsg(e))}</div>`; });
 }
 const H = (t, sub = '', act = '') => `<div class="row between wrapx" style="margin-bottom:14px;gap:10px"><div><h1 class="h2">${t}</h1>${sub ? `<p class="small muted" style="margin:2px 0 0">${sub}</p>` : ''}</div>${act}</div>`;
 const LEVEL_NEXT = { new: ['موثوق', '10 طلبات مكتملة، وتأكد 9 من كل 10 طلبات خلال ساعتين'], trusted: ['نجم', '50 طلب مكتمل، وتقييم 4.8 أو أكثر، والاعتذارات أقل من 5%'], star: null };
@@ -132,6 +132,7 @@ async function vHome() {
   const max = Math.max(1, ...st.series.map(x => x.views));
   const nx = LEVEL_NEXT[S.level];
   $('#view').innerHTML = `
+<div id="pushBox" hidden style="margin-bottom:14px"></div>
 ${w ? `<div class="note n-ok" style="margin-bottom:14px">${w === 'claim' ? `مبروك! استلمت متجر <b>${esc(qs('n') || S.name)}</b>. راجع بياناته ومنتجاته، وكمّل إعدادات التوصيل.` : 'مبروك! متجرك جاهز. كمّل الخطوات تحت عشان يطلع بأحسن شكل للعملاء.'}</div>` : ''}
 ${S.status === 'expired' ? `<div class="note n-bad" style="margin-bottom:14px">متجرك مخفي من السوق لأن فترة التجربة خلصت بدون رخصة معتمدة. <a href="#license"><b>ارفع رخصتك</b></a> ويرجع يظهر بعد الاعتماد.</div>`
       : S.status === 'suspended' ? `<div class="note n-bad" style="margin-bottom:14px">متجرك موقوف من الإدارة${S.status_reason ? ': ' + esc(S.status_reason) : ''}. <a href="#support"><b>تواصل مع الدعم</b></a></div>`
@@ -189,6 +190,7 @@ async function vOrders() {
 <div class="tabs" role="tablist" style="max-width:420px;margin-bottom:14px">${ORD_TABS.map(([k, l], i) => `<button role="tab" data-t="${k}" aria-selected="${k === ordTab}">${l}${cnt[i] ? ` (${cnt[i]})` : ''}</button>`).join('')}</div>
 <div class="col" style="gap:12px">${data.length ? data.map(orderCard).join('') : `<div class="card empty"><b>${ordTab === 'new' ? 'ما فيه طلبات جديدة' : ordTab === 'active' ? 'ما فيه طلبات جارية' : 'ما فيه طلبات منتهية بعد'}</b>${ordTab === 'new' ? 'أول ما يوصلك طلب، يطلع هني وتوصلك علامة على الأيقونة.' : ''}<div style="margin-top:12px"><a class="btn btn-l" href="#share">شارك متجرك</a></div></div>`}</div>`;
   $$('[data-t]').forEach(b => b.onclick = () => { ordTab = b.dataset.t; vOrders(); });
+  if (ordTab === 'new' && data.some(o => !o.seen_at)) sb.rpc('orders_seen', { p_store: S.id }).then(() => {});
   $('#blk').onclick = blocksSheet;
   $('#xls').onclick = exportOrders;
   $$('[data-act]').forEach(b => b.onclick = () => orderAction(window.__orders.find(o => o.id === b.dataset.o), b.dataset.act, b));

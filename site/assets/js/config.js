@@ -22,3 +22,6 @@ export const GOOGLE_LOGIN = true;
 
 // Google Analytics (نفس الرقم اللي كان في النسخة الأولى). خله فاضي عشان توقفه
 export const GA_ID = 'G-P5YLDRQQGE';
+
+// مفتاح التنبيهات العام (VAPID public key). العام بس، والسري يروح Supabase › Edge Functions › Secrets
+export const VAPID_PUBLIC = '';
