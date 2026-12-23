@@ -1,5 +1,5 @@
-import { sb, $, $$, esc, ic, chrome, qs, money, toast, sheet, errMsg, busy, waLink, normPhone, myOrders, me, ORDER_STATUS, FULFILL, CASE_KINDS, whenAr, dayAr, ago, stars, trackUrl, copy, confirmBox, setTitle, CONFIGURED, PUSH } from '../core.js?v=28';
-import { gmaps } from '../map.js?v=28';
+import { sb, $, $$, esc, ic, chrome, qs, money, toast, sheet, errMsg, busy, waLink, normPhone, myOrders, me, ORDER_STATUS, FULFILL, CASE_KINDS, whenAr, dayAr, ago, stars, trackUrl, copy, confirmBox, setTitle, CONFIGURED, PUSH, RET_STATUS, myRole } from '../core.js?v=29';
+import { gmaps } from '../map.js?v=29';
 
 chrome({ tab: 'orders', search: false });
 const app = $('#app');
@@ -108,8 +108,15 @@ ${O.pickup_location ? `<div class="card pad col" style="gap:8px"><b class="h3">$
   ${O.status === 'new' && O.proposal_status !== 'pending' ? `<button class="btn btn-l" id="editO">${ic('edit', 18)} عدّل طلبك</button>` : ''}
   ${O.can_cancel ? '<button class="btn btn-l" id="cancel">ألغِ الطلب</button>' : ''}
   ${O.can_case ? `<button class="btn btn-l" id="caseBtn">${ic('flag', 18)} عندي مشكلة</button>` : ''}
+  ${O.can_return ? `<button class="btn btn-l" id="retBtn">${ic('back', 18)} أبي أرجّع</button>` : ''}
+  ${O.has_invoice ? `<a class="btn btn-l" href="/invoice?t=${encodeURIComponent(token)}" target="_blank" rel="noopener">${ic('download', 18)} الفاتورة</a>` : ''}
   <button class="btn btn-l" id="cpLink">${ic('link', 18)} انسخ رابط الطلب</button>
 </div>
+${O.status === 'delivered' && O.return_policy ? `<p class="tiny muted" style="margin:-4px 0 0">${O.return_policy.ok ? `سياسة المتجر: الإرجاع خلال ${O.return_policy.days} ${O.return_policy.days > 2 ? 'أيام' : 'يوم'} من الاستلام، ويرجّع المبلغ خلال ${O.return_policy.refund_days} ${O.return_policy.refund_days > 2 ? 'أيام' : 'يوم'}${O.return_policy.terms ? '. ' + esc(O.return_policy.terms) : ''}.` : 'هذا المتجر ما يقبل إرجاع. إذا المنتج فيه خلل، افتح "عندي مشكلة".'}</p>` : ''}
+${O.return ? (() => { const r = O.return, st = RET_STATUS[r.status]; const late = ['accepted', 'received'].includes(r.status) && r.accepted_at && (Date.now() - new Date(r.accepted_at)) / 864e5 > (O.return_policy?.refund_days || 3); return `<div class="card pad col" style="gap:8px"><div class="row between"><b class="h3">طلب الإرجاع</b><span class="badge ${st[1]}">${st[0]}</span></div>
+<span class="small">${r.items.map(i => `${esc(i.name)} × ${i.qty}`).join('، ')} · <b class="num">${money(r.amount)}</b></span>
+${r.status === 'requested' ? '<span class="small muted">ينتظر رد التاجر، ويوصلك إشعار.</span>' : ''}${r.status === 'accepted' ? '<span class="small">التاجر قبل. رجّع المنتج له، وبعدها يرجّع لك المبلغ.</span>' : ''}${r.reject_reason ? `<div class="note n-bad small">سبب الرفض: ${esc(r.reject_reason)}</div>` : ''}
+<div class="row wrapx" style="gap:8px">${r.status === 'refunded' ? '<button class="btn btn-p btn-sm" id="retOk">وصلني المبلغ</button>' : ''}${r.status === 'rejected' || late ? '<button class="btn btn-l btn-sm" id="retEsc">ارفعها للإدارة</button>' : ''}</div></div>`; })() : ''}
 ${!O.can_case && !O.case && !bad && O.status !== 'delivered' ? '<p class="tiny muted" style="margin:-4px 0 0">زر "عندي مشكلة" يطلع بعد التسليم لمدة 48 ساعة، أو إذا عدى الموعد وما وصل الطلب.</p>' : ''}
 
 ${O.case ? `<div class="card pad col" style="gap:10px;border-color:#E9C98F"><div class="row between"><b class="h3">المشكلة: ${CASE_KINDS[O.case.kind]}</b><span class="badge ${O.case.status === 'resolved' || O.case.status === 'closed' ? 'b-ok' : O.case.status === 'escalated' ? 'b-bad' : 'b-gold'}">${{ open: 'تنتظر رد التاجر', replied: 'رد التاجر', escalated: 'عند الإدارة', resolved: 'انحلت', closed: 'مغلقة' }[O.case.status]}</span></div>
@@ -136,6 +143,24 @@ ${O.store.policy_cancel || O.store.policy_return ? `<details class="card pad"><s
 
   const act = async (fn, args, ok) => { const { error } = await sb.rpc(fn, { p_token: token, ...args }); if (error) return toast(errMsg(error), true); toast(ok); load(true); };
   $('#cpLink').onclick = () => copy(trackUrl(token), 'نسخنا رابط الطلب');
+  const rb = $('#retBtn'); if (rb) rb.onclick = async () => {
+    const R = await myRole().catch(() => null);
+    if (!R) { if (await confirmBox('الإرجاع يحتاج حساب عشان نتابعه معك. تسوي حساب أو تدخل الحين؟ طلبك بينربط بحسابك بروحه.', 'دخول أو حساب جديد')) location.href = '/login?next=' + encodeURIComponent('/track?t=' + token); return; }
+    const s = sheet('طلب إرجاع', `<form class="col" style="gap:12px" id="rf"><p class="small muted" style="margin:0">اختر اللي تبي ترجّعه وكميته.</p>${O.items.map((i, k) => `<div class="row between" style="gap:8px"><span class="small grow">${esc(i.name)}${i.opt ? ' (' + esc(i.opt) + ')' : ''}${i.price != null ? ' · ' + money(i.price) : ''}</span><select class="input" data-rq="${k}" style="width:84px">${Array.from({ length: (i.qty || 1) + 1 }, (_, n) => `<option value="${n}">${n}</option>`).join('')}</select></div>`).join('')}
+<div class="field"><label class="label" for="rr">السبب</label><input class="input" id="rr" maxlength="300" required placeholder="مثال: المقاس ما ناسبني"></div><div class="err" id="re"></div><button class="btn btn-p btn-block">أرسل طلب الإرجاع</button></form>`);
+    $('#rf', s.body).onsubmit = async e => {
+      e.preventDefault();
+      const qty = O.items.map((_, k) => +$(`[data-rq="${k}"]`, s.body).value);
+      if (!qty.some(x => x > 0)) return $('#re', s.body).textContent = 'اختر منتج واحد على الأقل';
+      const b = e.submitter; busy(b, true);
+      const { error } = await sb.rpc('request_return', { p_token: token, p_qty: qty, p_reason: $('#rr', s.body).value.trim() });
+      busy(b, false);
+      if (error) return $('#re', s.body).textContent = errMsg(error);
+      s.close(); toast('وصل طلب الإرجاع للتاجر'); load(true);
+    };
+  };
+  const ro = $('#retOk'); if (ro) ro.onclick = async () => { const { error } = await sb.rpc('return_action', { p_id: O.return.id, p_action: 'confirm' }); toast(error ? errMsg(error) : 'شكراً، خلص الإرجاع', !!error); load(true); };
+  const re = $('#retEsc'); if (re) re.onclick = async () => { const note = prompt('وش المشكلة؟ (توصل للإدارة)'); if (!note) return; const { error } = await sb.rpc('return_action', { p_id: O.return.id, p_action: 'escalate', p_note: note }); toast(error ? errMsg(error) : 'وصلت للإدارة', !!error); load(true); };
   const pa = $('#pAcc'); if (pa) pa.onclick = () => act('respond_proposal', { p_accept: true }, 'وافقت على التعديل');
   const pr = $('#pRej'); if (pr) pr.onclick = async () => { if (await confirmBox('نرسل للتاجر إنك تبي الطلب مثل ما طلبته بدون تعديل. هو بعدها يأكده أو يعتذر.', 'تمام، أرسل')) act('respond_proposal', { p_accept: false }, 'وصل ردك للتاجر'); };
   const eo = $('#editO'); if (eo) eo.onclick = () => {

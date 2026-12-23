@@ -1,4 +1,4 @@
-import { $, ic, chrome } from '../core.js?v=28';
+import { $, ic, chrome } from '../core.js?v=29';
 
 chrome({ active: 'guide', tab: 'acct', search: false, ad: true });
 $('#app').innerHTML = `<div class="wrap col" style="padding-block:18px;gap:16px;max-width:820px">

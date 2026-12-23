@@ -1,6 +1,6 @@
 // سوق المشاريع — الأساسيات المشتركة لكل الصفحات (النسخة 2.1)
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
-import * as CFG from './config.js?v=28';
+import * as CFG from './config.js?v=29';
 const { SUPABASE_URL, SUPABASE_ANON_KEY, SUPPORT_WHATSAPP, SUPPORT_EMAIL, SITE_URL, ADSENSE_CLIENT, GOOGLE_LOGIN } = CFG;
 // Google Analytics
 if (CFG.GA_ID && !/^(localhost|127\.)/.test(location.hostname)) {
@@ -164,7 +164,7 @@ const ERR = {
   details_required: 'اكتب التفاصيل', cannot_escalate: 'تقدر تحولها للإدارة بعد رد التاجر أو بعد 48 ساعة',
   has_store: 'حسابك مربوط بمتجر', license_expired: 'تاريخ انتهاء الرخصة لازم يكون بعد اليوم',
   wait_for_admin: 'انتظر رد الدعم قبل ما ترسل رسالة ثانية', too_many: 'وصلت الحد اليومي، جرب بكرة',
-  contact_required: 'اكتب رقم الهاتف أو الإيميل', no_store: 'ما عندك متجر بعد', login_required: 'سجل دخول أول',
+  contact_required: 'اكتب رقم الهاتف أو الإيميل', returns_not_allowed: 'هذا المتجر ما يقبل إرجاع', return_expired: 'خلصت مدة الإرجاع حسب سياسة المتجر', return_exists: 'فيه طلب إرجاع على هذا الطلب', return_not_delivered: 'الإرجاع بعد التسليم بس', invoice_not_ready: 'الفاتورة تطلع بعد ما يتسلم الطلب', bad_amount: 'اكتب مبلغ صحيح', bad_date: 'التاريخ غير صحيح', no_store: 'ما عندك متجر بعد', login_required: 'سجل دخول أول',
   'Invalid login credentials': 'الإيميل أو كلمة المرور غلط', 'Email not confirmed': 'فعّل حسابك من الرسالة اللي وصلتك على الإيميل أول',
   'User already registered': 'هذا الإيميل مسجل من قبل. سجل دخول بدل التسجيل',
   'duplicate key value violates unique constraint "stores_slug_key"': 'هذا الرابط مستخدم، اختر رابط ثاني',
@@ -193,6 +193,7 @@ const P = {
   search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>',
   check: '<path d="M20 6L9 17l-5-5"/>',
   wa: '<path d="M21 12a8.5 8.5 0 0 1-12.6 7.4L3 21l1.6-5.2A8.5 8.5 0 1 1 21 12z"/><path d="M9 9.5c.4 2 1.7 3.6 3.8 4.6l1.2-1 2 .8c-.2 1.2-1.1 1.8-2.2 1.6-3-.6-5.6-3.2-6.2-6.2-.2-1.1.4-2 1.6-2.2l.8 2z"/>',
+  wallet: '<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/><path d="M16 14.5h2"/>',
   bell: '<path d="M18 16v-5a6 6 0 0 0-12 0v5l-2 2h16z"/><path d="M10 21a2 2 0 0 0 4 0"/>',
   share: '<circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="M8.2 10.8l7.6-4.4M8.2 13.2l7.6 4.4"/>',
   phone: '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/>',
@@ -721,3 +722,11 @@ export function openInfo(hours) {
   const when = best.d === 0 ? 'اليوم' : best.d === 1 ? 'بكرة' : DAYS_AR[best.dow];
   return { open: false, label: `مسكّر · يفتح ${when} ${timeAr(best.t)}` };
 }
+
+// ---------- المالية ----------
+export const FIN_CATS = {
+  receipt: ['مبيعات طلب', 'مبيعات برا المنصة', 'عربون', 'أخرى'],
+  payment: ['مواد خام', 'تغليف', 'توصيل', 'إعلانات', 'أدوات ومعدات', 'رسوم ورخص', 'مرتجعات', 'أخرى']
+};
+export const FIN_METHODS = ['كاش', 'تحويل بنكي', 'بطاقة', 'أخرى'];
+export const RET_STATUS = { requested: ['طلب إرجاع جديد', 'b-warn'], accepted: ['مقبول: ينتظر المنتج', 'b-new'], rejected: ['مرفوض', 'b-bad'], received: ['استلم المنتج', 'b-new'], refunded: ['رجّع المبلغ', 'b-ok'], done: ['خلص', 'b-ok'], escalated: ['عند الإدارة', 'b-bad'], closed: ['قفلته الإدارة', 'b-new'] };
