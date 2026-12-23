@@ -1,6 +1,6 @@
 // سوق المشاريع — الأساسيات المشتركة لكل الصفحات (النسخة 2.1)
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
-import * as CFG from './config.js?v=26';
+import * as CFG from './config.js?v=28';
 const { SUPABASE_URL, SUPABASE_ANON_KEY, SUPPORT_WHATSAPP, SUPPORT_EMAIL, SITE_URL, ADSENSE_CLIENT, GOOGLE_LOGIN } = CFG;
 // Google Analytics
 if (CFG.GA_ID && !/^(localhost|127\.)/.test(location.hostname)) {
@@ -689,6 +689,10 @@ export function ding() {
 
 // ---------- التوصيل حسب الإمارة ----------
 export const REGIONS = ['أبوظبي', 'العين', 'الغربية', 'دبي', 'الشارقة', 'عجمان', 'أم القيوين', 'رأس الخيمة', 'الفجيرة'];
+// أبوظبي تنقسم لثلاث مناطق، والاسم الظاهر لكل منطقة
+export const ABU = ['أبوظبي', 'العين', 'الغربية'];
+export const regionName = r => r === 'أبوظبي' ? 'مدينة أبوظبي' : r === 'الغربية' ? 'الغربية (الظفرة)' : r;
+export const emirateOf = r => ABU.includes(r) ? 'أبوظبي' : r;
 // رسوم إمارة: null = ما يوصل لها، 0 = مجاني
 export function feeFor(s, region, total = 0) {
   if (!s.delivery_fees) return s.free_over != null && total >= s.free_over ? 0 : s.fee_amount;
@@ -696,7 +700,7 @@ export function feeFor(s, region, total = 0) {
   if (s.free_over != null && total >= s.free_over) return 0;
   return Number(s.delivery_fees[region] || 0);
 }
-export const feesText = s => s.delivery_fees ? REGIONS.filter(r => r in s.delivery_fees).map(r => `${r} ${Number(s.delivery_fees[r]) ? money(s.delivery_fees[r]) : 'مجاني'}`).join('، ') : '';
+export const feesText = s => s.delivery_fees ? REGIONS.filter(r => r in s.delivery_fees).map(r => `${regionName(r)} ${Number(s.delivery_fees[r]) ? money(s.delivery_fees[r]) : 'مجاني'}`).join('، ') : '';
 
 // ---------- ساعات العمل (بتوقيت الإمارات) ----------
 export const DAYS_AR = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];

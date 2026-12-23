@@ -1,4 +1,4 @@
-import { sb, $, $$, esc, ic, chrome, qs, money, img, thumb, initial, tint, cart, toast, sheet, share, track, waLink, visitor, errMsg, busy, storeUrl, productUrl, setTitle, prodCard, bindAdds, favBtn, bindFavs, licBadge, levelBadge, stars, ALLERGENS, FOOD_CATS, MODES, dayAr, optGroups, optLabel, exFor, kindOf, CONFIGURED, countAr, pathParam } from '../core.js?v=26';
+import { sb, $, $$, esc, ic, chrome, qs, money, img, thumb, initial, tint, cart, toast, sheet, share, track, waLink, visitor, errMsg, busy, storeUrl, productUrl, setTitle, prodCard, bindAdds, favBtn, bindFavs, licBadge, levelBadge, stars, ALLERGENS, FOOD_CATS, MODES, dayAr, optGroups, optLabel, exFor, kindOf, CONFIGURED, countAr, pathParam } from '../core.js?v=28';
 
 chrome({ active: 'market', tab: 'market', search: false });
 const app = $('#app');

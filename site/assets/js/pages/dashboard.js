@@ -1,7 +1,7 @@
-import { sb, $, $$, esc, ic, qs, money, n, ago, dateAr, whenAr, dayAr, toast, sheet, confirmBox, share, copy, busy, errMsg, waLink, waShare, normPhone, localPhone, thumb, initial, loadCats, brand, logout as doLogout, EMIRATES, MODES, ORDER_STATUS, OPEN_STATUSES, FULFILL, PLANS, PRICES, LEVELS, ALLERGENS, FOOD_CATS, CASE_KINDS, kindOf, EX, exFor, optGroups, missingInfo, storeUrl, trackUrl, levelBadge, stars, SUPPORT_WHATSAPP, setTitle, CONFIGURED, countAr, viewRouter , pushCard, ding, REGIONS, feesText, DAYS_AR, openInfo } from '../core.js?v=26';
-import { uploadImage, removeImage, compress } from '../image.js?v=26';
-import { pickMap, gmaps } from '../map.js?v=26';
-import { supportList, newTicket } from '../support.js?v=26';
+import { sb, $, $$, esc, ic, qs, money, n, ago, dateAr, whenAr, dayAr, toast, sheet, confirmBox, share, copy, busy, errMsg, waLink, waShare, normPhone, localPhone, thumb, initial, loadCats, brand, logout as doLogout, EMIRATES, MODES, ORDER_STATUS, OPEN_STATUSES, FULFILL, PLANS, PRICES, LEVELS, ALLERGENS, FOOD_CATS, CASE_KINDS, kindOf, EX, exFor, optGroups, missingInfo, storeUrl, trackUrl, levelBadge, stars, SUPPORT_WHATSAPP, setTitle, CONFIGURED, countAr, viewRouter , pushCard, ding, REGIONS, ABU, regionName, emirateOf, feesText, DAYS_AR, openInfo } from '../core.js?v=28';
+import { uploadImage, removeImage, compress } from '../image.js?v=28';
+import { pickMap, gmaps } from '../map.js?v=28';
+import { supportList, newTicket } from '../support.js?v=28';
 
 const app = $('#app');
 let U, S, LOC, CATS = [], COUNTS = {};
@@ -560,8 +560,13 @@ async function vOps() {
 <div class="card pad col" style="gap:12px"><b class="h3">طرق الاستلام</b>
   <label class="switch"><input type="checkbox" id="dv" ${S.delivers ? 'checked' : ''}><span class="tr"></span><span>أوصل بنفسي</span></label>
   <div class="col" id="dvBox" style="gap:10px;padding-inline-start:12px;border-inline-start:3px solid var(--line)" ${S.delivers ? '' : 'hidden'}>
-    <div class="field"><span class="label">الإمارات اللي توصل لها وسعر التوصيل</span><span class="hint">اختر الإمارة واكتب سعرها بالدرهم. الخانة الفاضية = توصيل مجاني.</span>
-      <div class="col" style="gap:6px;margin-top:6px">${REGIONS.map(r => { const on = FEES ? r in FEES : (emSel.includes(r) || (!emSel.length && r === S.emirate)); const v = FEES ? (FEES[r] ?? '') : (on && S.fee_amount != null ? S.fee_amount : ''); return `<div class="row" style="gap:8px;align-items:center"><label class="chip grow" style="cursor:pointer;justify-content:flex-start"><input type="checkbox" data-rg value="${r}" ${on ? 'checked' : ''} style="accent-color:var(--g)"> ${r}</label><input class="input" data-rf="${r}" inputmode="decimal" style="width:96px;text-align:center" value="${v}" placeholder="مجاني" aria-label="سعر التوصيل لـ ${r}" ${on ? '' : 'disabled'}><span class="small muted">درهم</span></div>`; }).join('')}</div></div>
+    <div class="field"><span class="label">الإمارات اللي توصل لها وسعر التوصيل</span><span class="hint">اختر الإمارة، واكتب سعر التوصيل لها، أو علّم "مجاني".</span>
+      <div class="col" style="gap:6px;margin-top:6px">${(() => {
+        const isOn = r => FEES ? r in FEES : (emSel.includes(r) || (!emSel.length && r === S.emirate));
+        const row = (r, sub) => { const on = isOn(r); const raw = FEES ? FEES[r] : (on ? S.fee_amount : null); const free = on && FEES && !Number(raw); const v = free || raw == null ? '' : raw; return `<div class="row wrapx" style="gap:8px;align-items:center${sub ? ';padding-inline-start:22px' : ''}"><label class="chip grow" style="cursor:pointer;justify-content:flex-start;min-width:120px"><input type="checkbox" data-rg value="${r}" ${on ? 'checked' : ''} style="accent-color:var(--g)"> ${sub ? regionName(r) : r}</label><span class="row" style="gap:6px;align-items:center"><input class="input" data-rf="${r}" inputmode="decimal" style="width:84px;text-align:center" value="${v}" placeholder="السعر" aria-label="سعر التوصيل لـ ${regionName(r)}" ${on && !free ? '' : 'disabled'}><span class="small muted">درهم</span><label class="check small" style="gap:4px"><input type="checkbox" data-free="${r}" ${free ? 'checked' : ''} ${on ? '' : 'disabled'}><span>مجاني</span></label></span></div>`; };
+        const abuOn = ABU.some(isOn);
+        return EMIRATES.map(e => e !== 'أبوظبي' ? row(e) : `<label class="chip" style="cursor:pointer;justify-content:flex-start"><input type="checkbox" id="abu" ${abuOn ? 'checked' : ''} style="accent-color:var(--g)"> أبوظبي</label><div class="col" id="abuBox" style="gap:6px" ${abuOn ? '' : 'hidden'}><span class="tiny muted" style="padding-inline-start:22px">اختر المناطق اللي توصل لها في أبوظبي:</span>${ABU.map(r => row(r, true)).join('')}</div>`).join('');
+      })()}</div></div>
     <div class="field"><label class="label" for="fo">مجاني فوق (درهم)</label><input class="input" id="fo" inputmode="decimal" value="${S.free_over ?? ''}" placeholder="فاضي = ما فيه"><span class="hint">إذا الطلب وصل هذا المبلغ، التوصيل مجاني لكل الإمارات.</span></div>
     <div class="field"><label class="label" for="df">مين يوصل؟ (اختياري)</label><input class="input" id="df" maxlength="40" value="${esc(S.delivery_fee || '')}" placeholder="مثال: أوصل بنفسي، أو مندوب: سالم 05xxxxxxxx"></div>
   </div>
@@ -608,7 +613,10 @@ async function vOps() {
     navigator.geolocation.getCurrentPosition(p => { busy(b, false); picker && picker.set(p.coords.latitude, p.coords.longitude, true); }, () => { busy(b, false); toast('ما قدرنا نحدد موقعك. اسمح للمتصفح', true); }, { enableHighAccuracy: true, timeout: 15000 });
   };
   const num = v => { v = String(v).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(',', '.').trim(); return v === '' ? null : Number(v); };
-  $$('[data-rg]').forEach(c => c.onchange = () => { const f = $(`[data-rf="${c.value}"]`); f.disabled = !c.checked; if (c.checked) f.focus(); });
+  const rgSync = r => { const c = $$('[data-rg]').find(x => x.value === r), fr = $(`[data-free="${r}"]`), f = $(`[data-rf="${r}"]`); fr.disabled = !c.checked; f.disabled = !c.checked || fr.checked; if (fr.checked) f.value = ''; };
+  $$('[data-rg]').forEach(c => c.onchange = () => { rgSync(c.value); if (c.checked && !$(`[data-free="${c.value}"]`).checked) $(`[data-rf="${c.value}"]`).focus(); });
+  $$('[data-free]').forEach(c => c.onchange = () => { rgSync(c.dataset.free); if (!c.checked) $(`[data-rf="${c.dataset.free}"]`).focus(); });
+  $('#abu').onchange = e => { $('#abuBox').hidden = !e.target.checked; ABU.forEach((r, i) => { const c = $(`[data-rg="${r}"]`) || $$('[data-rg]').find(x => x.value === r); if (!e.target.checked || i === 0) { c.checked = e.target.checked; rgSync(r); } }); };
   $('#hrOn').onchange = e => $('#hrBox').hidden = !e.target.checked;
   $$('[data-hd]').forEach(c => c.onchange = () => $$(`[data-hs="${c.dataset.hd}"],[data-he="${c.dataset.hd}"]`).forEach(x => x.disabled = !c.checked));
   $('#of').onsubmit = async ev => {
@@ -616,7 +624,9 @@ async function vOps() {
     const mode = $('[name=mode]:checked').value;
     const fo = num($('#fo').value), mo = num($('#mo').value);
     const fees = {}; let badFee = false;
-    $$('[data-rg]:checked').forEach(c => { const v = num($(`[data-rf="${c.value}"]`).value); if (v != null && (isNaN(v) || v < 0)) badFee = true; fees[c.value] = v; });
+    let noFee = null;
+    $$('[data-rg]:checked').forEach(c => { const free = $(`[data-free="${c.value}"]`).checked, v = num($(`[data-rf="${c.value}"]`).value); if (!free && v == null) noFee ||= c.value; else if (!free && (isNaN(v) || v < 0)) badFee = true; fees[c.value] = free ? 0 : v; });
+    if ($('#dv').checked && noFee) { $(`[data-rf="${noFee}"]`).focus(); return $('#oerr').textContent = `اكتب سعر التوصيل لـ ${regionName(noFee)}، أو علّم "مجاني"`; }
     if (badFee) return $('#oerr').textContent = 'سعر التوصيل لازم يكون رقم';
     let hours = null;
     if ($('#hrOn').checked) { hours = {}; $$('[data-hd]:checked').forEach(c => { const i = c.dataset.hd, a = $(`[data-hs="${i}"]`).value, b = $(`[data-he="${i}"]`).value; if (a && b && a !== b) hours[i] = [a, b]; }); if (!Object.keys(hours).length) return $('#oerr').textContent = 'اختر يوم واحد على الأقل في ساعات العمل، أو طفّ ساعات العمل'; }
@@ -624,7 +634,7 @@ async function vOps() {
     const delivers = $('#dv').checked, pickup = $('#pk').checked, courier_ok = $('#co').checked;
     if (!delivers && !pickup && !courier_ok) return $('#oerr').textContent = 'اختر طريقة استلام وحدة على الأقل';
     if (delivers && !Object.keys(fees).length) return $('#oerr').textContent = 'اختر إمارة وحدة على الأقل للتوصيل';
-    const emOf = r => ['العين', 'الغربية'].includes(r) ? 'أبوظبي' : r;
+    const emOf = emirateOf;
     const row = { mode, closed_until: mode === 'closed' ? ($('#cu').value || null) : null, notice: $('#nt').value.trim() || null, delivers, pickup, courier_ok,
       fee_amount: null, delivery_fees: delivers ? fees : null, hours, free_over: delivers ? fo : null, delivery_emirates: delivers ? [...new Set(Object.keys(fees).map(emOf))] : [], delivery_fee: $('#df').value.trim() || null,
       prep_time: $('#pt').value.trim() || null, min_order: mo, delivery_note: $('#dn').value.trim() || null,

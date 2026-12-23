@@ -1,5 +1,5 @@
-import { sb, $, $$, esc, ic, chrome, money, cart, toast, sheet, errMsg, busy, waLink, normPhone, localPhone, thumb, initial, siteUrl, track, MODES, FULFILL, FOOD_CATS, ALLERGENS, myOrders, me, myRole, trackUrl, licBadge, CONFIGURED, exFor, kindOf , REGIONS, feeFor, openInfo } from '../core.js?v=26';
-import { gmaps } from '../map.js?v=26';
+import { sb, $, $$, esc, ic, chrome, money, cart, toast, sheet, errMsg, busy, waLink, normPhone, localPhone, thumb, initial, siteUrl, track, MODES, FULFILL, FOOD_CATS, ALLERGENS, myOrders, me, myRole, trackUrl, licBadge, CONFIGURED, exFor, kindOf , REGIONS, ABU, EMIRATES, regionName, emirateOf, feeFor, openInfo } from '../core.js?v=28';
+import { gmaps } from '../map.js?v=28';
 
 chrome({ tab: 'cart', search: false });
 const app = $('#app');
@@ -32,7 +32,7 @@ function delivText(s, total) {
   if (!s.delivery_fees) return s.fee_amount != null ? (feeOf(s, total, 'delivery') ? money(feeOf(s, total, 'delivery')) : 'مجاني') : (s.delivery_fee || 'حسب المنطقة');
   if (!ME.region) return 'اختر إمارتك تحت عشان يطلع سعر التوصيل';
   const fee = feeOf(s, total, 'delivery');
-  return fee == null ? `ما يوصل لـ ${ME.region}` : `${ME.region}: ${fee ? money(fee) : 'مجاني'}`;
+  return fee == null ? `ما يوصل لـ ${regionName(ME.region)}` : `${regionName(ME.region)}: ${fee ? money(fee) : 'مجاني'}`;
 }
 
 function draw() {
@@ -55,7 +55,8 @@ ${hasFood ? `<div class="note n-warn small row" style="gap:10px;align-items:flex
   <h2 class="h3">بياناتك</h2>
   <div class="field"><label class="label" for="cname">الاسم <span style="color:var(--bad)">*</span></label><input class="input" id="cname" value="${esc(ME.name)}" autocomplete="name" maxlength="60" required></div>
   <div class="field"><label class="label" for="cwa">رقم الجوال (واتساب) <span style="color:var(--bad)">*</span></label><input class="input" id="cwa" value="${esc(ME.phone)}" inputmode="tel" autocomplete="tel" placeholder="05xxxxxxxx" dir="ltr" style="text-align:right" required><span class="hint">التاجر يتواصل معك عليه، وبه تتابع طلبك بدون حساب.</span></div>
-  <div class="field"><label class="label" for="cem">إمارتك</label><select class="input" id="cem"><option value="">اختر</option>${REGIONS.map(r => `<option ${r === ME.region ? 'selected' : ''}>${r}</option>`).join('')}</select><span class="hint">عشان يطلع سعر التوصيل الصح</span></div>
+  <div class="field"><label class="label" for="cem">إمارتك</label><select class="input" id="cem"><option value="">اختر</option>${EMIRATES.map(e => `<option ${e === emirateOf(ME.region) ? 'selected' : ''}>${e}</option>`).join('')}</select><span class="hint">عشان يطلع سعر التوصيل الصح</span></div>
+  ${emirateOf(ME.region) === 'أبوظبي' ? `<div class="field"><label class="label" for="csub">وين في أبوظبي؟</label><select class="input" id="csub">${ABU.map(r => `<option value="${r}" ${r === ME.region ? 'selected' : ''}>${regionName(r)}</option>`).join('')}</select></div>` : ''}
   <div class="field"><label class="label" for="carea">المنطقة <span class="small muted">(اختياري)</span></label><input class="input" id="carea" value="${esc(ME.area)}" maxlength="80" placeholder="مثلاً: خليفة أ، أبوظبي"></div>
   <div class="field"><label class="label" for="cwhen">الموعد اللي يناسبك <span class="small muted">(اختياري)</span></label><input class="input" id="cwhen" maxlength="80" placeholder="مثلاً: بكرة بعد العصر"><span class="hint">التاجر يأكد الموعد أو يقترح غيره.</span></div>
   <div class="field"><span class="label">موقع التوصيل <span class="small muted">(اختياري)</span></span><div id="locBox">${locView()}</div></div>
@@ -109,7 +110,7 @@ ${opts.length ? `<fieldset style="border:0;padding:0;margin:0" class="col"><lege
   ${f === 'delivery' ? `<div class="kv"><span>التوصيل</span><span class="num">${noArea ? '—' : fee == null ? 'حسب الاتفاق' : fee ? money(fee) : 'مجاني'}</span></div>` : ''}
   <div class="kv tot"><span>الإجمالي</span><span class="num">${money(total + (fee || 0))}${fee == null && f === 'delivery' && !noArea ? ' + التوصيل' : ''}</span></div>
 </div>
-${noArea && ME.region ? `<div class="note n-warn small">${ic('truck', 14)} التاجر ما يوصل لـ ${esc(ME.region)}. اختر الاستلام${s.courier_ok ? ' أو مندوبك' : ''}.</div>` : ''}
+${noArea && ME.region ? `<div class="note n-warn small">${ic('truck', 14)} التاجر ما يوصل لـ ${esc(regionName(ME.region))}. اختر الاستلام${s.courier_ok ? ' أو مندوبك' : ''}.</div>` : ''}
 ${oi && !oi.open && !closed ? `<div class="note n-gold small">${ic('clock', 14)} المتجر ${esc(oi.label)}. تقدر ترسل طلبك الحين، والتاجر يرد لما يفتح، ومهلة الـ 24 ساعة تبدأ من وقت الفتح.</div>` : ''}
 ${below ? `<div class="note n-warn small">أقل طلب عند هذا المتجر ${money(s.min_order)}</div>` : ''}
 ${closed ? `<div class="note n-bad small">${s ? 'المتجر مغلق مؤقتاً وما يستقبل طلبات.' : 'المتجر غير متاح حالياً.'}</div>`
@@ -126,6 +127,7 @@ function bind() {
   $('#cwa').oninput = e => me.set('phone', ME.phone = e.target.value.trim());
   $('#carea').oninput = e => me.set('area', ME.area = e.target.value.trim());
   $('#cem').onchange = e => { me.set('region', ME.region = e.target.value); draw(); };
+  if ($('#csub')) $('#csub').onchange = e => { me.set('region', ME.region = e.target.value); draw(); };
   $('#cwhen').value = ME.when; $('#cwhen').oninput = e => ME.when = e.target.value.trim();
   bindLoc();
   $$('[data-send]').forEach(b => b.onclick = () => send(+b.dataset.send, b));
