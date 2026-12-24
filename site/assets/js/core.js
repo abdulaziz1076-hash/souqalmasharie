@@ -1,6 +1,6 @@
 // سوق المشاريع — الأساسيات المشتركة لكل الصفحات (النسخة 2.1)
-import { createClient } from '../vendor/supabase.js?v=39';
-import * as CFG from './config.js?v=39';
+import { createClient } from '../vendor/supabase.js?v=40';
+import * as CFG from './config.js?v=40';
 const { SUPABASE_URL, SUPABASE_ANON_KEY, SUPPORT_WHATSAPP, SUPPORT_EMAIL, SITE_URL, ADSENSE_CLIENT, GOOGLE_LOGIN } = CFG;
 // أي شي ثانوي (إحصائيات، إعلانات، تخزين) ينتظر لين تخلص الصفحة، عشان ما يبطّئ أول فتحة
 export const later = (fn, ms = 1500) => { const go = () => setTimeout(() => (window.requestIdleCallback || setTimeout)(fn), ms); document.readyState === 'complete' ? go() : addEventListener('load', go, { once: true }); };
@@ -25,7 +25,16 @@ export const CONFIGURED = !SUPABASE_URL.includes('YOUR-PROJECT');
 // ---------- شبكة أمان: ما نخلي أي صفحة معلقة ----------
 const MISSING = /PGRST20[25]|42883|42P01|schema cache|does not exist/;
 export const isMissing = e => MISSING.test(`${e?.code || ''} ${e?.message || ''} ${e?.details || ''}`);
-function failCard(updating) {
+function failCard(updating, err) {
+  // لوحة التاجر أو الإدارة مفتوحة: ما نشيل الصفحة كلها عشان جزء ما تحمل، نقول السبب مكانه
+  const view = document.getElementById('view');
+  if (view && !updating) {
+    const sk = view.querySelector('.sk'); if (!sk) return;
+    const box = document.createElement('div'); box.className = 'card empty'; box.setAttribute('role', 'alert');
+    box.innerHTML = `<b>هذا الجزء ما تحمل</b><span></span><div style="margin-top:12px"><button class="btn btn-l btn-sm" onclick="location.reload()">جرّب مرة ثانية</button></div>`;
+    box.querySelector('span').textContent = err ? errMsg(err) : 'جرّب مرة ثانية، وإذا تكرر كلمنا.';
+    sk.replaceWith(box); return;
+  }
   const app = document.getElementById('app'); if (!app || document.getElementById('failcard')) return;
   const loading = !app.textContent.trim() || app.querySelector('.sk');
   if (!loading && !updating) return;
@@ -37,8 +46,8 @@ function failCard(updating) {
   app.style.display = 'none'; app.removeAttribute('id'); app.insertAdjacentElement('afterend', card);
 }
 let UPDATING = false;
-window.addEventListener('unhandledrejection', e => { console.error(e.reason); failCard(UPDATING || isMissing(e.reason)); });
-window.addEventListener('error', e => { if (e.error) failCard(UPDATING); });
+window.addEventListener('unhandledrejection', e => { console.error(e.reason); failCard(UPDATING || isMissing(e.reason), e.reason); });
+window.addEventListener('error', e => { if (e.error) failCard(UPDATING, e.error); });
 // فحص خفيف إن قاعدة البيانات محدثة (مرة كل 10 دقائق لكل زائر)
 later(async () => {
   if (!CONFIGURED) return true;
@@ -145,6 +154,21 @@ export function missingInfo(p, cat) {
 }
 export const CASE_KINDS = { not_as_described: 'المنتج مو مثل الوصف', damaged: 'وصل تالف أو ناقص', late: 'تأخر عن الموعد', not_received: 'ما وصلني الطلب', other: 'شي ثاني' };
 
+// قراءة رقم كتبه التاجر: 1,200 = ألف ومئتين، و12٫5 = 12.5، ويقبل العربي والفارسي وكلمة "درهم". فاضي = null، ومو رقم = NaN
+export function parseNum(v) {
+  let s = String(v ?? '').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d))
+    .replace(/درهم|دراهم|د\.?\s?إ\.?|إ\.?\s?د\.?|aed|dhs?\.?|\u20c3/gi, '').replace(/[\s٬'\u200e\u200f\u2066-\u2069\u00a0]/g, '').replace(/٫/g, '.').replace(/،/g, ',');
+  if (s === '') return null;
+  if (s.includes(',')) {
+    if (/^-?[1-9]\d{0,2}(,\d{3})+(\.\d+)?$/.test(s)) s = s.replace(/,/g, '');
+    else if (/^-?[1-9]\d{0,2}(\.\d{3})+,\d+$/.test(s)) s = s.replace(/\./g, '').replace(',', '.');
+    else if (/^-?\d*,\d+$/.test(s)) s = s.replace(',', '.');
+    else return NaN;
+  }
+  return /^-?(\d+\.?\d*|\.\d+)$/.test(s) ? Number(s) : NaN;
+}
+export const localDay = (d = 0) => new Date(Date.now() + 4 * 36e5 + d * 864e5).toISOString().slice(0, 10); // تاريخ اليوم في الإمارات
+
 // رقم إماراتي إلى صيغة واتساب
 export function normPhone(v) {
   let d = String(v || '').replace(/[٠-٩]/g, x => '٠١٢٣٤٥٦٧٨٩'.indexOf(x)).replace(/[^0-9]/g, '');
@@ -159,6 +183,9 @@ export const waShare = text => 'https://wa.me/?text=' + encodeURIComponent(text)
 
 // رسائل الأخطاء بالعربي
 const ERR = {
+  bad_image: 'ما قدرنا نفتح الصورة. لو هي HEIC من آيفون، ارفعها من الجوال نفسه أو احفظها JPG', not_image: 'الملف لازم يكون صورة', too_big: 'الصورة أكبر من 25 ميغا', 'exceeded the maximum allowed size': 'الملف كبير. صغّره وجرب مرة ثانية',
+  slug_taken: 'هذا الرابط مستخدم، اختر رابط ثاني', whatsapp_required: 'رقم الواتساب لازم، الطلبات توصلك عليه', 'numeric field overflow': 'الرقم كبير بزيادة، راجعه',
+  email_exists: 'هذا الإيميل مستخدم في حساب ثاني', 'already been registered': 'هذا الإيميل مستخدم في حساب ثاني', 'should be different from the old': 'كلمة المرور الجديدة نفس القديمة، اختر غيرها',
   not_allowed: 'ما عندك صلاحية لهذي العملية', status_locked: 'حالة المتجر مقفلة من الإدارة',
   plan_limit_products: 'وصلت الحد الأعلى للمنتجات (500)', comments_closed: 'التعليقات مقفلة على هذا الموضوع', bad_vote: 'تصويت غير صحيح',
   staff_has_store: 'حسابك عنده متجر، وصاحب المتجر ما يصير موظف بنفس الحساب. ادخل بإيميل ثاني', staff_busy: 'حسابك موظف في مكان ثاني. لازم يوقفونك هناك أول', staff_exists: 'هذا الإيميل مضاف من قبل', staff_self: 'هذا إيميلك أنت، والصلاحيات كلها عندك',
@@ -428,9 +455,17 @@ export function sheet(title, body, { onClose, wide = false } = {}) {
   const o = document.createElement('div'); o.className = 'ovl';
   o.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(title)}" style="${wide ? 'max-width:720px' : ''}"><div class="sheet-h"><strong class="h3">${esc(title)}</strong><button class="ibtn" data-close aria-label="إغلاق">${ic('x')}</button></div><div data-body></div></div>`;
   const b = $('[data-body]', o); if (typeof body === 'string') b.innerHTML = body; else b.appendChild(body);
-  const close = () => { o.remove(); document.removeEventListener('keydown', key); document.body.style.overflow = ''; onClose && onClose(); prev && prev.focus && prev.focus(); };
-  const key = e => { if (e.key === 'Escape') close(); };
-  o.addEventListener('click', e => { if (e.target === o || e.target.closest('[data-close]')) close(); });
+  let dirty = false, asking = false;
+  const close = () => { o.remove(); document.removeEventListener('keydown', key); if (!$('.ovl')) document.body.style.overflow = ''; onClose && onClose(); prev && prev.focus && prev.focus(); };
+  // كتب شي وما حفظه؟ نسأله قبل ما نسكر
+  const leave = async () => {
+    if (!dirty) return close(); if (asking) return; asking = true;
+    const yes = await confirmBox('عندك شي كتبته وما انحفظ. تسكر وتضيعه؟', 'اسكر بدون حفظ', true); asking = false; if (yes) close();
+  };
+  const top = () => { const a = $$('.ovl'); return a[a.length - 1] === o; };
+  const key = e => { if (e.key === 'Escape' && top()) { e.stopImmediatePropagation(); leave(); } };
+  b.addEventListener('input', e => { if (e.target.matches('textarea,input:not([type=search]):not([type=radio]):not([type=checkbox])') && !e.target.closest('[data-nodirty]')) dirty = true; });
+  o.addEventListener('click', e => { if (e.target === o || e.target.closest('[data-close]')) leave(); });
   document.addEventListener('keydown', key);
   document.body.appendChild(o); document.body.style.overflow = 'hidden';
   setTimeout(() => ($('input:not([type=hidden]),select,textarea', b) || $('[data-close]', o)).focus(), 30);
@@ -824,7 +859,7 @@ export function openInfo(hours) {
 
 // ---------- المالية ----------
 export const FIN_CATS = {
-  receipt: ['مبيعات طلب', 'عربون', 'أخرى'],
+  receipt: ['مبيعات طلب', 'عربون', 'رأس مال', 'سلفة', 'أخرى'],
   payment: ['مواد خام', 'تغليف', 'توصيل', 'إعلانات', 'أدوات ومعدات', 'رسوم ورخص', 'مرتجعات', 'أخرى']
 };
 export const FIN_METHODS = ['كاش', 'تحويل بنكي', 'بطاقة', 'أخرى'];

@@ -1,5 +1,5 @@
-import { sb, $, $$, esc, ic, qs, errMsg, busy, siteUrl, toast, sheet, brand, myRole, homeFor, me, normPhone, GOOGLE_LOGIN, GOOGLE_ICON, CONFIGURED, RECOVERY, SUPPORT_WHATSAPP } from '../core.js?v=39';
-import { confirmWait, waiting, stopWaiting } from '../confirm-wait.js?v=39';
+import { sb, $, $$, esc, ic, qs, errMsg, busy, siteUrl, toast, sheet, brand, myRole, homeFor, me, normPhone, GOOGLE_LOGIN, GOOGLE_ICON, CONFIGURED, RECOVERY, SUPPORT_WHATSAPP } from '../core.js?v=40';
+import { confirmWait, waiting, stopWaiting } from '../confirm-wait.js?v=40';
 
 document.body.insertAdjacentHTML('afterbegin', `<header class="hdr"><div class="wrap"><div class="hdr-in">${brand('الدخول')}<span class="grow"></span><a class="acct" href="/">${ic('home', 18)}<span>الرئيسية</span></a></div></div></header>`);
 const app = $('#app');
@@ -38,7 +38,7 @@ function form() {
   $$('[data-m]').forEach(b => b.onclick = () => { mode = b.dataset.m; form(); });
   ($('#nm') || $('#em')).focus();
   $('#eye').onclick = () => { const p = $('#pw'); p.type = p.type === 'password' ? 'text' : 'password'; };
-  const fg = $('#fg'); if (fg) fg.onclick = forgot;
+  const fg = $('#fg'); if (fg) fg.onclick = () => forgot('', $('#em').value.trim());
   const gg = $('#gg'); if (gg) gg.onclick = async () => {
     const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: siteUrl() + 'login' + (next ? '?next=' + encodeURIComponent(next) : '') } });
     if (error) toast(errMsg(error), true);
@@ -74,11 +74,11 @@ function form() {
 function checkEmail(email, password = '') {
   confirmWait({ page: 'login', view: shell, email, password, next, onDone: go, onBack: form });
 }
-function forgot() {
-  shell(`<div><h1 class="h2">استرجاع كلمة المرور</h1><p class="small muted" style="margin:4px 0 0">نرسل لك رابط على إيميلك تغير فيه كلمة المرور.</p></div>
+function forgot(msg = '', email = '') {
+  shell(`<div><h1 class="h2">استرجاع كلمة المرور</h1><p class="small muted" style="margin:4px 0 0">نرسل لك رابط على إيميلك تغير فيه كلمة المرور.</p></div>${msg ? `<div class="note n-warn small" role="alert">${esc(msg)}</div>` : ''}
   <form id="f" class="col" novalidate><div class="field"><label class="label" for="em">الإيميل</label><input class="input" id="em" type="email" dir="ltr" style="text-align:right" required></div>
   <div class="err" id="er" role="alert"></div><button class="btn btn-p">أرسل الرابط</button><button type="button" class="link small" id="bk" style="align-self:center">رجوع للدخول</button></form>`);
-  $('#em').focus(); $('#bk').onclick = () => { mode = 'login'; form(); };
+  $('#em').value = email; $('#em').focus(); $('#bk').onclick = () => { mode = 'login'; form(); };
   $('#f').onsubmit = async ev => {
     ev.preventDefault(); const b = ev.submitter; busy(b, true);
     const { error } = await sb.auth.resetPasswordForEmail($('#em').value.trim(), { redirectTo: siteUrl() + 'login?reset=1' });
@@ -108,6 +108,7 @@ else {
   const { data: { session } } = await sb.auth.getSession();
   if (recovering && session) newPassword();
   else if (session && !recovering) { stopWaiting(); go(); }
+  else if (recovering) { history.replaceState(null, '', '/login'); forgot('رابط تغيير كلمة المرور انتهى أو انستخدم قبل. اكتب إيميلك ونرسل لك رابط جديد، واستخدم آخر رسالة توصلك.'); }
   else if (waiting('login') && !qs('em') && !location.hash) checkEmail(waiting('login').email);
   else {
     form(); if (qs('em')) { $('#em').value = qs('em'); $('#pw').focus(); }

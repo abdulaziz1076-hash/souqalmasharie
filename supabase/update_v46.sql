@@ -204,6 +204,23 @@ grant execute on function public.push_check() to authenticated;
 create or replace function public.partners_open() returns boolean
 language sql stable security definer set search_path = public, pg_temp as $$ select exists (select 1 from public.partners where is_active) $$;
 grant execute on function public.partners_open() to anon, authenticated;
+-- ---------- 5) عروض الصفحة الرئيسية: ترجع حتى لو العرض بدون سعر ----------
+create or replace function public.home_feed() returns jsonb
+language plpgsql stable security definer set search_path = public, pg_temp as $$
+declare nw jsonb; st jsonb;
+begin
+  nw := public.browse_products(p_filter => 'front', p_sort => 'new', p_limit => 10);
+  if jsonb_array_length(nw) < 4 then nw := public.browse_products(p_sort => 'new', p_limit => 10); end if;
+  st := public.browse_stores(p_filter => 'front', p_limit => 10);
+  if jsonb_array_length(st) < 2 then st := public.browse_stores(p_limit => 10); end if;
+  return jsonb_build_object(
+    'cats', (select coalesce(jsonb_agg(jsonb_build_object('slug', slug, 'name', name, 'sort', sort) order by sort), '[]') from public.categories),
+    'newest', nw, 'stores', st,
+    -- العرض يطلع حتى لو بدون سعر (هدية أو باقة)، والأولوية للي عليه سعر، ولازم له صورة
+    'offer', coalesce(public.browse_products(p_filter => 'offers,front', p_limit => 1)->0,
+      (select x from jsonb_array_elements(public.browse_products(p_filter => 'offers', p_limit => 20)) x where x->>'img' is not null limit 1)),
+    'today', public.browse_products(p_filter => 'today,front', p_sort => 'top', p_limit => 5));
+end $$;
 commit;
 select 'v46 ok' as "النتيجة", (select count(*) from public.push_subs) as "أجهزة مفعلة للتنبيه";
 notify pgrst, 'reload schema';

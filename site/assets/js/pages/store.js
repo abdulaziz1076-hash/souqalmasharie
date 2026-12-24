@@ -1,5 +1,5 @@
-import { sb, $, $$, esc, ic, chrome, money, img, initial, tint, cart, toast, sheet, share, track, waLink, qs, catName, loadCats, MODES, visitor, errMsg, busy, storeUrl, setTitle, prodCard, bindAdds, favBtn, bindFavs, licBadge, levelBadge, stars, productUrl, CONFIGURED, countAr, pathParam , openInfo, DAYS_AR, timeAr , returnText, payText, payNames, deliveryHtml, pageData } from '../core.js?v=39';
-import { showMap, gmaps } from '../map.js?v=39';
+import { sb, $, $$, esc, ic, chrome, money, img, initial, tint, cart, toast, sheet, share, track, waLink, qs, catName, loadCats, MODES, visitor, errMsg, busy, storeUrl, setTitle, prodCard, bindAdds, favBtn, bindFavs, licBadge, levelBadge, stars, productUrl, CONFIGURED, countAr, pathParam , openInfo, DAYS_AR, timeAr , returnText, payText, payNames, deliveryHtml, pageData } from '../core.js?v=40';
+import { showMap, gmaps } from '../map.js?v=40';
 
 chrome({ active: 'market', tab: 'market', search: false });
 const app = $('#app');
@@ -26,6 +26,7 @@ async function init() {
     app.innerHTML = `<div class="wrap sec"><div class="card empty"><b>المتجر غير متاح</b>يمكن الرابط غلط، أو المتجر متوقف حالياً.<div style="margin-top:14px"><a class="btn btn-p" href="/market">ارجع للسوق</a></div></div></div>`;
     setTitle('المتجر غير متاح'); return;
   }
+  if (slug && pg.s.slug && pg.s.slug !== slug) history.replaceState(null, '', storeUrl(pg.s.slug).replace(location.origin, '')); // رابط قديم: نحدثه للجديد
   S = pg.s; PRODUCTS = pg.products || []; LOC = pg.loc || null; REVIEWS = pg.revs || [];
   setTitle(S.name);
   const md = document.querySelector('meta[name=description]'); if (md) md.content = (S.tagline || S.about || `${S.name} في سوق المشاريع`).slice(0, 160);
@@ -67,7 +68,7 @@ function render() {
       </div>
     </div>
     ${S.tagline ? `<p class="lead" style="margin:0">${esc(S.tagline)}</p>` : ''}
-    ${S.notice || S.mode !== 'open' ? `<div class="note ${S.mode === 'closed' ? 'n-bad' : 'n-warn'}">${S.mode === 'closed' ? `المتجر مغلق مؤقتاً${S.closed_until ? ' لين ' + new Date(S.closed_until).toLocaleDateString('ar-AE', { day: 'numeric', month: 'long' }) : ''}. تقدر تتصفح، بس الطلبات متوقفة.` : S.mode === 'busy' ? 'عليه ضغط طلبات الحين، يمكن يتأخر التجهيز.' : ''}${S.notice ? `<div>${esc(S.notice)}</div>` : ''}</div>` : ''}
+    ${S.notice || S.mode !== 'open' ? `<div class="note ${S.mode === 'closed' ? 'n-bad' : 'n-warn'}">${S.mode === 'closed' ? `المتجر مغلق مؤقتاً${S.closed_until ? ' ويرجع يوم ' + new Date(S.closed_until).toLocaleDateString('ar-AE', { day: 'numeric', month: 'long' }) : ''}. تقدر تتصفح، بس الطلبات متوقفة.` : S.mode === 'busy' ? 'عليه ضغط طلبات الحين، يمكن يتأخر التجهيز.' : ''}${S.notice ? `<div>${esc(S.notice)}</div>` : ''}</div>` : ''}
     <div class="row wrapx small muted" style="gap:6px 16px">${info.map(([i, t]) => `<span class="row" style="gap:5px">${i}${esc(t)}</span>`).join('')}${S.orders_done ? `<span class="row" style="gap:5px">${ic('check', 16)}${countAr(S.orders_done, 'طلب')} مكتمل</span>` : ''}</div>
     <div class="row wrapx st-act" style="gap:8px">
       ${S.whatsapp ? `<a class="btn btn-wa grow" style="min-width:130px" href="${waLink(S.whatsapp, `السلام عليكم، شفت متجركم "${S.name}" في سوق المشاريع`)}" target="_blank" rel="noopener" data-contact>${ic('wa')} اسأل المتجر</a>` : ''}

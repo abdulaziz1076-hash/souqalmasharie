@@ -1,7 +1,7 @@
-import { myRole, sb, $, $$, esc, ic, qs, money, moneyT, n, ago, dateAr, whenAr, dayAr, toast, sheet, confirmBox, share, copy, busy, errMsg, waLink, waShare, normPhone, localPhone, thumb, initial, loadCats, brand, logout as doLogout, EMIRATES, MODES, ORDER_STATUS, OPEN_STATUSES, FULFILL, PLANS, PRICES, LEVELS, ALLERGENS, FOOD_CATS, CASE_KINDS, kindOf, EX, exFor, optGroups, missingInfo, storeUrl, trackUrl, levelBadge, stars, SUPPORT_WHATSAPP, setTitle, CONFIGURED, countAr, viewRouter , pushCard, ding, REGIONS, ABU, regionName, emirateOf, DAYS_AR, openInfo, FIN_CATS, FIN_METHODS, RET_STATUS, returnText, deliveryGroups, deliveryHtml, regionsText, slotText, PAY, payNames, SOON, partnersOpen } from '../core.js?v=39';
-import { uploadImage, removeImage, compress } from '../image.js?v=39';
-import { pickMap, gmaps } from '../map.js?v=39';
-import { supportList, newTicket } from '../support.js?v=39';
+import { myRole, sb, $, $$, esc, ic, qs, money, moneyT, n, ago, dateAr, whenAr, dayAr, toast, sheet, confirmBox, share, copy, busy, errMsg, waLink, waShare, normPhone, localPhone, thumb, initial, loadCats, brand, logout as doLogout, EMIRATES, MODES, ORDER_STATUS, OPEN_STATUSES, FULFILL, PLANS, PRICES, LEVELS, ALLERGENS, FOOD_CATS, CASE_KINDS, kindOf, EX, exFor, optGroups, missingInfo, storeUrl, trackUrl, levelBadge, stars, SUPPORT_WHATSAPP, setTitle, CONFIGURED, countAr, viewRouter , pushCard, ding, REGIONS, ABU, regionName, emirateOf, DAYS_AR, openInfo, FIN_CATS, FIN_METHODS, RET_STATUS, returnText, deliveryGroups, deliveryHtml, regionsText, slotText, PAY, payNames, SOON, partnersOpen, parseNum, localDay } from '../core.js?v=40';
+import { uploadImage, removeImage, compress } from '../image.js?v=40';
+import { pickMap, gmaps } from '../map.js?v=40';
+import { supportList, newTicket } from '../support.js?v=40';
 
 const app = $('#app');
 let U, S, LOC, CATS = [], COUNTS = {};
@@ -16,7 +16,7 @@ const allow = v => !NEED[v] || NEED[v].some(has);
 const navOf = v => SETUP.some(x => x[0] === v) || v === 'license' || v === 'ops' ? 'setup' : v;
 const BOTTOM = ['home', 'orders', 'products', 'finance'];
 // الأجزاء الثقيلة تتحمل وقت الحاجة بس
-const extra = async () => { const m = await import('./dash-extra.js?v=39'); m.init({ get S() { return S; }, has, errSheet, voucherSheet, saveStore, refresh: () => { if (CUR() === 'finance') vFinance(); else if (CUR() === 'home') vHome(); }, reload: loadStore }); return m; };
+const extra = async () => { const m = await import('./dash-extra.js?v=40'); m.init({ get S() { return S; }, get sup() { return SUPPORT; }, supBlock, has, errSheet, voucherSheet, saveStore, refresh: () => { if (CUR() === 'finance') vFinance(); else if (CUR() === 'home') vHome(); }, reload: loadStore }); return m; };
 const isPaid = () => true; // الباقات مؤجلة: كل الميزات مجانية
 const logout = () => doLogout();
 
@@ -27,10 +27,12 @@ async function boot() {
   const { data: { session } } = await sb.auth.getSession();
   if (!session) { location.replace('/login?next=' + encodeURIComponent(location.pathname)); return; }
   U = session.user;
-  await loadStore();
+  try { await loadStore(); } catch (e) { return bootFail(e); }
   if (!S) {
     // بيانات المتجر محفوظة في المتصفح، وفي الحساب نفسه لو فتح رابط التفعيل من جهاز ثاني
     let pending = null; try { pending = JSON.parse(localStorage.getItem('sq_pending_store') || 'null'); } catch { }
+    // بيانات المتصفح لصاحب هذا الإيميل بس، يمكن شخص ثاني بدأ على نفس الجهاز
+    if (pending && (pending.email || '').toLowerCase() !== (U.email || '').toLowerCase()) pending = null;
     pending = pending || U.user_metadata?.pending_store || null;
     if (pending?.claim) { location.replace('/signup?auto=1&claim=' + encodeURIComponent(pending.claim)); return; }
     if (pending?.name) {
@@ -39,6 +41,7 @@ async function boot() {
       else toast(errMsg(error), true);
     }
   }
+  if (S && !SUPPORT && !PERMS && U.user_metadata?.pending_store) sb.auth.updateUser({ data: { pending_store: null } }).catch(() => {});
   if (!S) { location.replace('/account'); return; }
   CATS = await loadCats();
   frame();
@@ -46,15 +49,21 @@ async function boot() {
   route();
   refreshBadges(); setInterval(() => { if (!document.hidden) refreshBadges(); }, 20000); document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshBadges(); });
 }
+function bootFail(e) {
+  app.innerHTML = `<div class="wrap sec"><div class="card empty"><b>ما قدرنا نفتح لوحتك</b>${esc(errMsg(e))}<div style="margin-top:14px"><button class="btn btn-p" id="again">جرّب مرة ثانية</button></div></div></div>`;
+  $('#again').onclick = () => location.reload();
+}
 async function loadStore() {
   const sid = qs('store');
-  const { data } = sid ? await sb.from('stores').select('*').eq('id', sid).maybeSingle() : await sb.from('stores').select('*').eq('owner_id', U.id).neq('status', 'deleted').maybeSingle();
+  const { data, error } = sid ? await sb.from('stores').select('*').eq('id', sid).maybeSingle() : await sb.from('stores').select('*').eq('owner_id', U.id).neq('status', 'deleted').maybeSingle();
+  if (error) throw error;
   S = data; PERMS = null;
   if (!sid && !S) { // موظف في متجر: يشوف اللي اختاره له المالك بس
     const r = await myRole(true);
     if (r?.staff && r.store) { PERMS = r.staff; const { data: d } = await sb.from('stores').select('*').eq('id', r.store.id).maybeSingle(); S = d; }
   }
   SUPPORT = !!(sid && S && S.owner_id !== U.id);
+  document.body.classList.toggle('sup', SUPPORT); // وضع الدعم: المالية قراءة بس، الفواتير والسندات يسويها التاجر
   if (S) { const { data: l } = await sb.from('store_locations').select('*').eq('store_id', S.id).maybeSingle(); LOC = l; }
 }
 async function refreshBadges() {
@@ -108,7 +117,20 @@ function hdr() {
   $('#viewStore').href = storeUrl(S.slug);
   $('#hMode').textContent = MODES[S.mode][0].split(' (')[0];
 }
+// تعديلات ما انحفظت في صفحات الإعدادات
+let DIRTY = false, LAST = '';
+document.addEventListener('input', e => { if (e.target.closest?.('#view #sf,#view #of,#view #lf')) DIRTY = true; });
+document.addEventListener('click', e => { if (e.target.closest?.('#view #zones button,#view #zones label')) DIRTY = true; });
+addEventListener('beforeunload', e => { if (DIRTY) { e.preventDefault(); e.returnValue = ''; } });
+const urlOf = v => `/dashboard${v === 'home' ? '' : '/' + v}${qs('store') ? '?store=' + encodeURIComponent(qs('store')) : ''}`;
 function route() {
+  if (DIRTY && LAST) {
+    const to = CUR(); if (to === LAST) return;
+    history.replaceState(null, '', urlOf(LAST));
+    confirmBox('عندك تعديلات ما انحفظت في هالصفحة. تطلع وتضيعها؟', 'اطلع بدون حفظ', true).then(ok => { if (ok) { DIRTY = false; window.VIEW_NAV(to); } });
+    return;
+  }
+  DIRTY = false; LAST = CUR();
   $$('.ovl').forEach(o => o.remove()); document.body.style.overflow = '';
   const v = CUR(), nv = navOf(v);
   $$('[data-nav]').forEach(a => { const on = a.dataset.nav === nv || (a.dataset.nav === 'more' && !BOTTOM.includes(nv)); a.classList.toggle('on', on); on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
@@ -152,7 +174,7 @@ ${w ? `<div class="note n-ok" style="margin-bottom:14px">${w === 'claim' ? `مب
 ${S.status === 'expired' ? `<div class="note n-bad" style="margin-bottom:14px">متجرك مخفي من السوق لأن فترة التجربة خلصت بدون رخصة معتمدة. <a href="#license"><b>ارفع رخصتك</b></a> ويرجع يظهر بعد الاعتماد.</div>`
       : S.status === 'suspended' ? `<div class="note n-bad" style="margin-bottom:14px">متجرك موقوف من الإدارة${S.status_reason ? ': ' + esc(S.status_reason) : ''}. <a href="#support"><b>تواصل مع الدعم</b></a></div>`
       : S.status === 'disabled' ? `<div class="note n-warn" style="margin-bottom:14px">متجرك مخفي بطلبك. تقدر ترجعه من <a href="#status">الحالة وساعات العمل</a>.</div>`
-      : !S.approved_at ? `<div class="note ${trialLeft <= 2 ? 'n-warn' : 'n-gold'}" style="margin-bottom:14px">${ic('clock', 16)} متجرك في فترة التجربة: باقي <b>${countAr(Math.max(0, trialLeft), 'يوم')}</b>. ${S.license_status === 'pending' ? 'رخصتك قيد المراجعة.' : '<a href="#license"><b>ارفع رخصتك</b></a> عشان يبقى متجرك ظاهر.'}</div>` : ''}
+      : !S.approved_at ? `<div class="note ${trialLeft <= 2 ? 'n-warn' : 'n-gold'}" style="margin-bottom:14px">${ic('clock', 16)} متجرك في فترة التجربة: باقي <b>${countAr(Math.max(0, trialLeft), 'يوم')}</b>. ${S.license_status === 'pending' ? 'رخصتك قيد المراجعة، ومتجرك يبقى ظاهر لين نرد عليك.' : '<a href="#license"><b>ارفع رخصتك</b></a> عشان يبقى متجرك ظاهر.'}</div>` : ''}
 ${licLeft != null && licLeft <= 30 ? `<div class="note ${licLeft < 0 ? 'n-bad' : 'n-warn'}" style="margin-bottom:14px">${ic('shield', 16)} ${licLeft < 0 ? 'رخصتك انتهت وانشالت شارة "مرخص".' : `رخصتك تنتهي بعد ${countAr(licLeft, 'يوم')}.`} <a href="#license"><b>ارفع الرخصة الجديدة</b></a></div>` : ''}
 ${st.orders_new && has('orders') ? `<a class="lvlcard" href="#orders" style="margin-bottom:14px;background:var(--g);border-color:var(--g);color:#fff">${ic('orders', 22)}<span class="grow"><b>${countAr(st.orders_new, 'طلب')} بانتظار تأكيدك</b><span class="small" style="display:block;color:#CFE0D6">الطلب ينلغي إذا ما رديت خلال 24 ساعة</span></span>${ic('fwd', 18)}</a>` : ''}
 ${st.cases_open && has('reviews') ? `<a class="lvlcard" href="#reviews" style="margin-bottom:14px;background:var(--badb);border-color:#F0C4C4;color:var(--bad)">${ic('flag', 22)}<span class="grow"><b>فيه ${countAr(st.cases_open, 'مشكلة')} على طلبات تنتظر ردك</b><span class="small" style="display:block">عندك 48 ساعة ترد قبل ما يقدر العميل يحولها للإدارة</span></span>${ic('fwd', 18)}</a>` : ''}
@@ -161,7 +183,7 @@ ${st.cases_open && has('reviews') ? `<a class="lvlcard" href="#reviews" style="m
   ${has('sell') || has('finance') ? `<button class="btn btn-p" id="niH">${ic('plus', 18)} فاتورة جديدة</button>` : ''}
   ${has('products') ? `<a class="btn btn-l" href="#products" data-new>${ic('plus', 18)} منتج جديد</a>` : ''}
   <button class="btn btn-l" id="shareS">${ic('share', 18)} شارك متجرك</button>
-  ${has('orders') || has('store') ? `<button class="btn btn-l" id="modeBtn">${ic('clock', 18)} ${S.mode === 'open' ? 'أوقف الطلبات' : 'افتح الطلبات'}</button>` : ''}
+  ${has('orders') || has('store') ? `<button class="btn btn-l" id="modeBtn">${ic('clock', 18)} ${S.mode === 'closed' ? 'افتح الطلبات' : 'أوقف الطلبات'}</button>` : ''}
 </div>
 ${H('نظرة سريعة', '', isPaid() ? `<div class="seg" style="min-width:210px">${[7, 30, 90].map(d => `<button data-days="${d}" class="${d === days ? 'on' : ''}">${countAr(d, 'يوم')}</button>`).join('')}</div>` : '')}
 <div class="g sm-2 lg-4" style="gap:12px;margin-bottom:14px">
@@ -183,7 +205,7 @@ ${st.top_products.length ? `<div class="card pad" style="margin-top:14px"><b cla
   const nh = $('#niH'); if (nh) nh.onclick = async () => (await extra()).newInvoice();
   const nw = $('[data-new]'); if (nw) nw.onclick = () => sessionStorage.setItem('sq_newp', '1');
   const mb = $('#modeBtn'); if (mb) mb.onclick = async () => {
-    const mode = S.mode === 'open' ? 'closed' : 'open';
+    const mode = S.mode === 'closed' ? 'open' : 'closed';
     const { data, error } = await sb.from('stores').update({ mode }).eq('id', S.id).select().single();
     if (error) return toast(errMsg(error), true);
     S = data; hdr(); toast(mode === 'open' ? 'متجرك يستقبل طلبات' : 'وقفت الطلبات مؤقتاً'); vHome();
@@ -234,7 +256,7 @@ function orderCard(o) {
   if (pend) acts = `<div class="note n-gold small">${ic('clock', 14)} اقترحت تعديل، وننتظر موافقة العميل. أرسل له رابط الطلب عشان يرد.</div>${B('notify', ic('wa', 16) + ' ذكّر العميل', 'btn-wa btn-block')}`;
   else if (o.status === 'new') acts = `<div class="field"><label class="label" for="due${o.id}">موعد التسليم <span style="color:var(--bad)">*</span></label><input class="input" type="datetime-local" id="due${o.id}" value="${defaultDue(o)}" min="${toLocal(new Date())}"></div>
 ${B('confirm', ic('check', 18) + ' أكّد الطلب', 'btn-p btn-block')}<div class="g sm-2" style="gap:8px">${B('propose', 'اقترح تعديل')}${B('decline', 'اعتذر عن الطلب', 'btn-bad')}</div>
-<span class="tiny muted row" style="gap:4px">${ic('clock', 13)} ينلغي تلقائياً بعد 24 ساعة من وصوله (${whenAr(new Date(new Date(o.created_at).getTime() + 864e5))})</span>`;
+<span class="tiny muted row" style="gap:4px">${ic('clock', 13)} ينلغي تلقائياً بعد 24 ساعة ${o.opens_at && new Date(o.opens_at) > new Date(o.created_at) ? 'من وقت فتح متجرك' : 'من وصوله'} (${whenAr(new Date(Math.max(new Date(o.created_at), o.opens_at ? new Date(o.opens_at) : 0) + 864e5))})</span>`;
   else if (o.status === 'confirmed') acts = `<div class="g sm-2" style="gap:8px">${B('preparing', 'بدأت التحضير', 'btn-p')}${B('ready', 'صار جاهز', 'btn-g')}</div><div class="g sm-2" style="gap:8px">${B('propose', 'اقترح تعديل')}${B('cancel', 'إلغاء بالاتفاق', 'btn-bad')}</div>`;
   else if (o.status === 'preparing') acts = `${B('ready', o.fulfillment === 'pickup' ? 'جاهز للاستلام' : 'صار جاهز', 'btn-g btn-block')}<div class="g sm-2" style="gap:8px">${B('propose', 'اقترح تعديل')}${B('cancel', 'إلغاء بالاتفاق', 'btn-bad')}</div>`;
   else if (o.status === 'ready') acts = o.fulfillment === 'pickup' ? `${B('delivered', ic('check', 18) + ' استلم العميل', 'btn-p btn-block')}<div class="g sm-2" style="gap:8px">${B('notify', ic('wa', 16) + ' أرسل الموقع', 'btn-wa')}${B('no_show', 'ما استلم', 'btn-bad')}</div>`
@@ -288,7 +310,12 @@ function afterAction(o, kind) {
 }
 async function run(o, action, args = {}) {
   const { data, error } = await sb.rpc('order_action', { p_order: o.id, p_action: action, p_due: args.due || null, p_text: args.text || null, p_total: args.total ?? null });
-  if (error) { toast(errMsg(error), true); return null; }
+  if (error) {
+    toast(errMsg(error), true);
+    // الطلب تغير من عند العميل أو من جهاز ثاني: نحدث القائمة بدل ما يبقى القديم قدامه
+    if (/bad_transition|proposal_pending|order_not_found/.test(error.message)) { $$('.ovl').forEach(x => x.remove()); document.body.style.overflow = ''; refreshBadges(); vOrders(); }
+    return null;
+  }
   refreshBadges(); return data;
 }
 async function orderAction(o, act, btn) {
@@ -311,18 +338,23 @@ async function orderAction(o, act, btn) {
   }
   if (['decline', 'cancel', 'no_show'].includes(act)) {
     const t = { decline: ['الاعتذار عن الطلب', ['خلصت الكمية', 'ما أقدر ألحق على الموعد', 'ما أوصل لمنطقتك', 'المتجر مقفل هالفترة']], cancel: ['إلغاء بالاتفاق مع العميل', ['العميل طلب الإلغاء', 'ظرف طارئ', 'تعذر التوصيل']], no_show: ['العميل ما استلم', ['ما رد على الاتصال', 'رفض الاستلام', 'العنوان غلط']] }[act];
+    // المخزون: نسأل بس إذا فيه منتج له كمية محددة
+    const tracked = act === 'no_show' ? ((await sb.from('products').select('id').in('id', [...new Set(o.items.map(i => i.id).filter(Boolean))]).not('stock', 'is', null)).data || []).map(x => x.id) : [];
+    const back = o.items.filter(i => tracked.includes(i.id));
     const s = sheet(t[0], `<form class="col" id="rf"><div class="field"><label class="label" for="rr">السبب (يشوفه العميل)</label><input class="input" id="rr" list="rl" maxlength="300" required><datalist id="rl">${t[1].map(x => `<option value="${x}">`).join('')}</datalist></div>
 ${act === 'decline' ? '<span class="hint" style="margin-top:-6px">الاعتذار ينحسب في مستوى متجرك، فحاول تأكد بس اللي تقدر عليه من البداية.</span>' : act === 'no_show' ? '<span class="hint" style="margin-top:-6px">ينسجل على رقم العميل. إذا تكرر 3 مرات يتوقف الطلب من رقمه.</span>' : ''}
+${back.length ? `<fieldset style="border:0;margin:0;padding:0" class="col"><legend class="label" style="margin-bottom:6px">البضاعة ترجع للمخزون؟</legend><span class="small muted" style="margin-top:-4px">${back.map(i => `${esc(i.name)} × ${i.qty}`).join('، ')}</span>
+<div class="g sm-2" style="gap:8px"><label class="choice"><input type="radio" name="rst" value="1"><span>نعم، ترجع<br><span class="tiny muted">سليمة وتنباع مرة ثانية</span></span></label><label class="choice"><input type="radio" name="rst" value="0"><span>لا، ما ترجع<br><span class="tiny muted">خربت أو ما تنباع</span></span></label></div></fieldset>` : ''}<div class="err" id="rfe" role="alert"></div>
 <button class="btn btn-bad">${act === 'no_show' ? 'سجّل إنه ما استلم' : 'أكد'}</button></form>`);
-    $('#rf', s.body).onsubmit = async e => { e.preventDefault(); const txt = $('#rr', s.body).value.trim(); if (!txt) return; const b = e.submitter; busy(b, true); const r = await run(o, act, { text: txt }); busy(b, false); if (r) { s.close(); vOrders(); if (act !== 'no_show') afterAction(r, 'decline'); } };
+    $('#rf', s.body).onsubmit = async e => { e.preventDefault(); const txt = $('#rr', s.body).value.trim(); if (!txt) return $('#rfe', s.body).textContent = 'اكتب السبب'; const rs = $('[name=rst]:checked', s.body)?.value; if (back.length && rs == null) return $('#rfe', s.body).textContent = 'اختر: البضاعة ترجع للمخزون ولا لا؟'; const b = e.submitter; busy(b, true); const r = await run(o, act === 'no_show' && rs === '1' ? 'no_show_restock' : act, { text: txt }); busy(b, false); if (r) { s.close(); vOrders(); if (act !== 'no_show') afterAction(r, 'decline'); else toast(rs === '1' ? 'انسجل، ورجعت الكمية للمخزون' : 'انسجل إنه ما استلم'); } };
     return;
   }
   if (act === 'propose') {
-    const s = sheet('اقترح تعديل على الطلب', `<form class="col" id="pf"><p class="small muted" style="margin:0">مثلاً: كمية ناقصة، نوع بديل، أو تغيير بالسعر. العميل لازم يوافق، وإذا رفض ينلغي الطلب.</p>
+    const s = sheet('اقترح تعديل على الطلب', `<form class="col" id="pf"><p class="small muted" style="margin:0">مثلاً: كمية ناقصة، نوع بديل، أو تغيير بالسعر. العميل لازم يوافق، وإذا رفض يبقى الطلب على الأصلي وأنت تقرر.</p>
 <div class="field"><label class="label" for="pn">وش التعديل؟</label><textarea class="textarea" id="pn" maxlength="300" required placeholder="${esc(exFor(S.category).prop)}"></textarea></div>
 <div class="field"><label class="label" for="pt">المجموع الجديد (اختياري)</label><input class="input" id="pt" inputmode="decimal" placeholder="${o.subtotal}"><span class="hint">خله فاضي إذا السعر ما تغير.</span></div>
 <button class="btn btn-p">أرسل للعميل</button></form>`);
-    $('#pf', s.body).onsubmit = async e => { e.preventDefault(); const txt = $('#pn', s.body).value.trim(); const tv = $('#pt', s.body).value.trim(); if (!txt) return; if (tv && (isNaN(+tv) || +tv < 0)) return toast('المجموع لازم يكون رقم', true); const b = e.submitter; busy(b, true); const r = await run(o, 'propose', { text: txt, total: tv ? +tv : null }); busy(b, false); if (r) { s.close(); vOrders(); afterAction(r, 'propose'); } };
+    $('#pf', s.body).onsubmit = async e => { e.preventDefault(); const txt = $('#pn', s.body).value.trim(); const tv = parseNum($('#pt', s.body).value); if (!txt) return; if (tv != null && !(tv >= 0)) return toast('المجموع لازم يكون رقم', true); const b = e.submitter; busy(b, true); const r = await run(o, 'propose', { text: txt, total: tv }); busy(b, false); if (r) { s.close(); vOrders(); afterAction(r, 'propose'); } };
     return;
   }
   if (act === 'delivered') {
@@ -341,13 +373,14 @@ ${o.fulfillment === 'delivery' ? `<div class="field"><span class="label">مين 
     $$('[data-pay]', s.body).forEach(b => b.onclick = () => { const v = b.dataset.pay; $('#dlA', s.body).value = v === 'part' ? '' : v; if (v === 'part') $('#dlA', s.body).focus(); });
     $('#dlf', s.body).onsubmit = async e => {
       e.preventDefault();
-      const amt = Number(String($('#dlA', s.body).value || '0').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)));
+      const amt = parseNum($('#dlA', s.body).value) ?? 0;
       if (isNaN(amt) || amt < 0) return $('#dlE', s.body).textContent = 'اكتب المبلغ صح';
       if (amt > rest + 0.01 && !await confirmBox(`المبلغ أكبر من الباقي (${money(rest)}). متأكد؟`, 'نعم')) return;
-      const b = e.submitter; busy(b, true);
+      const b = e.submitter;
       const viaC = $('[name="dlW"]:checked', s.body)?.value === 'c';
-      const cAmt = viaC ? Number(String($('#dlCA', s.body).value || '0').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d))) : 0;
+      const cAmt = viaC ? parseNum($('#dlCA', s.body).value) ?? 0 : 0;
       if (viaC && (isNaN(cAmt) || cAmt <= 0)) return $('#dlE', s.body).textContent = 'اكتب كم دفعت للمندوب';
+      busy(b, true);
       const { data, error } = await sb.rpc('deliver_order', { p_order: o.id, p_paid: amt, p_method: $('#dlM', s.body).value, p_courier_amount: viaC ? cAmt : null, p_courier_name: viaC ? $('#dlCN', s.body).value.trim() : null, p_courier_method: viaC ? $('#dlCM', s.body).value : null });
       busy(b, false);
       if (error) return $('#dlE', s.body).textContent = errMsg(error);
@@ -417,9 +450,11 @@ ${noIng ? `<div class="note n-warn small" style="margin-bottom:12px">${ic('alert
   $$('[data-ed]').forEach(b => b.onclick = () => editProduct(PRODS.find(p => p.id === b.dataset.ed)));
   $$('[data-st]').forEach(b => b.onclick = async () => (await extra()).stockSheet(PRODS.find(p => p.id === b.dataset.st), vProducts));
   $$('[data-av]').forEach(c => c.onchange = async () => {
+    const p = PRODS.find(x => x.id === c.dataset.av), miss = c.checked ? missingInfo(p, p.category || S.category) : [];
+    if (miss.length) { c.checked = false; toast('كمّل بيانات المنتج أول، ناقص: ' + miss.join('، '), true); return editProduct(p, true); }
     const { error } = await sb.from('products').update({ is_available: c.checked }).eq('id', c.dataset.av);
     if (error) { c.checked = !c.checked; return toast(errMsg(error), true); }
-    c.parentElement.lastElementChild.textContent = c.checked ? 'متوفر' : 'غير متوفر';
+    p.is_available = c.checked; c.parentElement.lastElementChild.textContent = c.checked ? 'متوفر' : 'غير متوفر';
   });
   $$('[data-mv]').forEach(b => b.onclick = async () => {
     const i = +b.dataset.mv, j = i + +b.dataset.d; const a = PRODS[i], c = PRODS[j];
@@ -445,8 +480,8 @@ function parseRows(aoa) {
   const hdr = aoa[hi].map(norm), col = {};
   for (const k in XH) col[k] = hdr.findIndex(h => XH[k].includes(h));
   if (col.price < 0) throw new Error('ما لقينا عمود "السعر"');
-  const num = v => { v = String(v ?? '').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[^\d.,-]/g, '').replace(',', '.').trim(); return v === '' ? null : Number(v); };
-  const list = v => [...new Set(String(v ?? '').split(/[,،\n]/).map(x => x.trim()).filter(Boolean))].slice(0, 12);
+  const num = parseNum;
+  const list = v => [...new Set(String(v ?? '').split(/[,،\n]/).map(x => x.trim()).filter(Boolean))];
   const AL = { ...Object.fromEntries(Object.entries(ALLERGENS).map(([k, v]) => [v, k])), 'كاجو': 'nuts', 'لوز': 'nuts', 'فستق': 'nuts', 'جوز': 'nuts', 'بندق': 'nuts', 'فول سوداني': 'nuts', 'لبن': 'milk', 'جبن': 'milk', 'زبدة': 'milk', 'طحين': 'wheat', 'جلوتين': 'wheat', 'سمك': 'seafood', 'روبيان': 'seafood', 'جمبري': 'seafood', 'سلطعون': 'seafood' };
   const have = new Set(PRODS.map(p => p.name.trim().toLowerCase())), seen = new Set();
   const kd = kindOf(S.category), out = [];
@@ -454,13 +489,15 @@ function parseRows(aoa) {
     const g = k => col[k] >= 0 ? r[col[k]] : '';
     const name = norm(g('name')); if (!name && !String(g('price') ?? '').trim()) return;
     const e = [], w = [];
-    const row = { name: name.slice(0, 120), price: num(g('price')), old_price: num(g('old')), description: norm(g('desc')) || null, section: norm(g('sec')) || null, ingredients: norm(g('ing')) || null, stock: num(g('stock')), prep_days: num(g('prep')) ?? 0 };
+    const row = { name, price: num(g('price')), old_price: num(g('old')), description: norm(g('desc')) || null, section: norm(g('sec')) || null, ingredients: norm(g('ing')) || null, stock: num(g('stock')), prep_days: num(g('prep')) ?? 0 };
     const algs = list(g('alg')); row.allergens = algs.map(a => AL[a]).filter(Boolean); if (algs.length > row.allergens.length) w.push('حساسية غير معروفة: ' + algs.filter(a => !AL[a]).join('، '));
     row.option_groups = [[g('o1'), g('v1')], [g('o2'), g('v2')]].map(([n, v]) => ({ n: norm(n), v: list(v) })).filter(x => x.n || x.v.length);
-    if (!name) e.push('الاسم ناقص');
-    if (row.price == null) e.push('السعر ناقص'); else if (isNaN(row.price) || row.price <= 0) e.push('السعر لازم رقم أكبر من صفر');
+    if (!name) e.push('الاسم ناقص'); else if (name.length > 80) e.push(`الاسم طويل (${name.length} حرف، الحد 80)`);
+    if ((row.section || '').length > 40) e.push('القسم طويل (الحد 40 حرف)'); if ((row.description || '').length > 600) e.push(`الوصف طويل (${row.description.length} حرف، الحد 600)`); if ((row.ingredients || '').length > 600) e.push(`${exFor(S.category).ingL} طويلة (الحد 600 حرف)`);
+    if (row.option_groups.some(x => x.v.length > 12)) e.push('الخيار له 12 اختيار كحد أقصى'); if (row.option_groups.some(x => x.n.length > 30)) e.push('اسم الخيار طويل (الحد 30 حرف)');
+    if (row.price == null) e.push('السعر ناقص'); else if (!(row.price >= 0.01)) e.push('السعر لازم رقم أكبر من صفر'); else if (row.price > 999999) e.push('السعر كبير بزيادة، راجعه');
     if (row.old_price != null && (isNaN(row.old_price) || row.old_price <= (row.price || 0))) { row.old_price = null; }
-    if (row.stock != null && (!Number.isInteger(row.stock) || row.stock < 0)) e.push('الكمية لازم رقم صحيح');
+    if (row.stock != null && (!Number.isInteger(row.stock) || row.stock < 0 || row.stock > 1e6)) e.push('الكمية لازم رقم صحيح');
     if (!Number.isInteger(row.prep_days) || row.prep_days < 0 || row.prep_days > 30) e.push('أيام التجهيز من 0 إلى 30');
     if (row.option_groups.some(x => !x.n)) e.push('اكتب اسم الخيار (مثل الحجم)'); if (row.option_groups.some(x => !x.v.length)) e.push('اكتب اختيارات الخيار بفاصلة');
     const key = name.toLowerCase();
@@ -504,19 +541,27 @@ ${ok.length ? `<button class="btn btn-p btn-block" id="xgo" style="margin-top:12
     const go = $('#xgo', s.body); if (go) go.onclick = async () => {
       busy(go, true, 'نضيف المنتجات…');
       const rows = ok.map((r, k) => ({ ...r.row, store_id: S.id, images: [], is_available: false, option_name: null, option_values: [], category: null, sort: PRODS.length + k }));
-      for (let i = 0; i < rows.length; i += 50) {
-        const { error } = await sb.from('products').insert(rows.slice(i, i + 50));
-        if (error) { busy(go, false); $('#xe', s.body).textContent = (i ? `انضاف ${i} منتج، ووقفنا: ` : '') + errMsg(error); return; }
+      let done = 0; const fails = [];
+      for (let i = 0; i < rows.length && !fails.stop; i += 50) {
+        const part = rows.slice(i, i + 50), { error } = await sb.from('products').insert(part);
+        if (!error) { done += part.length; continue; }
+        // سطر واحد غلط ما يوقف الباقي: نضيفهم واحد واحد ونقول أي سطر ما انضاف
+        for (let k = 0; k < part.length; k++) {
+          const { error: e1 } = await sb.from('products').insert(part[k]);
+          if (e1) { fails.push([ok[i + k].n, part[k].name, errMsg(e1)]); if (/Failed to fetch|plan_limit/.test(e1.message)) { fails.stop = true; break; } } else done++;
+        }
       }
+      if (fails.length) { busy(go, false); go.remove(); $('#xp', s.body).insertAdjacentHTML('afterbegin', `<div class="note n-bad small" id="xfail" style="margin-bottom:10px"><b>انضاف ${countAr(done, 'منتج')}، وما انضاف ${fails.length}:</b>${fails.map(x => `<br>سطر ${x[0]} (${esc(x[1])}): ${esc(x[2])}`).join('')}${fails.stop ? '<br>وقفنا هني، والباقي ما انضاف.' : ''}<br>صلّحها في الملف وارفعه مرة ثانية، واللي انضاف ما يتكرر.</div>`); $('#xfail', s.body).scrollIntoView({ block: 'center' }); return vProducts(); }
       s.close(); toast(`انضاف ${countAr(rows.length, 'منتج')} كمسودة. الحين أضف الصور وفعّلها`); vProducts();
     };
   };
 }
-function editProduct(p) {
+function editProduct(p, turnOn = false) {
   const isNew = !p;
   let pcat = p?.category || S.category;
   const kd = () => kindOf(pcat), ex = () => EX[kd()];
   const food = FOOD_CATS.includes(S.category);
+  let stock0 = p?.stock;
   let groups = optGroups(p).map(g => ({ n: g.n, v: g.v.join('، ') }));
   let imgs = p ? [...p.images] : [];
   const added = [];
@@ -537,11 +582,12 @@ function editProduct(p) {
   <div class="g sm-2" style="gap:10px">
     <div class="field"><label class="label" for="ppd">يحتاج تحضير مسبق</label><select class="select" id="ppd">${[0, 1, 2, 3, 5, 7, 14].map(d => `<option value="${d}" ${(p?.prep_days || 0) === d ? 'selected' : ''}>${d ? `${d} ${d === 1 ? 'يوم' : 'أيام'} قبل` : 'لا، متوفر نفس اليوم'}</option>`).join('')}</select></div>
     <div class="field"><label class="label" for="pst">الكمية المتوفرة</label><input class="input" id="pst" inputmode="numeric" value="${p?.stock ?? ''}" placeholder="فاضي = بدون حد"><span class="hint">تنقص تلقائياً مع كل طلب، وترجع إذا انلغى.</span></div></div>
-  ${p?.blocked_reason ? `<div class="note n-bad small">${ic('alert', 14)} الإدارة أخفت هالمنتج: ${esc(p.blocked_reason)}. عدّله، وبعدها تواصل مع الدعم يرجعونه.</div>` : ''}<label class="switch"><input type="checkbox" id="pa" ${p?.blocked_reason ? 'disabled' : ''} ${!p?.blocked_reason && (!p || p.is_available) ? 'checked' : ''}><span class="tr"></span><span>متوفر للطلب</span></label>
+  ${p?.blocked_reason ? `<div class="note n-bad small">${ic('alert', 14)} الإدارة أخفت هالمنتج: ${esc(p.blocked_reason)}. عدّله، وبعدها تواصل مع الدعم يرجعونه.</div>` : ''}<label class="switch"><input type="checkbox" id="pa" ${p?.blocked_reason ? 'disabled' : ''} ${!p?.blocked_reason && (!p || p.is_available || turnOn) ? 'checked' : ''}><span class="tr"></span><span>متوفر للطلب</span></label>
   <div class="err" id="perr" role="alert"></div>
   <div class="row" style="gap:8px"><button class="btn btn-p grow" id="psave">${isNew ? 'أضف المنتج' : 'احفظ التعديل'}</button>${isNew ? '' : `<button type="button" class="btn btn-bad" id="pdel" aria-label="حذف المنتج">${ic('trash', 18)}</button>`}</div>
-</form>`, { onClose: () => { if (!saved) added.forEach(removeImage); } });
-  let saved = false, uploading = 0;
+</form>`, { onClose: () => { closed = true; if (!saved) added.forEach(removeImage); } });
+  let saved = false, uploading = 0, closed = false;
+  if (turnOn) $('#perr', s.body).textContent = 'ناقص: ' + missingInfo(p, pcat).join('، ') + '. كمّلها واحفظ، وينزل المنتج للعملاء.';
   const drawT = () => {
     $('#th', s.body).innerHTML = imgs.map((u, i) => `<div class="t"><img src="${esc(thumb(u))}" alt="" onerror="this.onerror=null;this.src='${esc(u)}'">${i ? `<button type="button" data-main="${i}" title="اجعلها الرئيسية" style="left:auto;right:3px;font-size:11px">★</button>` : '<span class="badge b-feat" style="position:absolute;bottom:3px;right:3px;font-size:11px;padding:1px 6px">رئيسية</span>'}<button type="button" data-rm="${i}" aria-label="حذف الصورة">×</button></div>`).join('')
       + (imgs.length < 6 ? `<button type="button" class="t add" id="addImg">${ic('image', 22)}<span>${uploading ? 'نرفع…' : 'أضف صورة'}</span></button>` : '');
@@ -575,16 +621,18 @@ function editProduct(p) {
   $('#pcat', s.body).onchange = e2 => { pcat = e2.target.value || S.category; drawIng(); drawOg(); $('#pd', s.body).placeholder = ex().desc; $('#ps', s.body).placeholder = ex().sec; };
   drawIng(); drawOg();
   $('#pfile', s.body).onchange = async e => {
-    const files = [...e.target.files].slice(0, 6 - imgs.length); e.target.value = '';
+    const all = [...e.target.files], files = all.slice(0, 6 - imgs.length); e.target.value = '';
+    if (all.length > files.length) toast(`الحد 6 صور لكل منتج، فأخذنا أول ${files.length}`, true);
     for (const f of files) {
+      if (closed) return;
       uploading++; drawT(); $('#upst', s.body).textContent = 'نضغط ونرفع الصورة…';
-      try { const u = await uploadImage(S.id, f); imgs.push(u); added.push(u); }
-      catch (er) { toast(er.message === 'not_image' ? 'الملف لازم يكون صورة' : er.message === 'too_big' ? 'الصورة كبيرة جداً' : errMsg(er), true); }
+      try { const u = await uploadImage(S.id, f); if (closed) return removeImage(u); imgs.push(u); added.push(u); }
+      catch (er) { if (closed) return; toast(errMsg(er), true); }
       uploading--; drawT();
     }
     $('#upst', s.body).textContent = 'تنضغط تلقائياً: واضحة على الجوال والكمبيوتر وخفيفة.';
   };
-  const num = v => { v = String(v).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(',', '.').trim(); return v === '' ? null : Number(v); };
+  const num = parseNum;
   $('#pf', s.body).onsubmit = async ev => {
     ev.preventDefault();
     if (uploading) return toast('انتظر لين تخلص الصور', true);
@@ -597,14 +645,24 @@ function editProduct(p) {
       prep_days: +$('#ppd', s.body).value, stock: num($('#pst', s.body).value), category: $('#pcat', s.body).value || null
     };
     const miss = row.is_available ? missingInfo(row, pcat) : [];
-    const er = !row.name ? 'اكتب اسم المنتج' : (row.price != null && (isNaN(row.price) || row.price <= 0)) ? 'السعر لازم يكون رقم أكبر من صفر'
+    const er = !row.name ? 'اكتب اسم المنتج' : (row.price != null && !(row.price >= 0.01)) ? 'السعر لازم يكون رقم أكبر من صفر، مثل 45 أو 1200'
+      : row.price > 999999 ? 'السعر كبير بزيادة، راجعه'
       : (row.old_price != null && (isNaN(row.old_price) || row.old_price < 0)) ? 'السعر قبل الخصم لازم يكون رقم'
-      : (row.stock != null && (!Number.isInteger(row.stock) || row.stock < 0)) ? 'الكمية لازم رقم صحيح'
+      : (row.stock != null && (!Number.isInteger(row.stock) || row.stock < 0 || row.stock > 1e6)) ? 'الكمية لازم رقم صحيح'
       : og.some(g => !g.n) ? 'اكتب اسم لكل خيار (مثل الحجم)' : og.some(g => !g.v.length) ? `اكتب اختيارات "${og.find(g => !g.v.length).n}"، وافصل بينها بفاصلة`
       : miss.length ? `عشان ينزل المنتج للعملاء، ناقص: ${miss.join('، ')}. أو شيل علامة "متوفر للطلب" وكمله بعدين.` : '';
     if (er) { $('#perr', s.body).textContent = er; $('#perr', s.body).scrollIntoView({ block: 'center' }); return; }
     if (row.old_price != null && (row.price == null || row.old_price <= row.price)) row.old_price = null;
     const b = ev.submitter; busy(b, true);
+    // الكمية: ما غيّرها؟ ما نلمسها، يمكن انباع منه وهو يعدل. غيّرها وانباع منه؟ نقول له
+    if (!isNew) {
+      if (row.stock === (stock0 ?? null)) delete row.stock;
+      else {
+        const { data: now, error } = await sb.from('products').select('stock').eq('id', p.id).maybeSingle();
+        if (error || !now) { busy(b, false); return $('#perr', s.body).textContent = error ? errMsg(error) : 'المنتج انحذف'; }
+        if ((now.stock ?? null) !== (stock0 ?? null)) { busy(b, false); const was = stock0 ?? 'بدون حد', cur = now.stock ?? 'بدون حد'; stock0 = now.stock; $('#pst', s.body).focus(); return $('#perr', s.body).textContent = `الكمية تغيرت وأنت تعدل: كانت ${was} وصارت ${cur} (يمكن انباع منه). راجع الكمية واحفظ مرة ثانية.`; }
+      }
+    }
     const res = isNew ? await sb.from('products').insert({ ...row, store_id: S.id, sort: PRODS.length }) : await sb.from('products').update(row).eq('id', p.id);
     busy(b, false);
     if (res.error) return $('#perr', s.body).textContent = errMsg(res.error);
@@ -633,7 +691,7 @@ async function vStore() {
   <span class="hint">الشعار يتقص مربع، والغلاف يطلع عريض أعلى صفحتك. الصور تنضغط تلقائياً.</span></div>
 <div class="card pad col" style="gap:12px"><b class="h3">المعلومات</b>
   ${f('sn', 'اسم المشروع', S.name, 'maxlength="60" required')}
-  <div class="field"><label class="label" for="sl">رابط متجرك</label><div class="row" style="gap:0;direction:ltr"><span class="small muted" style="padding:0 10px;white-space:nowrap;border:1px solid var(--line2);border-right:0;border-radius:12px 0 0 12px;min-height:48px;display:flex;align-items:center;background:var(--cream)">store/</span><input class="input" id="sl" value="${esc(S.slug)}" style="border-radius:0 12px 12px 0;text-align:left" maxlength="40" pattern="[a-z0-9-]+"></div><span class="hint">إنجليزي صغير وأرقام وشرطة (-) بس. مثال: um-salem</span></div>
+  <div class="field"><label class="label" for="sl">رابط متجرك</label><div class="row" style="gap:0;direction:ltr"><span class="small muted" style="padding:0 10px;white-space:nowrap;border:1px solid var(--line2);border-right:0;border-radius:12px 0 0 12px;min-height:48px;display:flex;align-items:center;background:var(--cream)">store/</span><input class="input" id="sl" value="${esc(S.slug)}" style="border-radius:0 12px 12px 0;text-align:left" maxlength="40" pattern="[a-z0-9-]+"></div><span class="hint">إنجليزي صغير وأرقام وشرطة (-) بس. مثال: um-salem. إذا غيّرته، الرابط القديم والـ QR المطبوع يبقون شغالين.</span></div>
   ${f('st', 'وصف قصير (يطلع تحت الاسم)', S.tagline, 'maxlength="120"')}
   <div class="field"><label class="label" for="sa">عن المتجر</label><textarea class="textarea" id="sa" maxlength="1500">${esc(S.about || '')}</textarea></div>
   <div class="g sm-2" style="gap:10px">
@@ -644,7 +702,7 @@ async function vStore() {
 </div>
 <div class="card pad col" style="gap:12px"><b class="h3">التواصل</b>
   <div class="g sm-1 md-2" style="gap:10px">
-  ${f('sw', 'واتساب الطلبات', S.whatsapp ? '0' + S.whatsapp.slice(3) : '', 'inputmode="tel" dir="ltr" style="text-align:right" placeholder="05xxxxxxxx"')}
+  ${f('sw', 'واتساب الطلبات', localPhone(S.whatsapp), 'inputmode="tel" dir="ltr" style="text-align:right" placeholder="05xxxxxxxx"')}
   ${f('sp', 'رقم الاتصال (اختياري)', S.phone, 'inputmode="tel" dir="ltr" style="text-align:right"')}
   ${f('si', 'انستقرام', S.instagram, 'dir="ltr" style="text-align:right" placeholder="username"')}
   ${f('stt', 'تيك توك', S.tiktok, 'dir="ltr" style="text-align:right" placeholder="username"')}
@@ -679,29 +737,34 @@ async function vStore() {
   $('#sf').onsubmit = async ev => {
     ev.preventDefault();
     const v = id => $(id).value.trim();
-    const wa = normPhone(v('#sw'));
+    const wa = normPhone(v('#sw')), isUAE = wa.startsWith('971');
+    // يلصق رابط حسابه كامل؟ ناخذ الاسم بس
+    const user = id => v(id).replace(/^(https?:\/\/)?(www\.|m\.|vm\.)?(instagram|tiktok|snapchat)\.com\/(add\/)?/i, '').replace(/[?#].*$/, '').replace(/\/.*$/, '').replace(/^@/, '').trim() || null;
+    const web = v('#sweb'), mail = v('#sem');
     const row = { name: v('#sn'), slug: v('#sl').toLowerCase(), tagline: v('#st') || null, about: v('#sa') || null, category: v('#sc'), emirate: v('#se'), area: v('#sar') || null,
-      whatsapp: wa || null, phone: v('#sp') || null, instagram: v('#si').replace(/^@/, '').replace(/^https?:\/\/(www\.)?instagram\.com\//, '').replace(/\/$/, '') || null,
-      tiktok: v('#stt').replace(/^@/, '') || null, snapchat: v('#ssc').replace(/^@/, '') || null, website: v('#sweb') || null, public_email: v('#sem') || null };
-    const er = row.name.length < 2 ? 'اكتب اسم المشروع' : !/^[a-z0-9][a-z0-9-]{2,39}$/.test(row.slug) ? 'الرابط لازم 3 أحرف أو أكثر، إنجليزي صغير وأرقام وشرطة بس' : (wa && !/^\d{11,15}$/.test(wa)) ? 'رقم الواتساب غير صحيح' : '';
+      whatsapp: wa || null, phone: v('#sp') || null, instagram: user('#si'),
+      tiktok: user('#stt'), snapchat: user('#ssc'), website: web || null, public_email: mail || null };
+    const er = row.name.length < 2 ? 'اكتب اسم المشروع' : !/^[a-z0-9][a-z0-9-]{2,39}$/.test(row.slug) ? 'الرابط لازم 3 أحرف أو أكثر، إنجليزي صغير وأرقام وشرطة بس' : !wa ? 'اكتب رقم الواتساب، الطلبات توصلك عليه' : (isUAE ? !/^9715\d{8}$/.test(wa) : !/^[1-9]\d{10,14}$/.test(wa)) ? 'رقم الواتساب غير صحيح. الإماراتي مثل 0501234567، وغيره مع مفتاح الدولة مثل 00966…'
+      : web && !/^(https?:\/\/)?([a-z0-9\u0600-\u06ff-]+\.)+[a-z\u0600-\u06ff]{2,}(:\d+)?([\/?#]\S*)?$/i.test(web) ? 'رابط الموقع غير صحيح، مثل example.com' : mail && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(mail) ? 'الإيميل العام غير صحيح' : '';
     if (er) return $('#serr').textContent = er;
     const b = ev.submitter; busy(b, true); $('#serr').textContent = '';
     const { data, error } = await sb.from('stores').update(row).eq('id', S.id).select().single();
     busy(b, false);
     if (error) return $('#serr').textContent = errMsg(error);
-    S = data; hdr(); sessionStorage.removeItem('sq_role'); toast('انحفظت بيانات المتجر');
+    DIRTY = false; S = data; hdr(); sessionStorage.removeItem('sq_role'); toast('انحفظت بيانات المتجر');
+    $('#si').value = S.instagram || ''; $('#stt').value = S.tiktok || ''; $('#ssc').value = S.snapchat || ''; $('#sw').value = localPhone(S.whatsapp);
   };
 }
 
 
 // ---------- الاستلام والتوصيل ----------
-const numIn = v => { v = String(v ?? '').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(',', '.').trim(); return v === '' ? null : Number(v); };
+const numIn = parseNum;
 async function saveStore(btn, row, done = 'انحفظ') {
   busy(btn, true); $('#oerr').textContent = '';
   const { data, error } = await sb.from('stores').update(row).eq('id', S.id).select().single();
   busy(btn, false);
   if (error) { $('#oerr').textContent = errMsg(error); return false; }
-  S = data; hdr(); if (done) toast(done); return true;
+  DIRTY = false; S = data; hdr(); if (done) toast(done); return true;
 }
 const newZone = regions => ({ regions, fee: '', free: false, m: 'self', d: [0, 1, 2, 3, 4, 5, 6], f: '16:00', t: '20:00', co: '', a: 1, b: 2 });
 async function vDelivery() {
@@ -879,7 +942,7 @@ async function vStatus() {
 <form id="of" class="col" style="gap:14px" novalidate>
 <div class="card pad col" style="gap:12px"><b class="h3">حالة المتجر الحين</b>
   <div class="g sm-3" style="gap:8px" role="radiogroup" aria-label="حالة المتجر">${Object.entries(MODES).map(([k, [l, c]]) => `<label class="choice" style="flex-direction:column;align-items:center;text-align:center;gap:6px"><input type="radio" name="mode" value="${k}" ${k === S.mode ? 'checked' : ''}><span class="badge ${c}">${l.split(' (')[0]}</span><span class="tiny muted">${{ open: 'كل شي عادي', busy: 'يستقبل مع تأخير', closed: 'ما يستقبل طلبات' }[k]}</span></label>`).join('')}</div>
-  <div class="field" id="cuW" ${S.mode === 'closed' ? '' : 'hidden'}><label class="label" for="cu">مغلق لين تاريخ (اختياري)</label><input class="input" type="date" id="cu" value="${S.closed_until || ''}"></div>
+  <div class="field" id="cuW" ${S.mode === 'closed' ? '' : 'hidden'}><label class="label" for="cu">يرجع يفتح يوم (اختياري)</label><input class="input" type="date" id="cu" min="${localDay(1)}" value="${S.closed_until || ''}"><span class="hint">يفتح بروحه بداية هذا اليوم. فاضي = يبقى مغلق لين تفتحه أنت.</span></div>
   <div class="field"><label class="label" for="nt">رسالة للعملاء (اختياري)</label><input class="input" id="nt" maxlength="140" value="${esc(S.notice || '')}" placeholder="مثال: طلبات العيد تنقفل يوم 5"></div>
 </div>
 <div class="card pad col" style="gap:10px"><b class="h3">ساعات العمل</b>
@@ -899,6 +962,7 @@ async function vStatus() {
   $('#of').onsubmit = async ev => {
     ev.preventDefault();
     const mode = $('[name=mode]:checked').value;
+    if (mode === 'closed' && $('#cu').value && $('#cu').value <= localDay()) return $('#oerr').textContent = 'تاريخ الفتح لازم يكون من بكرة وبعد';
     let hours = null;
     if ($('#hrOn').checked) { hours = {}; $$('[data-hd]:checked').forEach(c => { const i = c.dataset.hd, a = $(`[data-hs="${i}"]`).value, b = $(`[data-he="${i}"]`).value; if (a && b && a !== b) hours[i] = [a, b]; }); if (!Object.keys(hours).length) return $('#oerr').textContent = 'اختر يوم واحد على الأقل في ساعات العمل، أو طفّ ساعات العمل'; }
     const row = { mode, closed_until: mode === 'closed' ? ($('#cu').value || null) : null, notice: $('#nt').value.trim() || null, hours };
@@ -909,7 +973,7 @@ async function vStatus() {
 
 // ---------- المالية: الفواتير والسندات والمرتجعات والملخص ----------
 let finTab = 'sum', finMonth = 0, entKind = '';
-const monthRange = k => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - k); const a = new Date(d), b = new Date(d); b.setMonth(b.getMonth() + 1); const f = x => x.toISOString().slice(0, 10); return [f(a), f(b), a.toLocaleDateString('ar-AE', { month: 'long', year: 'numeric' })]; };
+const monthRange = k => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - k); const a = new Date(d), b = new Date(d); b.setMonth(b.getMonth() + 1); const f = x => `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; return [f(a), f(b), a.toLocaleDateString('ar-AE', { month: 'long', year: 'numeric' })]; };
 const sumOf = (rows, f = () => true) => rows.filter(f).reduce((a, r) => a + Number(r.amount || 0), 0);
 async function vFinance() {
   const X = await extra(), nb = `<button class="btn btn-p" id="niF">${ic('plus', 18)} فاتورة جديدة</button>`;
@@ -927,7 +991,7 @@ async function vFinance() {
   if (CUR() !== 'finance') return;
   const pend = (errsI || []).length + (errsE || []).length + (window.__cntErr || 0), pendAmt = (errsI || []).reduce((a, r) => a + Number(r.error_amount ?? r.total ?? 0), 0) + sumOf(errsE || []);
   $('#view').innerHTML = `${H('المالية', 'فواتيرك وسنداتك ومرتجعاتك في مكان واحد', nb)}
-${pend ? `<div class="note n-warn" style="margin-bottom:14px"><b>${ic('alert', 16)} عندك ${countAr(pend, 'معاملة')} تنتظر المحاسب</b><br>المبلغ المعني: <b class="num">${money(pendAmt)}</b>. جهّزه لزيارة المحاسب الأسبوعية. إذا ما فيه أخطاء، ما فيه زيارة.<div style="margin-top:8px"><button class="btn btn-l btn-sm" id="needAcc">${ic('help', 16)} أحتاج محاسب الحين</button></div></div>` : ''}
+${SUPPORT ? `<div class="note n-info small" style="margin-bottom:14px">${ic('eye', 14)} وضع الدعم: تشوف المالية بس. الفواتير والسندات والمطابقة يسويها التاجر من حسابه.</div>` : ''}${pend ? `<div class="note n-warn" style="margin-bottom:14px"><b>${ic('alert', 16)} عندك ${countAr(pend, 'معاملة')} تنتظر المحاسب</b><br>المبلغ المعني: <b class="num">${money(pendAmt)}</b>. جهّزه لزيارة المحاسب الأسبوعية. إذا ما فيه أخطاء، ما فيه زيارة.<div style="margin-top:8px"><button class="btn btn-l btn-sm" id="needAcc">${ic('help', 16)} أحتاج محاسب الحين</button></div></div>` : ''}
 <div class="tabs" role="tablist" style="max-width:520px;margin-bottom:14px">${T.map(([k, l]) => `<button role="tab" data-ft="${k}" aria-selected="${k === finTab}">${l}${k === 'ret' && rq ? ` (${rq})` : ''}</button>`).join('')}</div>
 <div id="finBody"><div class="sk" style="height:160px"></div></div>`;
   $$('[data-ft]').forEach(b => b.onclick = () => { finTab = b.dataset.ft; vFinance(); });
@@ -939,7 +1003,7 @@ async function finSum() {
   const [a, b, label] = monthRange(finMonth);
   const [{ data: E }, { data: I }] = await Promise.all([
     sb.from('fin_entries').select('kind,amount,category,status').eq('store_id', S.id).gte('entry_date', a).lt('entry_date', b),
-    sb.from('invoices').select('total,status').eq('store_id', S.id).gte('issued_at', a).lt('issued_at', b)
+    sb.from('invoices').select('total,status').eq('store_id', S.id).gte('issued_at', a + 'T00:00:00+04:00').lt('issued_at', b + 'T00:00:00+04:00')
   ]);
   const ok = (E || []).filter(e => e.status === 'ok');
   const inc = sumOf(ok, e => e.kind === 'receipt'), exp = sumOf(ok, e => e.kind === 'payment'), ret = sumOf(ok, e => e.kind === 'payment' && e.category === 'مرتجعات');
@@ -963,8 +1027,8 @@ async function finVat(a, b, label) {
   let sum = '';
   if (st === 'ok' || S.vat_since) {
     const [{ data: I }, { data: C }] = await Promise.all([
-      sb.from('invoices').select('vat_amount,total').eq('store_id', S.id).neq('tax_mode', 'none').gte('issued_at', a).lt('issued_at', b),
-      sb.from('credit_notes').select('vat_amount,amount').eq('store_id', S.id).gte('issued_at', a).lt('issued_at', b)
+      sb.from('invoices').select('vat_amount,total').eq('store_id', S.id).neq('tax_mode', 'none').gte('issued_at', a + 'T00:00:00+04:00').lt('issued_at', b + 'T00:00:00+04:00'),
+      sb.from('credit_notes').select('vat_amount,amount').eq('store_id', S.id).gte('issued_at', a + 'T00:00:00+04:00').lt('issued_at', b + 'T00:00:00+04:00')
     ]);
     const vi = (I || []).reduce((x, r) => x + Number(r.vat_amount), 0), vc = (C || []).reduce((x, r) => x + Number(r.vat_amount), 0);
     const si = (I || []).reduce((x, r) => x + Number(r.total), 0), sc = (C || []).reduce((x, r) => x + Number(r.amount), 0);
@@ -1019,9 +1083,8 @@ async function finCount() {
 <div class="err" id="cE"></div><button class="btn btn-p">${last ? 'طابق' : 'احفظ الرصيد الافتتاحي'}</button></form>`;
   $('#cntF').onsubmit = async e => {
     e.preventDefault();
-    const n = v => Number(String(v).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)));
-    const c = n($('#cC').value), bk = n($('#cB').value);
-    if (isNaN(c) || isNaN(bk) || $('#cC').value === '' || $('#cB').value === '') return $('#cE').textContent = 'اكتب المبلغين (اكتب 0 إذا ما فيه)';
+    const c = parseNum($('#cC').value), bk = parseNum($('#cB').value);
+    if (c == null || bk == null || isNaN(c) || isNaN(bk)) return $('#cE').textContent = 'اكتب المبلغين (اكتب 0 إذا ما فيه)';
     const b = e.submitter; busy(b, true);
     const { data: r, error } = await sb.rpc('submit_count', { p_cash: c, p_bank: bk });
     busy(b, false);
@@ -1033,6 +1096,7 @@ async function finCount() {
   };
 }
 const errSheet = (type, row, label) => {
+  if (supBlock()) return;
   const s = sheet('فيه خطأ في ' + label, `<form class="col" style="gap:12px" id="ef"><p class="small muted" style="margin:0;line-height:1.8">المعاملة بتنقفل عندك وتروح للمحاسب، وما تقدر تعدلها بنفسك. جهّز المبلغ المعني لزيارة المحاسب.</p>
 <div class="field"><label class="label" for="er">وش الخطأ؟</label><select class="input" id="er">${['المبلغ غلط', 'الكمية غلط', 'العميل ما دفع أو دفع ناقص', 'العميل رجّع شي', 'مسجلة مرتين', 'غيره'].map(x => `<option>${x}</option>`).join('')}</select></div>
 <div class="field"><label class="label" for="ed">التفاصيل</label><input class="input" id="ed" maxlength="150" placeholder="مثال: المبلغ الصحيح 100 مو 120"></div>
@@ -1041,7 +1105,7 @@ ${type === 'invoice' ? `<div class="field"><label class="label" for="ea">الم�
   $('#ef', s.body).onsubmit = async e => {
     e.preventDefault();
     const reason = $('#er', s.body).value + ($('#ed', s.body).value.trim() ? ': ' + $('#ed', s.body).value.trim() : '');
-    const amt = type === 'invoice' ? Number($('#ea', s.body).value) || null : null;
+    const amt = type === 'invoice' ? parseNum($('#ea', s.body).value) || null : null;
     const b = e.submitter; busy(b, true);
     const { error } = await sb.rpc('flag_fin_error', { p_type: type, p_id: row.id, p_reason: reason, p_amount: amt });
     busy(b, false);
@@ -1056,7 +1120,8 @@ async function finEnt() {
   if (entKind) q = q.eq('kind', entKind);
   const { data } = await q;
   window.__ent = data || [];
-  $('#finBody').innerHTML = `<div class="g sm-2" style="gap:10px;margin-bottom:12px"><button class="btn btn-p" data-nv="receipt">${ic('plus', 16)} سند قبض<br class="xs-br">(فلوس دخلت)</button><button class="btn btn-o" data-nv="payment">${ic('minus', 16)} سند صرف<br class="xs-br">(فلوس طلعت)</button></div>
+  $('#finBody').innerHTML = `<div class="note n-ok small" style="margin-bottom:12px;line-height:1.9"><b>بعت شي؟ الفاتورة تكفي.</b> إذا استلمت مبلغها، سند القبض يطلع بروحه والكمية تنقص. سند القبض اليدوي بس لفلوس ما لها فاتورة، مثل رأس مال أو سلفة أو عربون طلب من الموقع.</div>
+<div class="g sm-2" style="gap:10px;margin-bottom:12px"><button class="btn btn-o" data-nv="receipt">${ic('plus', 16)} سند قبض<br class="xs-br">(فلوس بدون فاتورة)</button><button class="btn btn-o" data-nv="payment">${ic('minus', 16)} سند صرف<br class="xs-br">(فلوس طلعت)</button></div>
 <div class="row between wrapx" style="gap:8px;margin-bottom:10px"><div class="tabs" style="max-width:320px">${[['', 'الكل'], ['receipt', 'قبض'], ['payment', 'صرف']].map(([k, l]) => `<button data-ek="${k}" aria-selected="${k === entKind}">${l}</button>`).join('')}</div><button class="btn btn-l btn-sm" id="entCsv">${ic('download', 15)} تصدير Excel</button></div>
 <div class="col" style="gap:8px">${(data || []).length ? data.map(e => `<article class="card pad col" style="gap:4px"><div class="row between wrapx" style="gap:6px"><b>${KIND[e.kind][0]} <span class="num">${e.number}</span></b><span class="row" style="gap:6px"><span class="badge ${ST[e.status][1]}">${ST[e.status][0]}</span><b class="num" style="color:${e.kind === 'receipt' ? 'var(--ok)' : 'var(--bad)'}">${e.kind === 'receipt' ? '+' : '−'}${money(e.amount)}</b></span></div>
 <span class="small muted">${dateAr(e.entry_date)} · ${esc(e.category || '')}${e.party ? ' · ' + esc(e.party) : ''}${e.method ? ' · ' + esc(e.method) : ''}${e.auto ? ' · تلقائي' : ''}</span>${e.note ? `<span class="small">${esc(e.note)}</span>` : ''}
@@ -1073,25 +1138,32 @@ ${e.status === 'error' ? `<span class="small" style="color:#8A6510">${ic('alert'
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })); a.download = `سندات-${S.slug}.csv`; a.click();
   };
 }
+const supBlock = () => SUPPORT && (toast('أنت في وضع الدعم. الفواتير والسندات يسويها التاجر من حسابه', true), true);
 function voucherSheet(kind, pre = {}) {
-  const today = new Date().toISOString().slice(0, 10), d7 = new Date(Date.now() - 7 * 864e5), openFrom = new Date(Date.UTC(d7.getFullYear(), d7.getMonth(), 1)).toISOString().slice(0, 10);
-  const s = sheet(KIND[kind][0] + ': ' + KIND[kind][1], `<form class="col" style="gap:12px" id="vf" novalidate>
+  if (supBlock()) return;
+  const today = localDay(), d7 = new Date(Date.now() - 7 * 864e5), openFrom = new Date(Date.UTC(d7.getFullYear(), d7.getMonth(), 1)).toISOString().slice(0, 10);
+  const s = sheet(KIND[kind][0] + ': ' + (kind === 'receipt' && !pre.cat ? 'فلوس بدون فاتورة' : KIND[kind][1]), `<form class="col" style="gap:12px" id="vf" novalidate>
+${kind === 'receipt' && !pre.cat ? `<div class="note n-gold small col" style="gap:8px;line-height:1.9"><span><b>المبلغ من بيع؟</b> لا تسوي سند، سوّ فاتورة وهي تسجل القبض وتنقص الكمية. ولو سويت الاثنين ينحسب المبلغ مرتين.</span><button type="button" class="btn btn-l btn-sm" id="v2inv" style="align-self:flex-start">سوّ فاتورة</button></div>` : ''}
 <div class="field"><label class="label" for="va">المبلغ (درهم)</label><input class="input" id="va" inputmode="decimal" required placeholder="مثال: 150" value="${pre.amount || ''}"></div>
-<div class="field"><label class="label" for="vc">التصنيف</label><select class="input" id="vc">${FIN_CATS[kind].filter(c => kind === 'receipt' ? (c !== 'مبيعات طلب' || pre.cat) : c !== 'مرتجعات').map(c => `<option ${c === pre.cat ? 'selected' : ''}>${c}</option>`).join('')}</select></div>
+<div class="field"><label class="label" for="vc">التصنيف</label><select class="input" id="vc">${FIN_CATS[kind].filter(c => kind === 'receipt' ? (!/^مبيعات/.test(c) || c === pre.cat) : c !== 'مرتجعات').map(c => `<option ${c === pre.cat ? 'selected' : ''}>${c}</option>`).join('')}</select></div>
 <div class="field"><label class="label" for="vo">رقم الطلب (${kind === 'receipt' ? 'للعربون أو الدفعات' : 'إذا المصروف يخص طلب، مثل التوصيل'})</label><input class="input" id="vo" maxlength="20" placeholder="مثال: SQ-1004" value="${esc(pre.order || '')}" style="direction:ltr;text-align:right"><span class="hint">إذا الفلوس تخص طلب، اكتب رقمه عشان ما ينحسب مرتين.</span></div>
 <div class="field"><label class="label" for="vp">${kind === 'receipt' ? 'من مين؟' : 'لمين؟'} (اختياري)</label><input class="input" id="vp" maxlength="80" placeholder="${kind === 'receipt' ? 'اسم العميل' : 'اسم المورد أو المحل'}"></div>
 <div class="g sm-2" style="gap:10px"><div class="field"><label class="label" for="vm">الطريقة</label><select class="input" id="vm">${FIN_METHODS.map(m => `<option>${m}</option>`).join('')}</select></div><div class="field"><label class="label" for="vd">التاريخ</label><input class="input" type="date" id="vd" value="${today}" max="${today}" min="${openFrom}"></div></div>
-<div class="field"><label class="label" for="vn">ملاحظة (اختياري)</label><input class="input" id="vn" maxlength="200" placeholder="${kind === 'receipt' ? 'مثال: طلب من الانستقرام' : 'مثال: 50 علبة تغليف'}"></div>
+<div class="field"><label class="label" for="vn">ملاحظة (اختياري)</label><input class="input" id="vn" maxlength="200" placeholder="${kind === 'receipt' ? 'مثال: حطيت مبلغ من عندي للمتجر' : 'مثال: 50 علبة تغليف'}"></div>
 <div class="err" id="ve"></div><button class="btn btn-p btn-block">احفظ السند</button>
 <p class="tiny muted" style="margin:0">بعد الحفظ ما تقدر تعدله. إذا طلع فيه خطأ، علّمه "فيه خطأ" ويروح للمحاسب. والشهر ينقفل بعد أسبوع من نهايته.</p></form>`);
+  const vi = $('#v2inv', s.body); if (vi) vi.onclick = async () => { s.close(); (await extra()).newInvoice(); };
   $('#vf', s.body).onsubmit = async e => {
     e.preventDefault();
-    const amt = Number(String($('#va', s.body).value).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(',', '.'));
-    if (!amt || amt <= 0) return $('#ve', s.body).textContent = 'اكتب المبلغ صح';
+    const amt = parseNum($('#va', s.body).value);
+    if (!(amt > 0)) return $('#ve', s.body).textContent = 'اكتب المبلغ صح';
     const party = $('#vp', s.body).value.trim(), date = $('#vd', s.body).value;
     // تنبيهات قبل الحفظ
     if (amt >= 5000 && !await confirmBox(`المبلغ ${money(amt)} كبير. متأكد إنه صحيح؟`, 'نعم، صحيح')) return;
-    if ((window.__ent || []).some(x => x.kind === kind && Number(x.amount) === amt && x.entry_date === date && (x.party || '') === party && x.status === 'ok') && !await confirmBox('فيه سند بنفس المبلغ ونفس اليوم. متأكد إنه مو مكرر؟', 'مو مكرر، احفظ')) return;
+    const { data: dup } = await sb.from('fin_entries').select('number,auto,note,party').eq('store_id', S.id).eq('kind', kind).eq('status', 'ok').eq('amount', amt).eq('entry_date', date).limit(5);
+    const au = (dup || []).find(x => x.auto), same = (dup || []).find(x => (x.party || '') === party);
+    if (au && !await confirmBox(`هذا المبلغ مسجل من قبل بروحه: ${KIND[kind][0]} ${au.number} (${au.note || 'تلقائي'}). إذا هو نفسه، لا تسجله مرة ثانية.`, 'مبلغ ثاني، احفظ', true)) return;
+    if (!au && same && !await confirmBox('فيه سند بنفس المبلغ ونفس اليوم. متأكد إنه مو مكرر؟', 'مو مكرر، احفظ')) return;
     const b = e.submitter; busy(b, true);
     const { error } = await sb.rpc('add_voucher', { p_kind: kind, p_amount: amt, p_date: date, p_party: party, p_category: $('#vc', s.body).value, p_method: $('#vm', s.body).value, p_note: $('#vn', s.body).value.trim(), p_order_number: $('#vo', s.body).value.trim() || null });
     busy(b, false);
@@ -1200,6 +1272,7 @@ const storeTabs = k => `<div class="tabs" role="tablist" style="max-width:320px;
 async function vLicense() {
   const { data: reqs } = await sb.from('license_requests').select('*').eq('store_id', S.id).order('created_at', { ascending: false });
   const st = { none: ['ما رفعت رخصة', 'b-warn'], pending: ['قيد المراجعة', 'b-new'], approved: ['معتمدة', 'b-ok'], rejected: ['مرفوضة', 'b-bad'], expired: ['منتهية', 'b-bad'] }[S.license_status];
+  const wait = (reqs || []).find(r => r.status === 'pending'), last = (reqs || [])[0], renew = S.license_status === 'approved';
   const left = S.license_expires ? Math.ceil((new Date(S.license_expires) - Date.now()) / 864e5) : null;
   $('#view').innerHTML = `${H('الرخصة', 'الرخصة المعتمدة تعطي متجرك شارة "مرخص" وتخليه ظاهر بشكل دائم')}${storeTabs('license')}
 <div class="card pad col" style="gap:12px">
@@ -1207,11 +1280,12 @@ async function vLicense() {
   ${S.license_expires ? `<span class="small ${left != null && left <= 30 ? 'err' : 'muted'}">${ic('clock', 14)} تنتهي ${dateAr(S.license_expires)}${left != null && left >= 0 ? ` (باقي ${countAr(left, 'يوم')})` : ''}</span>` : ''}
   ${S.license_status === 'rejected' && S.license_note ? `<div class="note n-bad small">سبب الرفض: ${esc(S.license_note)}</div>` : ''}
   ${S.license_status === 'approved' ? `<div class="note n-ok small">${ic('shield', 15)} متجرك موثّق. شارة "مرخص" ظاهرة للعملاء.</div>` : ''}
-  ${S.license_status === 'pending' ? '<div class="note n-info small">استلمنا رخصتك وبنراجعها خلال يوم عمل. بيوصلك التحديث هني.</div>' : ''}
-  ${S.license_status !== 'pending' ? `<div class="field"><label class="label" for="lx">تاريخ انتهاء الرخصة</label><input class="input" type="date" id="lx" min="${new Date().toISOString().slice(0, 10)}"><span class="hint">نذكرك قبلها بشهر، والشارة تنشال تلقائياً إذا انتهت.</span></div>
+  ${renew && !wait && last?.status === 'rejected' ? `<div class="note n-bad small">الرخصة الجديدة انرفضت${last.note ? ': ' + esc(last.note) : ''}. رخصتك الحالية سارية، ارفع الجديدة مرة ثانية.</div>` : ''}
+  ${wait ? `<div class="note n-info small">${renew ? 'استلمنا الرخصة الجديدة وبنراجعها خلال يوم عمل. شارة "مرخص" باقية لين ذاك الوقت.' : 'استلمنا رخصتك وبنراجعها خلال يوم عمل، ومتجرك يبقى ظاهر. بيوصلك التحديث هني.'}</div>` : ''}
+  ${wait ? '<details id="lrep"><summary class="small" style="cursor:pointer;font-weight:700;padding:6px 0">رفعت ملف غلط؟ بدّله</summary>' : ''}${`<div class="field" style="margin-top:8px"><label class="label" for="lx">تاريخ انتهاء الرخصة</label><input class="input" type="date" id="lx" min="${localDay()}" value="${wait?.expires || ''}"><span class="hint">نذكرك قبلها بشهر، والشارة تنشال تلقائياً إذا انتهت.</span></div>
     <div class="field"><span class="label">${S.license_status === 'approved' ? 'تحديث الرخصة (عند التجديد)' : 'ارفع صورة الرخصة أو ملف PDF'}</span>
     <label class="card col" for="lf" style="border-style:dashed;padding:22px;align-items:center;text-align:center;cursor:pointer;gap:6px">${ic('shield', 28, 'style="color:var(--g)"')}<b>اختر الملف</b><span class="small muted">صورة واضحة أو PDF، حتى 5MB</span></label>
-    <input type="file" id="lf" accept="image/*,application/pdf" class="sr"></div><div id="lst" class="small"></div>` : ''}
+    <input type="file" id="lf" accept="image/*,application/pdf" class="sr"></div><div id="lst" class="small"></div>`}${wait ? '</details>' : ''}
   ${FOOD_CATS.includes(S.category) ? '<div class="note n-gold small">للأكل المنزلي: غالباً تحتاج فوق الرخصة موافقة سلامة الغذاء من البلدية. ارفعها مع الرخصة في نفس الملف إذا عندك.</div>' : ''}
   <p class="tiny muted" style="margin:0">${ic('lock', 12)} الرخصة تنحفظ في مكان خاص، ما يشوفها إلا أنت وإدارة المنصة.</p>
 </div>
@@ -1226,13 +1300,13 @@ ${reqs?.length ? `<div class="card pad" style="margin-top:14px"><b class="h3">ا
     $('#lst').innerHTML = '<span class="muted">نرفع الرخصة…</span>';
     try {
       let blob = file, ext = 'pdf', type = file.type;
-      if (file.type.startsWith('image/')) { const c = await compress(file, { max: 2000, thumb: 0 }); blob = c.full; ext = c.ext; type = c.full.type; }
+      if (file.type.startsWith('image/')) { const c = await compress(file, { max: 2000, thumb: 0, limit: 4.5e6 }); blob = c.full; ext = c.ext; type = c.full.type; }
       else if (file.type !== 'application/pdf') throw new Error('الملف لازم صورة أو PDF');
       const path = `${S.id}/${Date.now()}.${ext}`;
       const { error } = await sb.storage.from('licenses').upload(path, blob, { contentType: type });
       if (error) throw error;
       const r = await sb.rpc('submit_license', { p_path: path, p_expires: exp }); if (r.error) throw r.error;
-      S.license_status = 'pending'; S.license_expires = exp; toast('استلمنا رخصتك'); vLicense();
+      if (!renew) { S.license_status = 'pending'; S.license_expires = exp; } toast(wait ? 'بدّلنا الملف' : 'استلمنا رخصتك'); vLicense();
     } catch (er) { $('#lst').innerHTML = `<span class="err">${esc(errMsg(er))}</span>`; }
   };
 }
@@ -1317,7 +1391,7 @@ async function exportOrders() {
       (o.items || []).map(i => `${i.name}${i.opt ? ' (' + i.opt + ')' : ''} × ${i.qty}`).join(' | '), o.subtotal, o.delivery_fee ?? '', Number(o.subtotal || 0) + Number(o.delivery_fee || 0), o.customer_note, o.decline_reason]));
   const csv = '\ufeff' + rows.map(r => r.map(q).join(',')).join('\r\n');
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
-  a.download = `طلبات-${S.slug}-${new Date().toISOString().slice(0, 10)}.csv`; document.body.appendChild(a); a.click(); a.remove();
+  a.download = `طلبات-${S.slug}-${localDay()}.csv`; document.body.appendChild(a); a.click(); a.remove();
   toast(`صدّرنا ${countAr(data.length, 'طلب')}`);
 }
 

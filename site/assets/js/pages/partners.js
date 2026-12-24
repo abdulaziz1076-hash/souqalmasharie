@@ -1,4 +1,4 @@
-import { sb, $, $$, esc, ic, chrome, qs, EMIRATES, errMsg, busy, toast, waLink, skel, setTitle, sheet, CONFIGURED, countAr, myRole, partnersOpen, SOON } from '../core.js?v=39';
+import { sb, $, $$, esc, ic, chrome, qs, EMIRATES, errMsg, busy, toast, waLink, skel, setTitle, sheet, CONFIGURED, countAr, myRole, partnersOpen, SOON } from '../core.js?v=40';
 
 chrome({ active: 'partners', tab: 'acct', search: false, ad: true });
 setTitle('الشركاء');

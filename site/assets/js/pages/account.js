@@ -1,5 +1,5 @@
-import { sb, $, $$, esc, ic, chrome, money, ago, myRole, logout, fav, me, normPhone, localPhone, toast, sheet, busy, errMsg, confirmBox, waLink, SUPPORT_WHATSAPP, ORDER_STATUS, LEVELS, prodCard, storeCard, bindAdds, bindFavs, loadCats, withRating, STORE_PUBLIC, skel, setTitle, CONFIGURED, countAr , pushCard } from '../core.js?v=39';
-import { supportList, newTicket } from '../support.js?v=39';
+import { sb, $, $$, esc, ic, chrome, money, ago, myRole, logout, fav, me, normPhone, localPhone, toast, sheet, busy, errMsg, confirmBox, waLink, SUPPORT_WHATSAPP, ORDER_STATUS, LEVELS, prodCard, storeCard, bindAdds, bindFavs, loadCats, withRating, STORE_PUBLIC, skel, setTitle, CONFIGURED, countAr , pushCard, siteUrl } from '../core.js?v=40';
+import { supportList, newTicket } from '../support.js?v=40';
 
 chrome({ tab: 'acct', search: false });
 setTitle('حسابي');
@@ -42,8 +42,9 @@ ${r.store ? `<a class="lvlcard" href="/dashboard" style="background:#EAF2EE;bord
 
 <section class="card" style="padding:4px 16px"><div class="menu-list">
 <button id="edit">${ic('edit')}<span class="grow">اسمي ورقم جوالي</span>${ic('fwd', 16)}</button>
+<button id="sec">${ic('lock')}<span class="grow">الإيميل وكلمة المرور</span>${ic('fwd', 16)}</button>
 <button id="sup">${ic('help')}<span class="grow">الدعم الفني (تذاكري)</span>${ic('fwd', 16)}</button>
-${general.match(/<div class="menu-list">([\s\S]*)<\/div><\/div>$/)[1]}
+${general.match(/<div class="menu-list">([\s\S]*)<\/div><\/div>$/)[1].replace(r.store ? /<a href="\/merchants">[\s\S]*?<\/a>/ : /$^/, '')}
 <button id="del" style="color:var(--bad)">${ic('trash')}<span class="grow">${r.store && !r.staff ? 'احذف حسابي ومتجري' : 'احذف حسابي وبياناتي'}</span>${ic('fwd', 16)}</button>
 <button id="out">${ic('logout')}<span class="grow">تسجيل الخروج</span></button></div></section>
 </div>`;
@@ -81,6 +82,7 @@ ${general.match(/<div class="menu-list">([\s\S]*)<\/div><\/div>$/)[1]}
   });
 
   $('#out').onclick = () => logout();
+  $('#sec').onclick = () => securitySheet(r.email || '');
   $('#edit').onclick = () => {
     const s = sheet('بياناتي', `<form class="col" id="pf"><div class="field"><label class="label" for="pn">الاسم</label><input class="input" id="pn" maxlength="60" value="${esc(prof.name || '')}"></div>
 <div class="field"><label class="label" for="pp">الجوال</label><input class="input" id="pp" inputmode="tel" dir="ltr" style="text-align:right" value="${esc(localPhone(prof.phone))}" placeholder="05xxxxxxxx"><span class="hint">يطلع تلقائياً في السلة.</span></div><button class="btn btn-p">احفظ</button></form>`);
@@ -110,6 +112,38 @@ ${general.match(/<div class="menu-list">([\s\S]*)<\/div><\/div>$/)[1]}
     const { error } = await sb.rpc('delete_my_data'); if (error) return toast(errMsg(error), true);
     ['sq_name', 'sq_me', 'sq_area', 'sq_fav_v3'].forEach(k => localStorage.removeItem(k));
     toast('انحذف حسابك'); setTimeout(() => logout(), 900);
+  };
+}
+
+// تغيير الإيميل أو كلمة المرور: لازم كلمة المرور الحالية، عشان لو أحد مسك جواله وهو داخل
+async function securitySheet(email) {
+  const { data: { user } } = await sb.auth.getUser();
+  const google = !(user?.identities || []).some(i => i.provider === 'email') && (user?.app_metadata?.providers || [user?.app_metadata?.provider]).includes('google') && !(user?.app_metadata?.providers || []).includes('email');
+  if (google) return sheet('الإيميل وكلمة المرور', `<p class="lead" style="margin:0;line-height:1.9">أنت تدخل بحساب Google (<b dir="ltr">${esc(email)}</b>)، فكلمة المرور والإيميل تتغير من Google نفسه.</p>`);
+  const pw = (id, l, ac) => `<div class="field"><label class="label" for="${id}">${l}</label><input class="input" id="${id}" type="password" autocomplete="${ac}" required></div>`;
+  const s = sheet('الإيميل وكلمة المرور', `<div class="col" style="gap:14px"><div class="tabs" role="tablist"><button type="button" role="tab" data-k="pw" aria-selected="true">كلمة المرور</button><button type="button" role="tab" data-k="em" aria-selected="false">الإيميل</button></div>
+<form class="col" id="scf" novalidate></form></div>`);
+  const cur = async v => { const { error } = await sb.auth.signInWithPassword({ email, password: v }); return error ? (/invalid/i.test(error.message) ? 'كلمة المرور الحالية غلط' : errMsg(error)) : ''; };
+  let k = 'pw';
+  const draw = () => {
+    $$('[data-k]', s.body).forEach(b => b.setAttribute('aria-selected', b.dataset.k === k));
+    $('#scf', s.body).innerHTML = (k === 'pw' ? pw('sc0', 'كلمة المرور الحالية', 'current-password') + pw('sc1', 'كلمة المرور الجديدة (8 أحرف أو أكثر)', 'new-password')
+      : `<p class="small muted" style="margin:0">إيميلك الحالي: <b dir="ltr">${esc(email)}</b></p><div class="field"><label class="label" for="sc2">الإيميل الجديد</label><input class="input" id="sc2" type="email" autocomplete="email" dir="ltr" style="text-align:right" required></div>` + pw('sc0', 'كلمة المرور الحالية', 'current-password'))
+      + `<div class="err" id="sce" role="alert"></div><button class="btn btn-p">${k === 'pw' ? 'غيّر كلمة المرور' : 'أرسل رسالة التأكيد'}</button><a class="link small" href="/login?reset=1" id="scfg" style="align-self:center">نسيت كلمة المرور الحالية؟</a>`;
+    $('#scfg', s.body).onclick = async e => { e.preventDefault(); const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: siteUrl() + 'login?reset=1' }); toast(error ? errMsg(error) : 'أرسلنا لك رابط على إيميلك تغير منه كلمة المرور', !!error); };
+  };
+  draw();
+  $$('[data-k]', s.body).forEach(b => b.onclick = () => { k = b.dataset.k; draw(); });
+  $('#scf', s.body).onsubmit = async e => {
+    e.preventDefault(); const er = m => { $('#sce', s.body).textContent = m; }, b = e.submitter; er('');
+    const old = $('#sc0', s.body).value, np = $('#sc1', s.body)?.value, ne = $('#sc2', s.body)?.value.trim();
+    if (k === 'em' && !/^\S+@\S+\.\S+$/.test(ne)) return er('اكتب الإيميل صح'); if (k === 'em' && ne.toLowerCase() === email.toLowerCase()) return er('هذا نفس إيميلك الحالي');
+    if (!old) return er('اكتب كلمة المرور الحالية'); if (k === 'pw' && np.length < 8) return er('كلمة المرور الجديدة لازم 8 أحرف أو أكثر'); if (k === 'pw' && np === old) return er('الجديدة نفس الحالية، اختر غيرها');
+    busy(b, true); const bad = await cur(old); if (bad) { busy(b, false); return er(bad); }
+    const { error } = k === 'pw' ? await sb.auth.updateUser({ password: np }) : await sb.auth.updateUser({ email: ne }, { emailRedirectTo: siteUrl() + 'confirmed?chg=1' });
+    busy(b, false); if (error) return er(errMsg(error));
+    if (k === 'pw') { s.close(); return toast('تغيرت كلمة المرور'); }
+    s.close(); sheet('باقي التأكيد', `<div class="col" style="gap:10px;text-align:center;align-items:center"><span class="ring" style="background:var(--licb)">${ic('mail', 30)}</span><p class="lead" style="margin:0;line-height:1.9">أرسلنا رسالة إلى <b dir="ltr">${esc(ne)}</b>، ويمكن توصل رسالة ثانية على إيميلك القديم. أكد من كل رسالة وصلتك.<br>لين تأكد، دخولك يبقى بالإيميل الحالي. ولو طلعت في السبام، انقلها للوارد أول.</p></div>`);
   };
 }
 

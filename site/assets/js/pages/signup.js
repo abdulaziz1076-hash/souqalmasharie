@@ -1,5 +1,5 @@
-import { sb, $, esc, ic, qs, errMsg, busy, loadCats, EMIRATES, normPhone, siteUrl, toast, brand, CONFIGURED, countAr, GOOGLE_LOGIN, GOOGLE_ICON } from '../core.js?v=39';
-import { confirmWait, waiting, stopWaiting } from '../confirm-wait.js?v=39';
+import { sb, $, esc, ic, qs, errMsg, busy, loadCats, EMIRATES, normPhone, siteUrl, toast, brand, CONFIGURED, countAr, GOOGLE_LOGIN, GOOGLE_ICON, localPhone } from '../core.js?v=40';
+import { confirmWait, waiting, stopWaiting } from '../confirm-wait.js?v=40';
 
 // صفحة بدون هيدر كامل: تركيز على التسجيل
 document.body.insertAdjacentHTML('afterbegin', `<header class="hdr"><div class="wrap"><div class="hdr-in">${brand('افتح متجرك')}<span class="grow"></span><a class="acct" href="/login?next=${encodeURIComponent('/signup' + location.search)}">${ic('user', 18)}<span>عندي حساب</span></a></div></div></header>`);
@@ -15,13 +15,15 @@ async function start() {
   if (claim) {
     const { data: ci } = await sb.rpc('claim_info', { p_code: claim });
     CI = ci;
+    // صاحب المتجر فتح نفس الرابط مرة ثانية: نوديه لوحته
+    if (!CI && session) { const { data: mine } = await sb.from('stores').select('id').eq('owner_id', session.user.id).neq('status', 'deleted').maybeSingle(); if (mine) { location.replace('/dashboard'); return; } }
     if (!CI) return claimFail('الرابط غير صحيح، أو المتجر انستلم من قبل. إذا هو متجرك تواصل مع إدارة سوق المشاريع.');
     if (session) return claimLoggedIn(session);
     if (waiting('signup')) return checkEmail(waiting('signup').email);
     return stepAccount();
   }
   if (session) {
-    const { data: st } = await sb.from('stores').select('id').eq('owner_id', session.user.id).maybeSingle();
+    const { data: st } = await sb.from('stores').select('id').eq('owner_id', session.user.id).neq('status', 'deleted').maybeSingle();
     if (st) { location.replace('/dashboard'); return; }
     // أكّد إيميله وفتح الصفحة من جديد: بيانات مشروعه محفوظة، واللوحة تكمّل فتح المتجر
     if (session.user.user_metadata?.pending_store) { stopWaiting(); location.replace('/dashboard'); return; }
@@ -48,7 +50,7 @@ async function stepStore(loggedIn, mail = '') {
     <div class="field"><label class="label" for="n">اسم المشروع</label><input class="input" id="n" required minlength="2" maxlength="60" value="${esc(data.name)}" placeholder="مثال: حلويات أم سالم"></div>
     <div class="field"><label class="label" for="c">التصنيف</label><select class="select" id="c" required><option value="">اختر التصنيف</option>${cats.map(c => `<option value="${c.slug}" ${data.category === c.slug ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></div>
     <div class="field"><label class="label" for="e">الإمارة</label><select class="select" id="e" required><option value="">اختر الإمارة</option>${EMIRATES.map(e => `<option ${data.emirate === e ? 'selected' : ''}>${e}</option>`).join('')}</select></div>
-    <div class="field"><label class="label" for="w">رقم واتساب الطلبات</label><input class="input" id="w" inputmode="tel" dir="ltr" style="text-align:right" placeholder="05xxxxxxxx" value="${esc(data.whatsapp)}" required><span class="hint">الطلبات توصلك على هذا الرقم.</span></div>
+    <div class="field"><label class="label" for="w">رقم واتساب الطلبات</label><input class="input" id="w" inputmode="tel" dir="ltr" style="text-align:right" placeholder="05xxxxxxxx" value="${esc(localPhone(data.whatsapp))}" required><span class="hint">الطلبات توصلك على هذا الرقم.</span></div>
     <div class="err" id="er" role="alert"></div>
     <button class="btn btn-p">${loggedIn ? 'افتح متجري' : 'التالي ←'}</button>
   </form>`);
@@ -84,7 +86,7 @@ function stepAccount() {
     if (!/^\S+@\S+\.\S+$/.test(email)) return $('#er').textContent = 'اكتب الإيميل صح';
     if (password.length < 8) return $('#er').textContent = 'كلمة المرور لازم 8 أحرف أو أكثر';
     const b = ev.submitter; busy(b, true, 'نسوي حسابك…'); $('#er').textContent = '';
-    localStorage.setItem(PK, JSON.stringify(claim ? { claim } : data));
+    localStorage.setItem(PK, JSON.stringify(claim ? { claim, email } : { ...data, email }));
     const pend = claim ? { claim } : { name: data.name, category: data.category, emirate: data.emirate, whatsapp: data.whatsapp };
     const { data: res, error } = await sb.auth.signUp({ email, password, options: { emailRedirectTo: siteUrl() + 'confirmed', data: { pending_store: pend } } });
     busy(b, false);
@@ -106,6 +108,7 @@ async function createStore(btn) {
   // بعد التأكيد ما فيه زر في الصفحة: اللوحة تكمّل فتح المتجر من بياناته المحفوظة
   if (error) { if (!btn) return location.replace('/dashboard'); toast(errMsg(error), true); return; }
   localStorage.removeItem(PK);
+  await sb.auth.updateUser({ data: { pending_store: null } }).catch(() => {}); // خلص، ما ينفتح مرة ثانية بروحه
   location.replace('/dashboard?welcome=1');
 }
 
@@ -114,7 +117,7 @@ function claimFail(m) {
   app.innerHTML = `<div class="wrap sec" style="max-width:560px"><div class="card empty"><b>ما قدرنا نسلمك المتجر</b>${esc(m)}<div style="margin-top:14px"><a class="btn btn-p" href="/">الرئيسية</a></div></div></div>`;
 }
 async function claimLoggedIn(session) {
-  const { data: st } = await sb.from('stores').select('id,name').eq('owner_id', session.user.id).maybeSingle();
+  const { data: st } = await sb.from('stores').select('id,name').eq('owner_id', session.user.id).neq('status', 'deleted').maybeSingle();
   if (!st && qs('auto')) return doClaim();
   shell(1, `<div><h1 class="h2">هذا متجرك</h1><p class="small muted" style="margin:4px 0 0">جاهز ينربط بحسابك.</p></div>${storeBox()}
   ${st ? `<div class="note n-warn small">حسابك <b dir="ltr">${esc(session.user.email)}</b> مربوط بمتجر "${esc(st.name)}". كل حساب له متجر واحد، فاطلع وسجل بإيميل ثاني.</div><button class="btn btn-l" id="lo">اطلع وسجل بإيميل ثاني</button>`
@@ -140,7 +143,7 @@ function claimForm() {
     if (!/^\S+@\S+\.\S+$/.test(email)) return $('#er').textContent = 'اكتب الإيميل صح';
     if (password.length < 8) return $('#er').textContent = 'كلمة المرور لازم 8 أحرف أو أكثر';
     const b = ev.submitter; busy(b, true, 'نجهز حسابك…'); $('#er').textContent = '';
-    localStorage.setItem(PK, JSON.stringify({ claim }));
+    localStorage.setItem(PK, JSON.stringify({ claim, email }));
     const { data: res, error } = await sb.auth.signUp({ email, password, options: { emailRedirectTo: siteUrl() + 'confirmed', data: { pending_store: { claim } } } });
     busy(b, false);
     if (error) { $('#er').innerHTML = /already|registered/i.test(error.message) ? `هذا الإيميل مسجل من قبل. <a href="/login?next=${encodeURIComponent('/signup?claim=' + claim)}">ادخل بحسابك</a> وبعدها تستلم المتجر.` : esc(errMsg(error)); return; }
@@ -158,6 +161,7 @@ async function doClaim() {
     localStorage.removeItem(PK); return;
   }
   localStorage.removeItem(PK);
+  await sb.auth.updateUser({ data: { pending_store: null } }).catch(() => {}); // خلص، ما ينفتح مرة ثانية بروحه
   location.replace('/dashboard?welcome=claim&n=' + encodeURIComponent(st.name));
 }
 

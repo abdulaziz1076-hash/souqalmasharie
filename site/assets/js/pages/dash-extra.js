@@ -1,9 +1,9 @@
 // أجزاء اللوحة اللي ما تتحمل إلا وقت الحاجة: الفواتير، حركة المخزون، الموظفين، شكل الفاتورة، والإعدادات
-import { sb, $, $$, esc, ic, n, money, ago, dateAr, toast, sheet, confirmBox, busy, errMsg, waLink, normPhone, localPhone, copy, siteUrl, countAr, FIN_METHODS, DH } from '../core.js?v=39';
+import { sb, $, $$, esc, ic, n, money, ago, dateAr, toast, sheet, confirmBox, busy, errMsg, waLink, normPhone, localPhone, copy, siteUrl, countAr, FIN_METHODS, DH, parseNum } from '../core.js?v=40';
 
 let X; // سياق اللوحة: المتجر والصلاحيات وأدوات العرض
 export const init = ctx => { X = ctx; };
-const num = v => { const x = String(v ?? '').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace('٫', '.').replace(/[,٬\s]/g, ''); return x === '' ? NaN : Number(x); };
+const num = v => parseNum(v) ?? NaN;
 const day = (d = 0) => new Date(Date.now() + 4 * 36e5 + d * 864e5).toISOString().slice(0, 10); // تاريخ الإمارات
 const r2 = v => Math.round(v * 100) / 100;
 export const invUrl = v => siteUrl() + 'invoice?t=' + encodeURIComponent(v.token);
@@ -73,7 +73,7 @@ export const INV_ST = v => v.status === 'void' ? ['ملغاة', 'b-bad'] : v.sta
 let invF = '';
 export async function finInv(box) {
   const full = X.has('finance');
-  const [{ data, error }, { data: CN }] = await Promise.all([sb.rpc('store_invoices', { p_filter: invF || null, p_limit: 100 }), full ? sb.from('credit_notes').select('*').eq('store_id', X.S.id).order('number', { ascending: false }).limit(100) : { data: [] }]);
+  const [{ data, error }, { data: CN }] = await Promise.all([sb.rpc('store_invoices', { p_filter: invF || null, p_limit: 100, ...inSup() }), full ? sb.from('credit_notes').select('*').eq('store_id', X.S.id).order('number', { ascending: false }).limit(100) : { data: [] }]);
   if (error) throw error;
   if (!box.isConnected) return;
   const F = [['', 'الكل'], ['site', 'من الموقع'], ['manual', 'خارج الموقع'], ['due', 'ما اندفعت']];
@@ -92,7 +92,7 @@ ${full && open ? `${v.source === 'site' && Number(v.delivery_fee) > 0 && v.order
   $$('[data-ei]', box).forEach(b => b.onclick = () => X.errSheet('invoice', get(b.dataset.ei), 'الفاتورة'));
   $$('[data-dc]', box).forEach(b => b.onclick = () => { const v = get(b.dataset.dc); X.voucherSheet('payment', { order: v.order_number, amount: v.delivery_fee, cat: 'توصيل' }); });
   const cx = $('#invCsv', box); if (cx) cx.onclick = async () => {
-    busy(cx, true); const { data: all } = await sb.rpc('store_invoices', { p_limit: 500 }); busy(cx, false);
+    busy(cx, true); const { data: all } = await sb.rpc('store_invoices', { p_limit: 500, ...inSup() }); busy(cx, false);
     const D = { none: 'فاتورة غير ضريبية', simplified: 'فاتورة ضريبية مبسطة', full: 'فاتورة ضريبية' };
     const rows = [['المستند', 'الرقم', 'التاريخ', 'نقطة البيع', 'الطلب', 'العميل', 'المبلغ بدون الضريبة', 'الضريبة', 'الإجمالي', 'المدفوع', 'الباقي', 'الحالة', 'مرجع الفاتورة']]
       .concat((all || []).map(v => [D[v.tax_mode], v.number, String(v.issued_at).slice(0, 10), v.source === 'site' ? 'من الموقع' : v.channel, v.order_number || '', v.customer_name, (v.total - v.vat_amount).toFixed(2), Number(v.vat_amount).toFixed(2), v.total, v.paid, v.status === 'issued' ? r2(v.total - v.paid) : 0, INV_ST(v)[0], '']))
@@ -104,7 +104,7 @@ ${full && open ? `${v.source === 'site' && Number(v.delivery_fee) > 0 && v.order
 const remind = (v, due) => waLink(v.customer_whatsapp, `السلام عليكم${v.customer_name ? ' ' + v.customer_name : ''}، تذكير بباقي مبلغ فاتورة ${v.number} من ${X.S.name}: ${due} درهم.${v.due_date ? ` موعد السداد ${dateAr(v.due_date)}.` : ''}\nالفاتورة: ${invUrl(v)}\nشكراً لك`);
 
 export async function recvBox(el) {
-  const { data } = await sb.rpc('store_receivables');
+  const { data } = await sb.rpc('store_receivables', inSup());
   if (!el || !el.isConnected) return;
   if (!data?.length) { el.innerHTML = ''; return; }
   const t = day(), late = data.filter(r => r.due_date && r.due_date < t);
@@ -114,7 +114,7 @@ ${data.slice(0, 30).map(r => `<div class="row between wrapx" style="gap:8px;padd
   $$('[data-rp]', el).forEach(b => b.onclick = () => { const r = data.find(x => x.invoice_id == b.dataset.rp); paySheet({ ...r, id: r.invoice_id }); });
 }
 export async function channelBox(el, a, b, label) {
-  const { data } = await sb.rpc('sales_by_channel', { p_from: a, p_to: b });
+  const { data } = await sb.rpc('sales_by_channel', { p_from: a, p_to: b, ...inSup() });
   if (!el || !el.isConnected || !data?.length) return;
   const mx = Math.max(...data.map(x => Number(x.total)), 1);
   el.innerHTML = `<div class="card pad col" style="gap:10px"><b class="h3">من وين بعت ${label}</b>${data.map(x => `<div class="col" style="gap:4px"><div class="row between small"><span>${esc(x.channel)} <span class="muted">· ${countAr(x.n, 'فاتورة')}</span></span><b class="num">${money(x.total)}</b></div><div class="bar"><span style="width:${Math.round(x.total / mx * 100)}%"></span></div></div>`).join('')}<span class="tiny muted">مجموع الفواتير الصادرة، حتى اللي ما اندفعت للحين.</span></div>`;
@@ -150,7 +150,9 @@ ${v.paid > 0 ? `<fieldset style="border:0;margin:0;padding:0" class="col"><legen
 
 // ---------- فاتورة يدوية ----------
 const CH = ['واتساب', 'انستقرام', 'تيك توك', 'المحل أو البيت', 'معرض أو سوق'];
+const inSup = () => X.sup ? { p_store: X.S.id } : {}; // المشرف يشوف متجر غيره
 export async function newInvoice() {
+  if (X.supBlock()) return;
   const { data: PR } = await sb.from('products').select('id,name,price,stock,option_groups').eq('store_id', X.S.id).order('sort').limit(500);
   const P = PR || [], chs = [...CH, ...(X.S.inv_prefs?.channels || [])], vat = X.S.vat_status === 'ok';
   const st = { items: [], ch: '', pay: 'full', key: crypto.randomUUID(), force: false };
