@@ -1,4 +1,4 @@
-import { sb, $, $$, esc, ic, chrome, loadCats, skel, prodCard, storeCard, bindAdds, CAT_ICONS, EMIRATES, qs, toast, sheet, setTitle, favItems, fav, myRole, CONFIGURED, countAr } from '../core.js?v=40';
+import { $, $$, esc, ic, chrome, loadCats, skel, skelCards, prio, pageData, prodCard, storeCard, bindAdds, CAT_ICONS, EMIRATES, qs, toast, sheet, setTitle, fav, myRole, CONFIGURED, countAr } from '../core.js?v=41';
 
 const F = { fav: 'المفضلة', today: 'جاهز اليوم', preorder: 'طلب مسبق', offers: 'العروض', licensed: 'مرخص فقط', pickup: 'استلام من الفرع' };
 const st = {
@@ -32,7 +32,7 @@ app.innerHTML = `<div class="wrap mk" style="padding-top:16px">
 
 ${st.q ? `<div class="row small" style="gap:8px;margin-bottom:8px">نتائج البحث عن: <b>${esc(st.q)}</b> <a href="/market" class="small">مسح</a></div>` : ''}
 <p class="small muted" id="count" style="margin:0 0 10px" aria-live="polite"></p>
-<div class="g sm-2 md-3 lg-5" id="grid">${skel(8, 260)}</div>
+<div class="g sm-2 md-3 lg-5" id="grid">${skelCards(8)}</div>
 <div style="text-align:center;padding:18px 0"><button class="btn btn-l" id="more" hidden>اعرض أكثر</button></div>
 </div>`;
 
@@ -60,13 +60,17 @@ function syncUi() {
 }
 function reset() { st.page = 0; st.done = false; ITEMS = []; syncUi(); load(true); }
 
+// رقم الطلب: لو الزائر غيّر الفلتر والقديم للحين يحمل، ناخذ الجديد ونترك القديم
+let RUN = 0;
 async function load(first = false) {
-  if (!CONFIGURED || st.loading || st.done) return;
+  if (!CONFIGURED || st.done || (st.loading && !first)) return;
+  const run = ++RUN;
   st.loading = true; $('#more').hidden = true;
-  if (first) { $('#grid').innerHTML = skel(8, 260); $('#count').textContent = $('#count2').textContent = ''; }
+  if (first) { $('#grid').innerHTML = skelCards(8); $('#count').textContent = $('#count2').textContent = ''; }
   let ids = null;
   if (st.f.includes('fav')) {
     const r = await myRole().catch(() => null); if (r) await fav.sync(r.uid);
+    if (run !== RUN) return;
     ids = fav.all(st.view === 'stores' ? 'store' : 'product');
     if (!ids.length) {
       st.loading = false; st.done = true; ITEMS = [];
@@ -76,20 +80,32 @@ async function load(first = false) {
   }
   const fl = st.f.filter(k => k !== 'fav' && !(st.view === 'stores' && STORE_HIDE.includes(k)));
   const args = { p_q: st.q || null, p_cat: st.cat || null, p_emirate: st.em.join(',') || null, p_filter: fl.join(',') || null, p_sort: st.sort, p_limit: PER, p_offset: st.page * PER, p_ids: ids };
-  const { data, error } = await sb.rpc(st.view === 'stores' ? 'browse_stores' : 'browse_products', args);
-  st.loading = false;
-  if (error) { toast('ما قدرنا نحمل السوق، جرب مرة ثانية', true); return; }
-  const list = data || [];
+  const stores = st.view === 'stores', key = st.view + JSON.stringify(args);
+  // نفس الصفحة شافها قبل شوي؟ تطلع فوراً، وبعدها تتحدث إذا تغير شي
+  let last = null;
+  if (first && !ids) try { const c = JSON.parse(localStorage.getItem('sq_mk') || 'null'); if (c && c.k === key && Date.now() - c.at < 864e5) last = c.d; } catch { }
+  if (last) show(last, true);
+  let list;
+  try { [list] = await Promise.all([pageData(stores ? 'browse_stores' : 'browse_products', args), stores && loadCats()]); }
+  catch { if (run === RUN) { st.loading = false; toast('ما قدرنا نحمل السوق، جرب مرة ثانية', true); if (!last) $('#more').hidden = false; } return; }
+  if (run !== RUN) return;
+  st.loading = false; list = list || [];
+  if (first && !ids && list.length) try { localStorage.setItem('sq_mk', JSON.stringify({ k: key, at: Date.now(), d: list })); } catch { }
+  if (!last || JSON.stringify(last) !== JSON.stringify(list)) { if (last) ITEMS = []; show(list, first); }
+  st.page++; st.done = list.length < PER;
+  $('#more').hidden = st.done; count();
+}
+function count() {
+  const w = st.view === 'stores' ? 'متجر' : 'منتج';
+  $('#count').textContent = $('#count2').textContent = ITEMS.length ? (st.done ? countAr(ITEMS.length, w) : `أكثر من ${countAr(ITEMS.length, w)}`) : '';
+}
+function show(list, first) {
   ITEMS = ITEMS.concat(list);
-  const html = list.map(x => st.view === 'stores' ? storeCard(x) : prodCard(x)).join('');
+  const html = list.map((x, i) => st.view === 'stores' ? storeCard(x) : prodCard(x, { eager: first ? prio(i) : 0 })).join('');
   if (first) $('#grid').innerHTML = '';
   $('#grid').insertAdjacentHTML('beforeend', html);
   if (first && !list.length) $('#grid').innerHTML = `<div class="card empty" style="grid-column:1/-1"><b>ما لقينا نتائج</b>${st.q || st.cat || st.em.length || st.f.length ? 'جرّب كلمة ثانية أو شيل الفلاتر.<div style="margin-top:12px"><a class="btn btn-l" href="/market">شيل الفلاتر</a></div>' : 'السوق في بدايته، المتاجر الأولى قريب.'}</div>`;
   if (st.view === 'products') bindAdds($('#grid'), ITEMS);
-  st.page++; st.done = list.length < PER;
-  $('#more').hidden = st.done;
-  { const w = st.view === 'stores' ? 'متجر' : 'منتج'; $('#count').textContent = ITEMS.length ? (st.done ? countAr(ITEMS.length, w) : `أكثر من ${countAr(ITEMS.length, w)}`) : ''; }
-  $('#count2').textContent = $('#count').textContent;
 }
 
 $$('[data-v]').forEach(b => b.onclick = () => { if (st.view === b.dataset.v) return; st.view = b.dataset.v; st.sort = sorts()[0][0]; if (st.view === 'stores') st.f = st.f.filter(k => !STORE_HIDE.includes(k)); reset(); });
@@ -126,10 +142,10 @@ $('#more').onclick = () => load();
 new IntersectionObserver(es => es.forEach(e => e.isIntersecting && !st.done && ITEMS.length && load()), { rootMargin: '400px' }).observe($('#more').parentElement);
 
 (async () => {
+  syncUi(); load(true); // المنتجات والأقسام مع بعض، مو وحدة ورا الثانية
   CATS = await loadCats();
   $('#cats').innerHTML = `<a class="cat" href="#" data-cat=""><i>${ic('grid', 24)}</i>الكل</a>` + CATS.map(c => `<a class="cat" href="#" data-cat="${c.slug}"><i>${ic(CAT_ICONS[c.slug] || 'grid', 24)}</i>${esc(c.name)}</a>`).join('');
   $$('#cats .cat').forEach(a => a.onclick = e => { e.preventDefault(); st.cat = a.dataset.cat; reset(); });
   syncUi();
   const on = $('#cats .cat.on'); on && on.scrollIntoView({ block: 'nearest', inline: 'center' });
-  load(true);
 })();

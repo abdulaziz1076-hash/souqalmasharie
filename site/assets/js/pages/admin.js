@@ -1,6 +1,6 @@
-import { sb, $, $$, esc, ic, md, copy, money, n, ago, dateAr, toast, sheet, confirmBox, busy, errMsg, waLink, siteUrl, storeUrl, trackUrl, debounce, brand, logout, myRole, stars, EMIRATES, ORDER_STATUS, PLANS, LEVELS, CASE_KINDS, setTitle, CONFIGURED, countAr, viewRouter , pushCard , deliveryGroups, regionsText, planText } from '../core.js?v=40';
-import { TICKET_KINDS } from '../support.js?v=40';
-import { uploadImage } from '../image.js?v=40';
+import { sb, $, $$, esc, ic, md, copy, money, n, ago, dateAr, toast, sheet, confirmBox, busy, errMsg, waLink, siteUrl, storeUrl, trackUrl, debounce, brand, logout, myRole, stars, EMIRATES, ORDER_STATUS, LEVELS, CASE_KINDS, setTitle, CONFIGURED, countAr, viewRouter, pushCard, deliveryGroups, regionsText, planText } from '../core.js?v=41';
+import { TICKET_KINDS } from '../support.js?v=41';
+import { uploadImage } from '../image.js?v=41';
 
 const app = $('#app');
 const TABS = [['home', 'نظرة عامة', 'chart'], ['stores', 'المتاجر', 'store'], ['licenses', 'الرخص', 'shield'], ['orders', 'الطلبات', 'orders'], ['cases', 'المشاكل', 'alert'], ['finance', 'المالية', 'wallet'], ['reviews', 'التقييمات', 'star'], ['partners', 'الشركاء', 'users'], ['blog', 'المدونة', 'edit'], ['tickets', 'التذاكر', 'help'], ['reports', 'البلاغات', 'flag'], ['team', 'الموظفين', 'users'], ['log', 'السجل والنسخ', 'lock'], ['deletions', 'حذف الحسابات', 'trash']];
@@ -106,9 +106,22 @@ ${!s.approved_at ? `<div class="row between small"><span>التجربة تنته
     busy(mk, true); const { data: code, error } = await sb.rpc('admin_claim_code', { p_store: s.id }); busy(mk, false);
     if (error) return toast(errMsg(error), true);
     const link = siteUrl() + 'signup?claim=' + code;
-    const msg = `السلام عليكم، معك إدارة سوق المشاريع 🌿\nنقلنا متجركم "${s.name}" للنسخة الجديدة من الموقع بكل منتجاته.\nافتحوا الرابط، واكتبوا إيميلكم واختاروا كلمة مرور، وتدخلون لوحة متجركم على طول:\n${link}`;
-    $('#claimBox', sh.body).innerHTML = `<div class="col" style="gap:8px"><div class="card small" dir="ltr" style="padding:8px 10px;word-break:break-all;text-align:left">${esc(link)}</div><div class="row wrapx" style="gap:8px">${s.whatsapp ? `<a class="btn btn-wa btn-sm" href="${waLink(s.whatsapp, msg)}" target="_blank" rel="noopener">${ic('wa', 16)} أرسله لصاحب المتجر</a>` : ''}<button class="btn btn-l btn-sm" id="cpc">${ic('copy', 16)} نسخ</button></div><span class="tiny muted">الرابط يشتغل مرة وحدة. إذا سويت رابط جديد، القديم يبطل.</span></div>`;
+    const msg = `السلام عليكم ورحمة الله،
+معك إدارة سوق المشاريع 🌿
+
+يسعدنا نبلغكم إن متجركم "${s.name}" صار جاهز في النسخة الجديدة من الموقع، بكل منتجاته.
+
+لاستلام المتجر افتحوا الرابط، واكتبوا إيميلكم واختاروا كلمة مرور:
+${link}
+
+بعد الدخول، يا ليت تكملون هالبيانات عشان الزبون يطلب منكم بسهولة: رقم الواتساب، طرق الدفع، مناطق التوصيل، ومكونات المنتجات.
+
+وللعلم، هذي نسخة تجريبية ولا زلنا في مرحلة التطوير، فممكن تلاحظون تحديثات أو أشياء تحتاج تحسين. رأيكم يهمنا كثير، وأي ملاحظة أو صعوبة أرسلوها لنا هني ونتابعها معكم.
+
+شاكرين ثقتكم، وبالتوفيق إن شاء الله.`;
+    $('#claimBox', sh.body).innerHTML = `<div class="col" style="gap:8px"><div class="card small" dir="ltr" style="padding:8px 10px;word-break:break-all;text-align:left">${esc(link)}</div><div class="row wrapx" style="gap:8px">${s.whatsapp ? `<a class="btn btn-wa btn-sm" href="${waLink(s.whatsapp, msg)}" target="_blank" rel="noopener">${ic('wa', 16)} أرسله لصاحب المتجر</a>` : ''}<button class="btn btn-l btn-sm" id="cpm">${ic('copy', 16)} نسخ الرسالة مع الرابط</button><button class="btn btn-l btn-sm" id="cpc">${ic('copy', 16)} نسخ الرابط بس</button></div><span class="tiny muted">الرابط يشتغل مرة وحدة. إذا سويت رابط جديد، القديم يبطل.</span></div>`;
     $('#cpc', sh.body).onclick = () => copy(link, 'نسخنا الرابط');
+    $('#cpm', sh.body).onclick = () => copy(msg, 'نسخنا الرسالة');
   };
   const ext = $('#ext', sh.body);
   if (ext) ext.onclick = async () => { const d = new Date(Math.max(Date.now(), new Date(s.trial_ends_at))); d.setDate(d.getDate() + 7); const { error } = await sb.from('stores').update({ trial_ends_at: d.toISOString(), status: s.status === 'expired' ? 'active' : s.status }).eq('id', s.id); if (error) return toast(errMsg(error), true); toast('تمددت التجربة'); sh.close(); reload(); };
@@ -549,7 +562,7 @@ async function vFinance() {
   $$('[data-rc]').forEach(b => b.onclick = async () => { const note = prompt('القرار (يوصل للعميل)'); if (!note) return; const { error } = await sb.rpc('return_action', { p_id: +b.dataset.rc, p_action: 'close', p_note: note }); if (error) return toast(errMsg(error), true); toast('تم'); vFinance(); });
 }
 
-async function vTeam() { const m = await import('./dash-extra.js?v=40'); await m.staffView('platform', (t, s, a = '') => `<div class="row between wrapx" style="gap:10px;margin-bottom:14px"><div><h1 class="h2">${t}</h1><p class="small muted" style="margin:2px 0 0">${s}</p></div>${a}</div>`, 'فريق سوق المشاريع'); }
+async function vTeam() { const m = await import('./dash-extra.js?v=41'); await m.staffView('platform', (t, s, a = '') => `<div class="row between wrapx" style="gap:10px;margin-bottom:14px"><div><h1 class="h2">${t}</h1><p class="small muted" style="margin:2px 0 0">${s}</p></div>${a}</div>`, 'فريق سوق المشاريع'); }
 const V = { team: vTeam, finance: vFinance, home: vHome, stores: vStores, licenses: vLicenses, orders: vOrders, cases: vCases, reviews: vReviews, partners: vPartners, blog: vBlog, tickets: vTickets, reports: vReports, log: vLog, deletions: vDeletions };
 boot();
 

@@ -1,4 +1,4 @@
-import { sb, $, esc, ic, chrome, setCats, pageData, skel, n, prodCard, storeCard, bindAdds, CAT_ICONS, CONFIGURED } from '../core.js?v=40';
+import { $, esc, ic, chrome, setCats, pageData, skel, skelCards, prio, prodCard, storeCard, bindAdds, CAT_ICONS, CONFIGURED } from '../core.js?v=41';
 
 chrome({ tab: 'home', ad: true });
 const app = $('#app');
@@ -9,7 +9,7 @@ app.innerHTML = `
 
 <section class="sec" style="padding-top:18px"><div class="wrap col" style="gap:12px">
   <div class="row between"><h2 class="h2">وصل جديد</h2><a href="/market?sort=new" class="small" style="font-weight:800;color:#8A6510;text-decoration:none">شوف الكل</a></div>
-  <div class="g sm-2 md-3 lg-5" id="newest">${skel(4, 260)}</div>
+  <div class="g sm-2 md-3 lg-5" id="newest">${skelCards(4)}</div>
 </div></section>
 
 <section style="padding-bottom:8px"><div class="wrap col" style="gap:12px">
@@ -48,16 +48,7 @@ async function load() {
   // آخر نسخة شافها الزائر تطلع فوراً، وبعدها تتحدث من السوق
   let last = null; try { last = JSON.parse(localStorage.getItem('sq_home') || 'null'); } catch { }
   if (last && Date.now() - last.at < 864e5) paint(last.d); else last = null;
-  const d = await pageData('home_feed', {}, async () => {
-    const [ct, nw, st, off, td] = await Promise.all([
-      sb.from('categories').select('slug,name,sort').order('sort'),
-      sb.rpc('browse_products', { p_sort: 'new', p_limit: 10 }),
-      sb.rpc('browse_stores', { p_sort: 'top', p_limit: 10 }),
-      sb.rpc('browse_products', { p_filter: 'offers', p_limit: 1 }),
-      sb.rpc('browse_products', { p_filter: 'today', p_sort: 'top', p_limit: 5 })
-    ]);
-    return { cats: ct.data, newest: nw.data, stores: st.data, offer: (off.data || [])[0], today: td.data };
-  });
+  const d = await pageData('home_feed');
   if (!d || (last && JSON.stringify(last.d) === JSON.stringify(d))) return;
   paint(d);
   try { if (d.newest?.length) localStorage.setItem('sq_home', JSON.stringify({ at: Date.now(), d })); } catch { }
@@ -66,7 +57,7 @@ function paint(d) {
   const cats = d.cats || []; setCats(cats);
   $('#cats').innerHTML = `<a class="cat on" href="/market"><i>${ic('grid', 24)}</i>الكل</a>` + cats.map(c => `<a class="cat" href="/market?cat=${c.slug}"><i>${ic(CAT_ICONS[c.slug] || 'grid', 24)}</i>${esc(c.name)}</a>`).join('');
   const products = d.newest || [];
-  $('#newest').innerHTML = products.length ? products.map((p, i) => prodCard(p, { eager: i < 2 })).join('') : '<div class="card empty" style="grid-column:1/-1"><b>السوق في بدايته</b>المنتجات الأولى قريب.</div>';
+  $('#newest').innerHTML = products.length ? products.map((p, i) => prodCard(p, { eager: prio(i) })).join('') : '<div class="card empty" style="grid-column:1/-1"><b>السوق في بدايته</b>المنتجات الأولى قريب.</div>';
   bindAdds($('#newest'), products);
   const stores = d.stores || [];
   $('#stores').innerHTML = stores.map(s => storeCard(s)).join('');

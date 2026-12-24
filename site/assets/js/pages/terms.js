@@ -1,4 +1,4 @@
-import { $, chrome, SUPPORT_EMAIL, VERSION_NOTE } from '../core.js?v=40';
+import { $, chrome, SUPPORT_EMAIL, VERSION_NOTE } from '../core.js?v=41';
 
 chrome({ tab: 'acct', search: false, ad: true });
 const S = (t, b) => `<section class="col" style="gap:6px"><h2 class="h3">${t}</h2><p style="margin:0;line-height:1.95;color:var(--ink2)">${b}</p></section>`;

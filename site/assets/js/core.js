@@ -1,12 +1,12 @@
 // سوق المشاريع — الأساسيات المشتركة لكل الصفحات (النسخة 2.1)
-import { createClient } from '../vendor/supabase.js?v=40';
-import * as CFG from './config.js?v=40';
+import { createClient } from '../vendor/supabase.js?v=41';
+import * as CFG from './config.js?v=41';
 const { SUPABASE_URL, SUPABASE_ANON_KEY, SUPPORT_WHATSAPP, SUPPORT_EMAIL, SITE_URL, ADSENSE_CLIENT, GOOGLE_LOGIN } = CFG;
 // أي شي ثانوي (إحصائيات، إعلانات، تخزين) ينتظر لين تخلص الصفحة، عشان ما يبطّئ أول فتحة
 export const later = (fn, ms = 1500) => { const go = () => setTimeout(() => (window.requestIdleCallback || setTimeout)(fn), ms); document.readyState === 'complete' ? go() : addEventListener('load', go, { once: true }); };
 // Google Analytics
 if (CFG.GA_ID && !/^(localhost|127\.)/.test(location.hostname)) {
-  later(() => { const g = document.createElement('script'); g.async = true; g.src = 'https://www.googletagmanager.com/gtag/js?id=' + CFG.GA_ID; document.head.appendChild(g); });
+  later(() => { const g = document.createElement('script'); g.async = true; g.src = 'https://www.googletagmanager.com/gtag/js?id=' + CFG.GA_ID; document.head.appendChild(g); }, 2500);
   window.dataLayer = window.dataLayer || []; window.gtag = function () { dataLayer.push(arguments); }; gtag('js', new Date()); gtag('config', CFG.GA_ID, { anonymize_ip: true });
 }
 
@@ -59,10 +59,17 @@ later(async () => {
 }, 2500);
 // ملفات الموقع تنحفظ في الجهاز بعد أول زيارة، فتفتح الصفحات بعدها فوراً (sw.js)
 if ('serviceWorker' in navigator && location.protocol === 'https:') later(() => navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => { }), 3000);
-// نداء واحد للصفحة كاملة، ولو قاعدة البيانات للحين ما تحدثت نرجع للطريقة القديمة
-export async function pageData(fn, args, old) {
+// بيانات الصفحة: رأس الصفحة (HTML) يطلبها قبل ما ينزل ملف البرمجة، فنستلمها جاهزة. وإذا ما فيه، نطلبها هني
+const early = (fn, args) => {
+  const k = fn + '?' + new URLSearchParams(Object.entries(args).filter(([, v]) => v != null)), P = window.__pre, p = P && P[k];
+  if (p) delete P[k];
+  return p || null;
+};
+export async function pageData(fn, args = {}) {
+  const got = await early(fn, args); if (got) return got;
   const { data, error } = await sb.rpc(fn, args);
-  return error ? old() : data;
+  if (error) throw error;
+  return data;
 }
 export const VERSION_NOTE = 'نسخة تجريبية للتطوير';
 
@@ -438,8 +445,10 @@ export function img(u, alt, { sizes = '(min-width:1100px) 25vw, 50vw', cls = '',
   if (!u) return '';
   const t = thumb(u);
   // في البطاقات المصغرة (480px) تكفي وتخفف التحميل كثير
-  if (small) return `<img src="${esc(t)}" alt="${esc(alt || '')}" ${eager ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async" class="${cls}" onerror="this.onerror=null;if(this.src!=='${esc(u)}')this.src='${esc(u)}'">`;
-  return `<img src="${esc(full ? u : t)}" srcset="${esc(t)} 480w, ${esc(u)} 1200w" sizes="${esc(sizes)}" alt="${esc(alt || '')}" ${eager ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async" class="${cls}" onerror="this.onerror=null;if(this.src!=='${esc(u)}'){this.removeAttribute('srcset');this.src='${esc(u)}'}">`;
+  // eager: 2 = أول ما يشوفه الزائر (أولوية عالية)، 1 = اللي تحته مباشرة، 0 = لين يوصل لها
+  const pr = Number(eager) > 1 || eager === true ? 'fetchpriority="high" decoding="sync"' : eager ? 'decoding="async"' : 'loading="lazy" decoding="async"';
+  if (small) return `<img src="${esc(t)}" alt="${esc(alt || '')}" ${pr} class="${cls}" onerror="this.onerror=null;if(this.src!=='${esc(u)}')this.src='${esc(u)}'">`;
+  return `<img src="${esc(full ? u : t)}" srcset="${esc(t)} 480w, ${esc(u)} 1200w" sizes="${esc(sizes)}" alt="${esc(alt || '')}" ${pr} class="${cls}" onerror="this.onerror=null;if(this.src!=='${esc(u)}'){this.removeAttribute('srcset');this.src='${esc(u)}'}">`;
 }
 export const initial = name => esc((String(name || '؟').trim()[0]) || '؟');
 
@@ -543,7 +552,8 @@ ${brand()}
     w.innerHTML = '<div class="note n-warn">الموقع غير مربوط بقاعدة البيانات. افتح <b>assets/js/config.js</b> وحط رابط Supabase والمفتاح العام.</div>';
     hdr.after(w);
   }
-  if (ad) later(ads, 3500);
+  // الإعلانات ثقيلة (أثقل من الموقع كله)، فتنزل مع أول لمسة أو بعد 6 ثواني
+  if (ad) { const go = () => { EV.forEach(e => removeEventListener(e, go)); ads(); }, EV = ['scroll', 'pointerdown', 'keydown']; later(() => EV.forEach(e => addEventListener(e, go, { passive: true })), 1500); later(go, 6000); }
   myRole().then(r => {
     if (!r) return;
     $$('[data-auth]').forEach(e => e.hidden = false);
@@ -586,6 +596,16 @@ ${showStore ? `<a href="/store/${encodeURIComponent(s.slug)}" class="tiny muted 
 <div class="row between" style="margin-top:auto;gap:6px"><span><span class="price">${p.price != null ? money(p.price) : '<span class="small">اسأل عن السعر</span>'}</span>${off ? ` <span class="oldp">${money(p.old_price)}</span>` : ''}</span>
 ${s.mode === 'closed' || soldOut ? '' : needsOpt ? `<a class="addb" href="${productUrl(p.id)}" aria-label="اختر نوع ${esc(p.name)}">${ic('plus', 18)}</a>` : `<button class="addb" data-add="${p.id}" aria-label="أضف ${esc(p.name)} للسلة">${ic('plus', 18)}</button>`}</div></div></article>`;
 }
+// يختار أولوية الصورة حسب ترتيب البطاقة في الشاشة
+export const prio = i => i < 4 ? 2 : i < 8 ? 1 : 0;
+export const skelCards = n => Array.from({ length: n }, () => '<div class="card pcard" aria-hidden="true"><div class="im sk"></div><div class="bd sk-b"><i class="sk"></i><i class="sk"></i><i class="sk"></i></div></div>').join('');
+// لمس منتج: نحفظ صورته المصغرة عشان تطلع فوراً في صفحته، ونبدأ ننزل الكبيرة قبل ما تفتح
+document.addEventListener('pointerdown', e => {
+  const a = e.target.closest?.('.pcard a[href^="/product/"]'), im = a && a.closest('.pcard').querySelector('.im img'); if (!im) return;
+  const t = im.getAttribute('src'), id = a.getAttribute('href').split('/')[2];
+  try { sessionStorage.setItem('sq_pv', JSON.stringify({ id, t })); } catch { }
+  new Image().src = t.replace(/_t(\.\w+)(\?.*)?$/, '$1');
+}, { passive: true });
 export function bindAdds(root, list) {
   $$('[data-add]', root).forEach(b => b.onclick = () => {
     const p = list.find(x => x.id === b.dataset.add); if (!p) return;
@@ -597,13 +617,14 @@ const TINTS = ['#E9F2EC', '#F4EBD9', '#EAEFF4', '#F3E6E1', '#ECEAF3', '#E6F0EE']
 export const tint = id => TINTS[Number(id || 0) % TINTS.length];
 
 // ---------- التصنيفات ----------
-let CATS = JSON.parse(sessionStorage.getItem('sq_cats2') || 'null');
-export const setCats = c => { if (c?.length) { CATS = c; try { sessionStorage.setItem('sq_cats2', JSON.stringify(c)); } catch { } } };
+let CATS = null, CATP = null;
+try { const c = JSON.parse(localStorage.getItem('sq_cats3') || 'null'); if (c && Date.now() - c.at < 6 * 36e5) CATS = c.d; } catch { }
+export const setCats = c => { if (c?.length) { CATS = c; try { localStorage.setItem('sq_cats3', JSON.stringify({ at: Date.now(), d: c })); } catch { } } };
 export const catName = slug => (CATS || []).find(c => c.slug === slug)?.name || '';
 export async function loadCats() {
   if (CATS) return CATS;
-  const { data } = await sb.from('categories').select('slug,name,sort').order('sort');
-  CATS = data || []; if (CATS.length) sessionStorage.setItem('sq_cats2', JSON.stringify(CATS)); return CATS;
+  CATP ||= sb.from('categories').select('slug,name,sort').order('sort').then(({ data }) => { CATP = null; if (data?.length) setCats(data); return data || []; });
+  return CATP;
 }
 
 export const STORE_PUBLIC = 'id,slug,name,tagline,category,emirate,area,logo_url,cover_url,mode,license_status,is_featured,plan,level,rating_sum,rating_count,orders_done,created_at';

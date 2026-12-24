@@ -1,6 +1,6 @@
 // ضغط الصور في المتصفح قبل الرفع: صورة كاملة (حد أقصى 1200px) + مصغرة (480px)
 // النتيجة WebP بجودة عالية وحجم صغير (غالباً 60–180KB للكاملة و 15–40KB للمصغرة)
-import { sb } from './core.js?v=40';
+import { sb } from './core.js?v=41';
 
 function loadImage(file) {
   return new Promise((res, rej) => {

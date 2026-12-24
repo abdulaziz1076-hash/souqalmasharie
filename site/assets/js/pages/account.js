@@ -1,5 +1,5 @@
-import { sb, $, $$, esc, ic, chrome, money, ago, myRole, logout, fav, me, normPhone, localPhone, toast, sheet, busy, errMsg, confirmBox, waLink, SUPPORT_WHATSAPP, ORDER_STATUS, LEVELS, prodCard, storeCard, bindAdds, bindFavs, loadCats, withRating, STORE_PUBLIC, skel, setTitle, CONFIGURED, countAr , pushCard, siteUrl } from '../core.js?v=40';
-import { supportList, newTicket } from '../support.js?v=40';
+import { sb, $, $$, esc, ic, chrome, ago, myRole, logout, fav, me, normPhone, localPhone, toast, sheet, busy, errMsg, confirmBox, waLink, SUPPORT_WHATSAPP, ORDER_STATUS, LEVELS, prodCard, storeCard, bindAdds, loadCats, withRating, STORE_PUBLIC, skel, setTitle, CONFIGURED, countAr, pushCard, siteUrl } from '../core.js?v=41';
+import { supportList, newTicket } from '../support.js?v=41';
 
 chrome({ tab: 'acct', search: false });
 setTitle('حسابي');

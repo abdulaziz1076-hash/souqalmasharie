@@ -1,9 +1,9 @@
-import { sb, $, $$, esc, ic, chrome, money, img, initial, tint, cart, toast, sheet, share, track, waLink, qs, catName, loadCats, MODES, visitor, errMsg, busy, storeUrl, setTitle, prodCard, bindAdds, favBtn, bindFavs, licBadge, levelBadge, stars, productUrl, CONFIGURED, countAr, pathParam , openInfo, DAYS_AR, timeAr , returnText, payText, payNames, deliveryHtml, pageData } from '../core.js?v=40';
-import { showMap, gmaps } from '../map.js?v=40';
+import { sb, $, $$, esc, ic, chrome, money, img, initial, tint, cart, toast, sheet, share, track, waLink, qs, catName, loadCats, MODES, visitor, errMsg, busy, storeUrl, setTitle, prodCard, bindAdds, favBtn, bindFavs, licBadge, levelBadge, stars, productUrl, CONFIGURED, countAr, pathParam, openInfo, DAYS_AR, timeAr, returnText, payText, payNames, deliveryHtml, pageData, skelCards } from '../core.js?v=41';
+import { showMap, gmaps } from '../map.js?v=41';
 
 chrome({ active: 'market', tab: 'market', search: false });
 const app = $('#app');
-app.innerHTML = `<div class="sk" style="height:200px;border-radius:0"></div><div class="wrap" style="padding-top:16px"><div class="sk" style="height:90px;margin-bottom:14px"></div><div class="g sm-2 md-3 lg-4">${'<div class="sk" style="height:240px"></div>'.repeat(4)}</div></div>`;
+app.innerHTML = `<div class="sk" style="height:200px;border-radius:0"></div><div class="wrap" style="padding-top:16px"><div class="sk" style="height:90px;margin-bottom:14px"></div><div class="g sm-2 md-3 lg-4">${skelCards(4)}</div></div>`;
 
 let S, LOC = null, PRODUCTS = [], REVIEWS = [], section = '', term = '';
 const slug = pathParam('store') || qs('s'), id = qs('id');
@@ -11,17 +11,7 @@ if (qs('p')) location.replace(productUrl(qs('p')));
 else if (CONFIGURED) init();
 
 async function init() {
-  const [pg] = await Promise.all([pageData('store_page', slug ? { p_slug: slug } : { p_id: Number(id) || 0 }, async () => {
-    let q = sb.from('stores').select('*');
-    q = slug ? q.eq('slug', slug) : q.eq('id', Number(id) || 0);
-    const { data: s } = await q.maybeSingle(); if (!s) return null;
-    const [{ data: products }, { data: loc }, { data: revs }] = await Promise.all([
-      sb.rpc('browse_products', { p_store: s.id, p_sort: 'top', p_limit: 60 }),
-      sb.from('store_locations').select('lat,lng,note').eq('store_id', s.id).maybeSingle(),
-      sb.from('reviews').select('rating,comment,author,reply,created_at').eq('store_id', s.id).order('created_at', { ascending: false }).limit(20)
-    ]);
-    return { s, products, loc, revs };
-  }), loadCats()]);
+  const [pg] = await Promise.all([pageData('store_page', slug ? { p_slug: slug } : { p_id: Number(id) || 0 }), loadCats()]);
   if (!pg) {
     app.innerHTML = `<div class="wrap sec"><div class="card empty"><b>المتجر غير متاح</b>يمكن الرابط غلط، أو المتجر متوقف حالياً.<div style="margin-top:14px"><a class="btn btn-p" href="/market">ارجع للسوق</a></div></div></div>`;
     setTitle('المتجر غير متاح'); return;
@@ -119,7 +109,7 @@ function render() {
 function drawProducts() {
   const t = term.toLowerCase();
   const list = PRODUCTS.filter(p => (!section || p.section === section) && (!t || p.name.toLowerCase().includes(t)));
-  $('#prods').innerHTML = list.length ? list.map(p => prodCard(p, { showStore: false })).join('')
+  $('#prods').innerHTML = list.length ? list.map((p, i) => prodCard(p, { showStore: false, eager: i < 2 ? 2 : i < 6 ? 1 : 0 })).join('')
     : `<div class="card empty" style="grid-column:1/-1"><b>${PRODUCTS.length ? 'ما فيه نتائج' : 'المنتجات قريباً'}</b>${PRODUCTS.length ? 'جرّب كلمة ثانية' : 'تقدر تسأل المتجر عن المتوفر.'}</div>`;
   bindAdds($('#prods'), list);
   $$('#prods [data-add]').forEach(b => b.addEventListener('click', () => setTimeout(cartBar, 0)));

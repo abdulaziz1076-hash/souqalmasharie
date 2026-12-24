@@ -61,7 +61,6 @@ main{flex:1}
 .btn-g{background:var(--gold);color:var(--g)!important}
 .btn-o{background:#fff;border:1.5px solid var(--g);color:var(--g)!important}
 .btn-l{background:var(--sand);color:var(--g)!important}
-.btn-w{background:#fff;color:var(--g)!important}
 .btn-wa{background:#1F8F55;color:#fff!important}
 .btn-bad{background:var(--badb);color:var(--bad)!important}
 .btn-sm{min-height:38px;padding:0 12px;font-size:13.5px;border-radius:10px}
@@ -110,13 +109,11 @@ main{flex:1}
 .logo{display:flex;align-items:center;gap:10px;text-decoration:none;color:#fff!important;flex:none}
 .logo img{height:44px;width:auto;display:block}
 .logo-sub{font-size:12px;color:#CFE0D6;font-weight:700;border-inline-start:1px solid rgba(255,255,255,.25);padding-inline-start:10px}
-.logo-m{width:38px;height:38px;border-radius:10px;background:var(--cream);border:2px solid var(--gold);display:flex;align-items:center;justify-content:center;color:var(--g);font-weight:800;font-size:18px;flex:none}
 .logo b{font-size:16.5px;display:block;line-height:1.3}
 .logo small{font-size:11px;color:#CFE0D6;display:block}
 .nav a{color:#E4EEE8!important;text-decoration:none;font-weight:700;font-size:14px;padding:8px 12px;border-radius:10px}
 .nav a.on,.nav a:hover{background:rgba(212,175,55,.18);color:var(--gold2)!important}
 .hdr .ibtn{background:transparent;border-color:rgba(255,255,255,.25);color:#fff;position:relative}
-.pill{display:flex;align-items:center;height:36px;padding:0 12px;border-radius:18px;border:1px solid var(--gold);color:var(--gold2)!important;font-size:12.5px;font-weight:800;text-decoration:none;white-space:nowrap}
 .hsearch{display:flex;align-items:center;gap:8px;height:44px;border-radius:12px;background:#fff;padding:0 12px;color:#6B746F}
 .hsearch input{flex:1;min-width:0;border:0;outline:0;background:transparent;font-size:15px;height:42px}
 .hsearch-d{width:300px;background:rgba(255,255,255,.1);color:#CFE0D6}
@@ -142,7 +139,7 @@ body.has-bn{padding-bottom:calc(var(--bn) + env(safe-area-inset-bottom))}
 .ftr-g{display:grid;grid-template-columns:repeat(3,1fr);gap:4px 10px}
 .ftr-col{display:flex;flex-direction:column}
 .ftr-col strong{display:block;color:#fff;font-size:13px;margin-bottom:4px}
-.ftr-col a{font-size:12px!important;line-height:1.95}
+.ftr-col a{font-size:12px!important;line-height:2.15}
 .ftr-col a:hover{color:var(--gold2)!important}
 .ftr-brand{grid-column:1/-1;display:flex;align-items:center;gap:12px;padding-bottom:10px;margin-bottom:6px;border-bottom:1px solid rgba(255,255,255,.1)}
 .ftr-brand img{width:56px;height:auto;flex:none}
@@ -202,8 +199,9 @@ body.has-bn{padding-bottom:calc(var(--bn) + env(safe-area-inset-bottom))}
 .n-gold{background:var(--licb);color:#5A430A}
 
 /* تحميل وحالات فارغة */
-.sk{background:linear-gradient(90deg,#EEE8DD 25%,#F6F2EA 37%,#EEE8DD 63%);background-size:400% 100%;animation:sk 1.3s ease infinite;border-radius:12px}
-@keyframes sk{0%{background-position:100% 50%}100%{background-position:0 50%}}
+.sk{background:#EEE8DD;animation:sk .9s ease-in-out infinite alternate;border-radius:12px}
+.pcard .im.sk{border-radius:0}.sk-b .sk{height:21px;border-radius:7px}.sk-b .sk:nth-child(2){height:18px;width:70%}.sk-b .sk:nth-child(3){height:38px;width:45%}
+@keyframes sk{to{opacity:.55}}
 .empty{text-align:center;padding:36px 16px;color:var(--mute)}
 .empty b{display:block;color:var(--g);font-size:16px;margin-bottom:6px}
 
@@ -238,7 +236,6 @@ body.has-bn{padding-bottom:calc(var(--bn) + env(safe-area-inset-bottom))}
 .menu-list a,.menu-list button{display:flex;align-items:center;gap:12px;padding:14px 4px;border-bottom:1px solid #F0EBE2;text-decoration:none;color:var(--ink);font-weight:700;font-size:15px;background:none;border-inline:0;border-top:0;width:100%;cursor:pointer;text-align:right}
 .menu-list a:last-child,.menu-list button:last-child{border-bottom:0}
 .menu-list svg{color:var(--g)}
-.ord{display:flex;flex-direction:column;gap:10px}
 .thumbs{display:flex;gap:8px;flex-wrap:wrap}
 .thumbs .t{position:relative;width:76px;height:76px;border-radius:10px;overflow:hidden;background:var(--sand)}
 .thumbs .t img{width:100%;height:100%;object-fit:cover}
@@ -338,9 +335,6 @@ body.has-bn{padding-bottom:calc(var(--bn) + env(safe-area-inset-bottom))}
 .sticky-buy{position:sticky;bottom:calc(var(--bn) + env(safe-area-inset-bottom));z-index:30;background:#fff;border-top:1px solid var(--line);padding:12px 16px;display:flex;gap:10px;align-items:center;box-shadow:0 -4px 16px rgba(15,61,46,.06)}
 .gallery{position:relative;background:var(--sand);aspect-ratio:1/1;overflow:hidden;border-radius:16px}
 .gallery img{width:100%;height:100%;object-fit:cover}
-.gallery .dots{position:absolute;bottom:10px;left:0;right:0;display:flex;justify-content:center;gap:6px}
-.gallery .dots button{width:10px;height:10px;border-radius:50%;border:0;padding:0;background:rgba(255,255,255,.6);cursor:pointer}
-.gallery .dots button.on{background:#fff}
 .thumbrow{display:flex;gap:8px;margin-top:8px}
 .thumbrow button{width:64px;height:64px;border-radius:10px;overflow:hidden;border:2px solid transparent;padding:0;cursor:pointer;background:var(--sand)}
 .thumbrow button.on{border-color:var(--g)}
@@ -354,7 +348,6 @@ body.has-bn{padding-bottom:calc(var(--bn) + env(safe-area-inset-bottom))}
 .ocard .oh{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid #EFEBE4}
 .ocard .ob{padding:12px 14px;display:flex;flex-direction:column;gap:10px}
 .lvlcard{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:14px;background:#FBF4DC;border:1px solid #EEDB9C;color:#4F3B06;text-decoration:none}
-.adslot{min-height:90px;margin:16px 0}
 .review{display:flex;flex-direction:column;gap:6px;padding:12px 0;border-bottom:1px solid #F0EBE2}
 .review:last-child{border-bottom:0}
 .review .rp{background:var(--cream);border-radius:10px;padding:8px 10px;font-size:13px}
@@ -427,7 +420,7 @@ body.has-bn{padding-bottom:calc(var(--bn) + env(safe-area-inset-bottom))}
 .dlv-t{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff}
 .dlv-r{display:flex;gap:12px;align-items:baseline;padding:7px 10px}.dlv-r+.dlv-r{border-top:1px solid #F0EBE2}
 .dlv-r b{flex:none;min-width:62px;color:var(--g)}.dlv-r span{color:var(--ink2,#3A4540)}
-.dlv-c{display:flex;flex-wrap:wrap;gap:6px}.dlv-c span{display:inline-flex;align-items:center;gap:4px;background:var(--sand);color:var(--g);border-radius:99px;padding:3px 10px;font-size:12px;font-weight:700}
+
 .dlv-x{display:flex;align-items:center;gap:6px;color:var(--mute)}
 
 /* اختيار يوم التوصيل */
@@ -438,7 +431,7 @@ body.has-bn{padding-bottom:calc(var(--bn) + env(safe-area-inset-bottom))}
 .days label:has(:checked){border-color:var(--g);background:var(--g);color:#CFE0D6}.days label:has(:checked) b{color:#fff}
 .days label:has(:focus-visible){outline:3px solid var(--gold);outline-offset:2px}
 /* لوحة المتجر: مجموعات القائمة وبنود التوصيل */
-.dnav .ngt{font-size:11.5px;font-weight:800;color:var(--mute);padding:12px 12px 2px}.dnav .ngt:first-child{padding-top:0}
+
 .zone{border:1.5px solid var(--line2);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:12px;background:#fff}
 .picks{display:flex;flex-wrap:wrap;gap:6px}
 .picks label{position:relative;border:1.5px solid var(--line2);border-radius:99px;padding:6px 12px;font-size:13px;font-weight:700;cursor:pointer;background:#fff;color:var(--ink)}
@@ -467,7 +460,6 @@ b.clamp1,strong.clamp1,.col>.clamp1{max-width:100%;display:block}
 .pcard .price{white-space:nowrap}.pcard .price .small{font-size:12px}
 .tabs{min-width:0}.tabs button{min-width:0;padding:4px 6px;line-height:1.35}
 input[type=time].input{padding-inline:10px;font-size:15px}
-.off-t{direction:rtl}
 .savebar{position:sticky;bottom:calc(var(--bn) + env(safe-area-inset-bottom));z-index:5;margin-inline:-16px;padding:10px 16px;background:var(--cream);border-top:1px solid var(--line)}
 .how{display:flex;flex-direction:row;align-items:flex-start;gap:12px}
 .meta{display:flex;flex-wrap:wrap;gap:4px 14px}.meta span{display:inline-flex;align-items:center;gap:4px}
@@ -518,3 +510,4 @@ input[type=time].input{padding-inline:10px;font-size:15px}
 .note.n-info .badge.b-new{background:#fff}.push-card>.badge{align-self:flex-start}
 .thumbs .t button:not(.add){width:30px;height:30px}
 .sup :is(#niF,#niH,[data-nv],[data-ee],[data-ei],[data-vo],[data-dc],[data-rp],#finBody [data-pay],#cntBox,#vatEdit,#vatOff,#needAcc){display:none!important}
+#count,.mk-sub{min-height:22px}

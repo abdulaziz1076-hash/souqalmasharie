@@ -1,23 +1,17 @@
-import { sb, $, $$, esc, ic, chrome, qs, money, img, thumb, initial, tint, cart, toast, sheet, share, track, waLink, visitor, errMsg, busy, storeUrl, productUrl, setTitle, prodCard, bindAdds, favBtn, bindFavs, licBadge, levelBadge, stars, ALLERGENS, FOOD_CATS, MODES, dayAr, optGroups, optLabel, exFor, kindOf, CONFIGURED, countAr, pathParam , returnText, payText, isOffer, deliveryHtml, pageData } from '../core.js?v=40';
+import { sb, $, $$, esc, ic, chrome, qs, money, img, thumb, initial, tint, cart, toast, sheet, share, track, waLink, visitor, errMsg, busy, storeUrl, setTitle, prodCard, bindAdds, favBtn, bindFavs, licBadge, levelBadge, stars, ALLERGENS, dayAr, optGroups, optLabel, exFor, kindOf, CONFIGURED, pathParam, returnText, payText, isOffer, deliveryHtml, pageData } from '../core.js?v=41';
 
 chrome({ active: 'market', tab: 'market', search: false });
 const app = $('#app');
-app.innerHTML = `<div class="wrap g prod-layout" style="padding-top:16px;gap:16px"><div class="sk" style="aspect-ratio:1/1"></div><div class="col"><div class="sk" style="height:40px"></div><div class="sk" style="height:120px"></div><div class="sk" style="height:200px"></div></div></div>`;
+// جاي من بطاقة المنتج؟ صورته المصغرة محفوظة عندنا، نطلعها فوراً لين توصل الكبيرة
+let pv = ''; try { const v = JSON.parse(sessionStorage.getItem('sq_pv') || 'null'); if (v && v.id === (pathParam('product') || qs('id'))) pv = v.t; } catch { }
+app.innerHTML = `<div class="wrap g prod-layout" style="padding-top:16px;gap:16px"><div class="gallery${pv ? '' : ' sk'}">${pv ? `<img src="${esc(pv)}" alt="" decoding="sync">` : ''}</div><div class="col"><div class="sk" style="height:40px"></div><div class="sk" style="height:120px"></div><div class="sk" style="height:200px"></div></div></div>`;
 const id = pathParam('product') || qs('id');
 let P, S, qty = 1, picks = null, shown = 0;
 
 if (CONFIGURED) init();
 async function init() {
   if (!/^[0-9a-f-]{36}$/i.test(id || '')) return gone();
-  const pg = await pageData('product_page', { p_id: id }, async () => {
-    const { data: p } = await sb.from('products').select('*').eq('id', id).maybeSingle(); if (!p) return null;
-    const { data: s } = await sb.from('stores').select('*').eq('id', p.store_id).maybeSingle(); if (!s) return null;
-    const [{ data: more }, { data: revs }] = await Promise.all([
-      sb.rpc('browse_products', { p_store: s.id, p_sort: 'new', p_limit: 9 }),
-      sb.from('reviews').select('rating,comment,author,reply,created_at,product_ids').eq('store_id', s.id).order('created_at', { ascending: false }).limit(40)
-    ]);
-    return { p, s, more, revs };
-  });
+  const pg = await pageData('product_page', { p_id: id });
   if (!pg) return gone();
   const { p, s, more, revs } = pg;
   P = p; S = s;
@@ -63,7 +57,7 @@ function render() {
 <nav class="small muted" aria-label="المسار" style="margin-bottom:10px"><a href="/market">السوق</a> / <a href="${storeUrl(S.slug)}">${esc(S.name)}</a></nav>
 <div class="g prod-layout" style="gap:18px">
 <div>
-  <div class="gallery">${imgs.length ? `<img id="gimg" src="${esc(imgs[0])}" alt="${esc(P.name)}" fetchpriority="high">` : `<span class="ph" style="background:${tint(S.id)};font-size:60px">${initial(P.name)}</span>`}
+  <div class="gallery">${imgs.length ? `<img id="gimg" src="${esc(imgs[0])}" alt="${esc(P.name)}" fetchpriority="high" style="background:center/cover no-repeat url(&quot;${esc(thumb(imgs[0]))}&quot;)">` : `<span class="ph" style="background:${tint(S.id)};font-size:60px">${initial(P.name)}</span>`}
     <div style="position:absolute;top:10px;left:10px;display:flex;gap:8px"><button class="ibtn" id="shareP" aria-label="مشاركة" style="border:0;background:rgba(255,255,255,.94)">${ic('share', 18)}</button></div>
     ${favBtn('product', P.id, P.name).replace('class="favb', 'style="top:10px;left:62px;width:44px;height:44px;border-radius:12px" class="favb')}
     ${imgs.length > 1 ? `<span style="position:absolute;bottom:10px;right:10px;background:rgba(15,61,46,.85);color:#fff;font-size:12px;font-weight:700;border-radius:12px;padding:2px 10px" id="gcount">1 / ${imgs.length}</span>` : ''}
@@ -130,7 +124,7 @@ ${canBuy ? `<div class="sticky-buy sm-only"><div class="qty"><button data-q="1" 
   const c = $('[data-c]'); if (c) c.onclick = () => track(S.id, 'contact');
   $('#rep').onclick = report;
   bindFavs(app);
-  function showImg(k) { shown = k; $('#gimg').src = imgs[k]; $$('[data-g]').forEach((b, j) => b.classList.toggle('on', j === k)); const gc = $('#gcount'); if (gc) gc.textContent = `${k + 1} / ${imgs.length}`; }
+  function showImg(k) { shown = k; const G = $('#gimg'); G.style.backgroundImage = `url("${thumb(imgs[k])}")`; G.src = imgs[k]; $$('[data-g]').forEach((b, j) => b.classList.toggle('on', j === k)); const gc = $('#gcount'); if (gc) gc.textContent = `${k + 1} / ${imgs.length}`; }
 }
 
 function report() {
