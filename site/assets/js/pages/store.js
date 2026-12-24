@@ -1,5 +1,5 @@
-import { sb, $, $$, esc, ic, chrome, money, img, initial, tint, cart, toast, sheet, share, track, waLink, qs, catName, loadCats, MODES, visitor, errMsg, busy, storeUrl, setTitle, prodCard, bindAdds, favBtn, bindFavs, licBadge, levelBadge, stars, productUrl, CONFIGURED, countAr, pathParam , openInfo, DAYS_AR, timeAr , returnText, deliveryHtml } from '../core.js?v=36';
-import { showMap, gmaps } from '../map.js?v=36';
+import { sb, $, $$, esc, ic, chrome, money, img, initial, tint, cart, toast, sheet, share, track, waLink, qs, catName, loadCats, MODES, visitor, errMsg, busy, storeUrl, setTitle, prodCard, bindAdds, favBtn, bindFavs, licBadge, levelBadge, stars, productUrl, CONFIGURED, countAr, pathParam , openInfo, DAYS_AR, timeAr , returnText, deliveryHtml, pageData } from '../core.js?v=38';
+import { showMap, gmaps } from '../map.js?v=38';
 
 chrome({ active: 'market', tab: 'market', search: false });
 const app = $('#app');
@@ -11,21 +11,22 @@ if (qs('p')) location.replace(productUrl(qs('p')));
 else if (CONFIGURED) init();
 
 async function init() {
-  await loadCats();
-  let q = sb.from('stores').select('*');
-  q = slug ? q.eq('slug', slug) : q.eq('id', Number(id) || 0);
-  const { data } = await q.maybeSingle();
-  if (!data) {
+  const [pg] = await Promise.all([pageData('store_page', slug ? { p_slug: slug } : { p_id: Number(id) || 0 }, async () => {
+    let q = sb.from('stores').select('*');
+    q = slug ? q.eq('slug', slug) : q.eq('id', Number(id) || 0);
+    const { data: s } = await q.maybeSingle(); if (!s) return null;
+    const [{ data: products }, { data: loc }, { data: revs }] = await Promise.all([
+      sb.rpc('browse_products', { p_store: s.id, p_sort: 'top', p_limit: 60 }),
+      sb.from('store_locations').select('lat,lng,note').eq('store_id', s.id).maybeSingle(),
+      sb.from('reviews').select('rating,comment,author,reply,created_at').eq('store_id', s.id).order('created_at', { ascending: false }).limit(20)
+    ]);
+    return { s, products, loc, revs };
+  }), loadCats()]);
+  if (!pg) {
     app.innerHTML = `<div class="wrap sec"><div class="card empty"><b>المتجر غير متاح</b>يمكن الرابط غلط، أو المتجر متوقف حالياً.<div style="margin-top:14px"><a class="btn btn-p" href="/market">ارجع للسوق</a></div></div></div>`;
     setTitle('المتجر غير متاح'); return;
   }
-  S = data;
-  const [{ data: prods }, { data: loc }, { data: revs }] = await Promise.all([
-    sb.rpc('browse_products', { p_store: S.id, p_sort: 'top', p_limit: 60 }),
-    sb.from('store_locations').select('lat,lng,note').eq('store_id', S.id).maybeSingle(),
-    sb.from('reviews').select('rating,comment,author,reply,created_at').eq('store_id', S.id).order('created_at', { ascending: false }).limit(20)
-  ]);
-  PRODUCTS = prods || []; LOC = loc || null; REVIEWS = revs || [];
+  S = pg.s; PRODUCTS = pg.products || []; LOC = pg.loc || null; REVIEWS = pg.revs || [];
   setTitle(S.name);
   const md = document.querySelector('meta[name=description]'); if (md) md.content = (S.tagline || S.about || `${S.name} في سوق المشاريع`).slice(0, 160);
   render();
@@ -67,9 +68,9 @@ function render() {
     ${S.tagline ? `<p class="lead" style="margin:0">${esc(S.tagline)}</p>` : ''}
     ${S.notice || S.mode !== 'open' ? `<div class="note ${S.mode === 'closed' ? 'n-bad' : 'n-warn'}">${S.mode === 'closed' ? `المتجر مغلق مؤقتاً${S.closed_until ? ' لين ' + new Date(S.closed_until).toLocaleDateString('ar-AE', { day: 'numeric', month: 'long' }) : ''}. تقدر تتصفح، بس الطلبات متوقفة.` : S.mode === 'busy' ? 'عليه ضغط طلبات الحين، يمكن يتأخر التجهيز.' : ''}${S.notice ? `<div>${esc(S.notice)}</div>` : ''}</div>` : ''}
     <div class="row wrapx small muted" style="gap:6px 16px">${info.map(([i, t]) => `<span class="row" style="gap:5px">${i}${esc(t)}</span>`).join('')}${S.orders_done ? `<span class="row" style="gap:5px">${ic('check', 16)}${countAr(S.orders_done, 'طلب')} مكتمل</span>` : ''}</div>
-    <div class="row wrapx" style="gap:8px">
-      ${S.whatsapp ? `<a class="btn btn-wa grow" style="min-width:150px" href="${waLink(S.whatsapp, `السلام عليكم، شفت متجركم "${S.name}" في سوق المشاريع`)}" target="_blank" rel="noopener" data-contact>${ic('wa')} اسأل المتجر</a>` : ''}
-      <button class="btn btn-l" id="shareBtn">${ic('share', 18)} مشاركة</button>
+    <div class="row wrapx st-act" style="gap:8px">
+      ${S.whatsapp ? `<a class="btn btn-wa grow" style="min-width:130px" href="${waLink(S.whatsapp, `السلام عليكم، شفت متجركم "${S.name}" في سوق المشاريع`)}" target="_blank" rel="noopener" data-contact>${ic('wa')} اسأل المتجر</a>` : ''}
+      <button class="btn btn-l" id="shareBtn" aria-label="مشاركة">${ic('share', 18)}<span>مشاركة</span></button>
       <span style="position:relative;width:48px;height:48px">${favBtn('store', S.id, S.name).replace('class="favb', 'style="top:0;left:0;width:48px;height:48px;border-radius:12px;border:1px solid var(--line2)" class="favb')}</span>
     </div>
   </div>

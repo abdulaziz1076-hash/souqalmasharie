@@ -1,6 +1,28 @@
-// سوق المشاريع: استقبال التنبيهات على الجوال
+// سوق المشاريع: التنبيهات على الجوال + حفظ ملفات الموقع في الجهاز
+const CACHE = 'souq-files-1';
 self.addEventListener('install', () => self.skipWaiting());
-self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
+self.addEventListener('activate', e => e.waitUntil((async () => {
+  for (const k of await caches.keys()) if (k.startsWith('souq-') && k !== CACHE) await caches.delete(k);
+  await self.clients.claim();
+})()));
+// ملفات التصميم والبرمجة والخط والصور الثابتة بس. الصفحات والطلبات والبيانات ما تنحفظ أبداً
+self.addEventListener('fetch', e => {
+  const u = new URL(e.request.url);
+  if (e.request.method !== 'GET' || u.origin !== self.location.origin || !u.pathname.startsWith('/assets/')) return;
+  e.respondWith((async () => {
+    const c = await caches.open(CACHE), hit = await c.match(e.request);
+    const net = fetch(e.request).then(async r => {
+      if (r.ok && r.status === 200) {
+        // نسخة جديدة من نفس الملف: نشيل القديمة
+        if (!hit) for (const k of await c.keys()) if (new URL(k.url).pathname === u.pathname) await c.delete(k);
+        await c.put(e.request, r.clone());
+      }
+      return r;
+    });
+    if (hit) { e.waitUntil(net.catch(() => { })); return hit; }
+    return net;
+  })());
+});
 self.addEventListener('push', e => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch (_) { d = { title: e.data && e.data.text() }; }

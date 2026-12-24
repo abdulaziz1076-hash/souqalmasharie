@@ -1,4 +1,4 @@
-import { sb, $, $$, esc, ic, chrome, qs, money, img, thumb, initial, tint, cart, toast, sheet, share, track, waLink, visitor, errMsg, busy, storeUrl, productUrl, setTitle, prodCard, bindAdds, favBtn, bindFavs, licBadge, levelBadge, stars, ALLERGENS, FOOD_CATS, MODES, dayAr, optGroups, optLabel, exFor, kindOf, CONFIGURED, countAr, pathParam , returnText, deliveryHtml } from '../core.js?v=36';
+import { sb, $, $$, esc, ic, chrome, qs, money, img, thumb, initial, tint, cart, toast, sheet, share, track, waLink, visitor, errMsg, busy, storeUrl, productUrl, setTitle, prodCard, bindAdds, favBtn, bindFavs, licBadge, levelBadge, stars, ALLERGENS, FOOD_CATS, MODES, dayAr, optGroups, optLabel, exFor, kindOf, CONFIGURED, countAr, pathParam , returnText, deliveryHtml, pageData } from '../core.js?v=38';
 
 chrome({ active: 'market', tab: 'market', search: false });
 const app = $('#app');
@@ -8,19 +8,23 @@ let P, S, qty = 1, picks = null, shown = 0;
 
 if (CONFIGURED) init();
 async function init() {
-  const { data: p } = /^[0-9a-f-]{36}$/i.test(id || '') ? await sb.from('products').select('*').eq('id', id).maybeSingle() : { data: null };
-  if (!p) return gone();
-  const { data: s } = await sb.from('stores').select('*').eq('id', p.store_id).maybeSingle();
-  if (!s) return gone();
+  if (!/^[0-9a-f-]{36}$/i.test(id || '')) return gone();
+  const pg = await pageData('product_page', { p_id: id }, async () => {
+    const { data: p } = await sb.from('products').select('*').eq('id', id).maybeSingle(); if (!p) return null;
+    const { data: s } = await sb.from('stores').select('*').eq('id', p.store_id).maybeSingle(); if (!s) return null;
+    const [{ data: more }, { data: revs }] = await Promise.all([
+      sb.rpc('browse_products', { p_store: s.id, p_sort: 'new', p_limit: 9 }),
+      sb.from('reviews').select('rating,comment,author,reply,created_at,product_ids').eq('store_id', s.id).order('created_at', { ascending: false }).limit(40)
+    ]);
+    return { p, s, more, revs };
+  });
+  if (!pg) return gone();
+  const { p, s, more, revs } = pg;
   P = p; S = s;
   setTitle(P.name + ' · ' + S.name);
   const md = document.querySelector('meta[name=description]'); if (md) md.content = (P.description || `${P.name} من ${S.name}`).slice(0, 160);
   render();
   track(S.id, 'product_view', P.id);
-  const [{ data: more }, { data: revs }] = await Promise.all([
-    sb.rpc('browse_products', { p_store: S.id, p_sort: 'new', p_limit: 9 }),
-    sb.from('reviews').select('rating,comment,author,reply,created_at,product_ids').eq('store_id', S.id).order('created_at', { ascending: false }).limit(40)
-  ]);
   const others = (more || []).filter(x => x.id !== P.id).slice(0, 8);
   if (others.length) {
     $('#more').innerHTML = `<div class="row between" style="margin-bottom:10px"><h2 class="h2">من نفس المتجر</h2><a href="${storeUrl(S.slug)}" class="small" style="font-weight:800">كل المنتجات</a></div><div class="g sm-2 md-4">${others.map(x => prodCard(x, { showStore: false })).join('')}</div>`;
@@ -69,7 +73,7 @@ function render() {
   <div class="col" style="gap:8px">
     <div class="row wrapx" style="gap:6px">${P.section ? `<span class="badge b-new">${esc(P.section)}</span>` : ''}${soldOut ? '<span class="badge b-bad">غير متوفر</span>' : P.prep_days > 0 ? `<span class="badge b-gold">${ic('clock', 12)} طلب مسبق</span>` : closed ? '<span class="badge b-bad">المتجر مغلق مؤقتاً</span>' : '<span class="badge b-ok">متوفر اليوم</span>'}${P.stock != null && P.stock > 0 && P.stock <= 5 ? `<span class="badge b-warn">باقي ${P.stock} بس</span>` : ''}</div>
     <h1 class="h1" style="font-size:26px">${esc(P.name)}</h1>
-    <div class="row" style="gap:8px;align-items:baseline"><span class="price" style="font-size:24px">${P.price != null ? money(P.price) : 'اسأل عن السعر'}</span>${off ? `<span class="oldp" style="font-size:15px">${money(P.old_price)}</span><span class="badge b-gold">-${off}%</span>` : ''}</div>
+    <div class="row" style="gap:8px;align-items:baseline"><span class="price" style="font-size:24px">${P.price != null ? money(P.price) : 'اسأل عن السعر'}</span>${off ? `<span class="oldp" style="font-size:15px">${money(P.old_price)}</span><span class="badge b-gold">خصم ${off}%</span>` : ''}</div>
     ${P.description ? `<p style="margin:0;white-space:pre-line;line-height:1.9;color:var(--ink2)">${esc(P.description)}</p>` : ''}
   </div>
 

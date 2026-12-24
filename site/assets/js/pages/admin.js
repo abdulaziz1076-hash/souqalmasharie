@@ -1,10 +1,14 @@
-import { sb, $, $$, esc, ic, md, copy, money, n, ago, dateAr, toast, sheet, confirmBox, busy, errMsg, waLink, siteUrl, storeUrl, trackUrl, debounce, brand, logout, myRole, stars, EMIRATES, ORDER_STATUS, PLANS, LEVELS, CASE_KINDS, setTitle, CONFIGURED, countAr, viewRouter , pushCard , deliveryGroups, regionsText, planText } from '../core.js?v=36';
-import { TICKET_KINDS } from '../support.js?v=36';
-import { uploadImage } from '../image.js?v=36';
+import { sb, $, $$, esc, ic, md, copy, money, n, ago, dateAr, toast, sheet, confirmBox, busy, errMsg, waLink, siteUrl, storeUrl, trackUrl, debounce, brand, logout, myRole, stars, EMIRATES, ORDER_STATUS, PLANS, LEVELS, CASE_KINDS, setTitle, CONFIGURED, countAr, viewRouter , pushCard , deliveryGroups, regionsText, planText } from '../core.js?v=38';
+import { TICKET_KINDS } from '../support.js?v=38';
+import { uploadImage } from '../image.js?v=38';
 
 const app = $('#app');
-const TABS = [['home', 'نظرة عامة', 'chart'], ['stores', 'المتاجر', 'store'], ['licenses', 'الرخص', 'shield'], ['orders', 'الطلبات', 'orders'], ['cases', 'المشاكل', 'alert'], ['finance', 'المالية', 'wallet'], ['reviews', 'التقييمات', 'star'], ['partners', 'الشركاء', 'users'], ['blog', 'المدونة', 'edit'], ['tickets', 'التذاكر', 'help'], ['reports', 'البلاغات', 'flag'], ['log', 'سجل الإدارة', 'lock'], ['deletions', 'حذف الحسابات', 'trash']];
+const TABS = [['home', 'نظرة عامة', 'chart'], ['stores', 'المتاجر', 'store'], ['licenses', 'الرخص', 'shield'], ['orders', 'الطلبات', 'orders'], ['cases', 'المشاكل', 'alert'], ['finance', 'المالية', 'wallet'], ['reviews', 'التقييمات', 'star'], ['partners', 'الشركاء', 'users'], ['blog', 'المدونة', 'edit'], ['tickets', 'التذاكر', 'help'], ['reports', 'البلاغات', 'flag'], ['team', 'الموظفين', 'users'], ['log', 'السجل والنسخ', 'lock'], ['deletions', 'حذف الحسابات', 'trash']];
 const STATUS = { active: ['ظاهر', 'b-ok'], disabled: ['مخفي من التاجر', 'b-warn'], suspended: ['موقوف', 'b-bad'], expired: ['انتهت التجربة', 'b-bad'], deleted: ['محذوف', 'b-bad'] };
+// موظف المنصة يشوف أقسامه بس. والمالك (بدون perms) يشوف كل شي
+const NEEDP = { stores: 'stores', licenses: 'stores', orders: 'orders', cases: 'orders', finance: 'finance', reviews: 'support', partners: 'content', blog: 'content', tickets: 'support', reports: 'support', team: 'owner', log: 'owner', deletions: 'owner' };
+let AP = null;
+const allow = v => !AP || !NEEDP[v] || AP.includes(NEEDP[v]);
 let CUR = () => 'home';
 let OV = {};
 
@@ -13,13 +17,14 @@ async function boot() {
   if (!CONFIGURED) { app.innerHTML = '<div class="wrap sec"><div class="note n-warn">الموقع غير مربوط بقاعدة البيانات.</div></div>'; return; }
   const { data: { session } } = await sb.auth.getSession();
   if (!session) { location.replace('/login?next=/admin'); return; }
-  const { data: me } = await sb.from('admin_users').select('user_id').eq('user_id', session.user.id).maybeSingle();
+  const { data: me } = await sb.from('admin_users').select('*').eq('user_id', session.user.id).maybeSingle();
   if (!me) { app.innerHTML = `<div class="wrap sec" style="max-width:560px"><div class="card empty"><b>هذي الصفحة للإدارة بس</b>حسابك (${esc(session.user.email)}) ما عنده صلاحية إدارة.<div style="margin-top:12px"><a class="btn btn-p" href="/dashboard">لوحة متجري</a></div></div></div>`; return; }
+  AP = me.perms || null;
   document.body.insertAdjacentHTML('afterbegin', `<header class="hdr"><div class="wrap"><div class="hdr-in">${brand('الإدارة')}<span class="grow"></span><button class="acct" id="lo">${ic('logout', 16)}<span>خروج</span></button></div></div></header>`);
   $('#lo').onclick = () => logout();
   if (!await mfaGate()) return;
-  app.innerHTML = `<div class="wrap dash"><nav class="dnav">${TABS.map(([k, l, i]) => `<a href="#${k}" data-nav="${k}">${ic(i, 19)}<span>${l}</span><span class="dot" data-b="${k}"></span></a>`).join('')}</nav>
-  <div><nav class="scroll-x lt-lg" style="margin-bottom:14px">${TABS.map(([k, l]) => `<a class="chip" href="#${k}" data-nav="${k}">${l} <span class="cnt" style="position:static" data-b="${k}"></span></a>`).join('')}</nav><section id="view"></section></div></div>`;
+  app.innerHTML = `<div class="wrap dash"><nav class="dnav">${TABS.filter(t => allow(t[0])).map(([k, l, i]) => `<a href="#${k}" data-nav="${k}">${ic(i, 19)}<span>${l}</span><span class="dot" data-b="${k}"></span></a>`).join('')}</nav>
+  <div><nav class="scroll-x lt-lg" style="margin-bottom:14px">${TABS.filter(t => allow(t[0])).map(([k, l]) => `<a class="chip" href="#${k}" data-nav="${k}">${l} <span class="cnt" style="position:static" data-b="${k}"></span></a>`).join('')}</nav><section id="view"></section></div></div>`;
   CUR = viewRouter('admin', V, route); await badges(); route();
 }
 async function badges() {
@@ -32,14 +37,15 @@ function route() {
   const v = CUR();
   $$('[data-nav]').forEach(a => a.classList.toggle('on', a.dataset.nav === v));
   $('#view').innerHTML = '<div class="sk" style="height:200px"></div>';
+  if (!allow(v)) { $('#view').innerHTML = '<div class="card empty"><b>هذا القسم مقفل عليك</b>مالك المنصة هو اللي يعطي الصلاحيات.</div>'; return; }
   V[v]().catch(e => $('#view').innerHTML = `<div class="card empty"><b>صار خطأ</b>${esc(errMsg(e))}</div>`);
 }
 const H = (t, s = '') => `<div style="margin-bottom:14px"><h1 class="h2">${t}</h1>${s ? `<p class="small muted" style="margin:2px 0 0">${s}</p>` : ''}</div>`;
 
 async function vHome() {
   await badges();
-  const c = (v, l, h, warn) => `<a class="card kpi" href="${h}" style="text-decoration:none;${warn && v ? 'border-color:#E9C98F;background:#FFFBF2' : ''}"><span>${l}</span><b class="num">${n(v)}</b></a>`;
-  const { data: P } = await sb.rpc('admin_platform_stats');
+  const c = (v, l, h, warn) => !allow(h.slice(1)) ? '' : `<a class="card kpi" href="${h}" style="text-decoration:none;${warn && v ? 'border-color:#E9C98F;background:#FFFBF2' : ''}"><span>${l}</span><b class="num">${n(v)}</b></a>`;
+  const { data: P } = AP ? { data: null } : await sb.rpc('admin_platform_stats');
   if (CUR() !== 'home') return;
   const k = (v, l, sub) => `<div class="card kpi"><span>${l}</span><b class="num">${n(v)}</b>${sub ? `<span class="tiny muted">${sub}</span>` : ''}</div>`;
   const plat = P ? `<h2 class="h3" style="margin:4px 0 10px">مين يستخدم المنصة</h2><div class="g sm-2 lg-4" style="gap:12px;margin-bottom:18px">
@@ -54,7 +60,7 @@ ${c(OV.licenses_pending, 'رخص تنتظر المراجعة', '#licenses', 1)}$
 ${c(OV.cases_escalated, 'مشاكل محولة للإدارة', '#cases', 1)}${c(OV.deletions, 'طلبات حذف حساب', '#deletions', 1)}${c(OV.stores_unclaimed, 'متاجر بدون صاحب', '#stores', 1)}${c(OV.partners_active, 'شركاء في الدليل', '#partners')}
 ${c(OV.orders_7d, 'طلبات آخر 7 أيام', '#orders')}${c(OV.delivered_7d, 'انسلمت آخر 7 أيام', '#orders')}${c(OV.views_7d, 'زيارات متاجر آخر 7 أيام', '#stores')}${c(OV.cases_open, 'مشاكل مفتوحة', '#cases')}
 </div>
-<div class="note n-info small" style="margin-top:14px">المتاجر اللي ما لها صاحب (المنقولة من النسخة الأولى) تلقاها في <a href="#stores">المتاجر</a> بعلامة "بدون صاحب". افتح المتجر واضغط "رابط التسليم" وأرسله لصاحبه.</div>`;
+<div class="note n-info small" style="margin-top:14px" ${allow('stores') ? '' : 'hidden'}>المتاجر اللي ما لها صاحب (المنقولة من النسخة الأولى) تلقاها في <a href="#stores">المتاجر</a> بعلامة "بدون صاحب". افتح المتجر واضغط "رابط التسليم" وأرسله لصاحبه.</div>`;
   pushCard($('#pushBox'), { title: 'تنبيهات الإدارة على جوالك', why: 'يوصلك إشعار بالتذاكر والبلاغات والرخص ومشاكل الطلبات' });
 }
 
@@ -196,7 +202,7 @@ async function vOrders() {
   const { data: st } = ids.length ? await sb.from('stores').select('id,name').in('id', ids) : { data: [] };
   const sm = Object.fromEntries(st.map(s => [s.id, s.name]));
   $('#view').innerHTML = `${H('الطلبات', 'آخر 100 طلب في المنصة')}
-<div class="card tscroll"><table class="tbl"><thead><tr><th>الرقم</th><th>المتجر</th><th>المنتجات</th><th>المجموع</th><th>الحالة</th><th>الوقت</th><th></th></tr></thead><tbody>
+<div class="card tscroll"><table class="tbl wide"><thead><tr><th>الرقم</th><th>المتجر</th><th>المنتجات</th><th>المجموع</th><th>الحالة</th><th>الوقت</th><th></th></tr></thead><tbody>
 ${data.length ? data.map(o => `<tr><td class="num">${esc(o.number)}</td><td>${esc(sm[o.store_id] || '')}</td><td class="small">${o.items.map(i => `${i.qty}× ${esc(i.name)}`).join('، ')}</td><td class="num">${o.subtotal > 0 ? money(o.subtotal) : '—'}</td><td><span class="badge ${ORDER_STATUS[o.status][1]}">${ORDER_STATUS[o.status][0]}</span></td><td class="small muted nowrap">${ago(o.created_at)}</td><td><button class="btn btn-l btn-sm" data-o="${o.id}">الملف</button></td></tr>`).join('') : '<tr><td colspan="7" class="muted" style="text-align:center">ما فيه طلبات بعد</td></tr>'}
 </tbody></table></div>`;
   $$('[data-o]').forEach(b => b.onclick = () => orderSheet(data.find(o => o.id === b.dataset.o), sm));
@@ -459,10 +465,30 @@ function postSheet(p) {
 async function vLog() {
   const { data, error } = await sb.from('admin_log').select('*').order('created_at', { ascending: false }).limit(200); if (error) throw error;
   const A = { 'stores.update': 'تعديل متجر', 'stores.delete': 'حذف متجر', 'products.update': 'تعديل منتج', 'products.delete': 'حذف منتج', 'license_requests.update': 'مراجعة رخصة', 'store_claims.insert': 'رابط تسليم', 'store_claims.update': 'رابط تسليم', 'order_cases.update': 'قرار مشكلة', 'reviews.update': 'إخفاء/إظهار تقييم', 'posts.insert': 'موضوع جديد', 'posts.update': 'تعديل موضوع', 'posts.delete': 'حذف موضوع', 'partners.insert': 'إضافة شريك', 'partners.update': 'تعديل شريك', 'partner_applications.update': 'طلب شراكة', 'reports.update': 'بلاغ' };
-  $('#view').innerHTML = `${H('سجل الإدارة', 'كل تعديل يسويه مشرف ينحفظ هني تلقائياً، وما ينحذف')}
-<div class="card tscroll"><table class="tbl"><thead><tr><th>الوقت</th><th>العملية</th><th>رقم</th><th>التغيير</th></tr></thead><tbody>
+  $('#view').innerHTML = `${H('السجل والنسخ الاحتياطي', 'كل تعديل يسويه مشرف ينحفظ هني تلقائياً، وما ينحذف')}
+<section class="card pad col" id="bk" style="gap:10px;margin-bottom:16px"></section>
+<div class="card tscroll"><table class="tbl wide"><thead><tr><th>الوقت</th><th>العملية</th><th>رقم</th><th>التغيير</th></tr></thead><tbody>
 ${data.length ? data.map(l => `<tr><td class="small muted nowrap">${ago(l.created_at)}</td><td>${A[l.action] || esc(l.action)}</td><td class="num small">${esc(l.target || '')}</td><td class="small" dir="ltr" style="text-align:left;max-width:380px;word-break:break-word">${esc(JSON.stringify(l.details || {})).slice(0, 220)}</td></tr>`).join('') : '<tr><td colspan="4" class="muted" style="text-align:center">ما فيه عمليات بعد</td></tr>'}
 </tbody></table></div>`;
+  backups();
+}
+
+// ---------- النسخ الاحتياطي ----------
+async function backups() {
+  const box = $('#bk'); if (!box) return;
+  const { data, error } = await sb.rpc('admin_backups');
+  if (error) { box.innerHTML = '<b class="h3">النسخ الاحتياطي</b><span class="small muted">شغّل تحديث قاعدة البيانات 44 عشان يشتغل.</span>'; return; }
+  const last = data[0], old = !last || Date.now() - new Date(last.at) > 2 * 864e5;
+  box.innerHTML = `<div class="row between wrapx" style="gap:8px"><b class="h3">النسخ الاحتياطي</b><span class="badge ${old ? 'b-bad' : 'b-ok'}">${last ? 'آخر نسخة ' + ago(last.at) : 'ما فيه نسخة'}</span></div>
+<p class="small muted" style="margin:0;line-height:1.8">نسخة تلقائية كل يوم الساعة 3:10 الفجر، ونحتفظ بآخر 7 أيام. نزّل نسخة على جهازك كل أسبوع. الملف فيه بيانات عملاء، احفظه في مكان خاص.</p>
+<div class="col" style="gap:0">${data.map(b => `<div class="row between wrapx" style="gap:8px;padding:9px 0;border-top:1px solid var(--line)"><span class="col" style="gap:2px"><b class="small">${dateAr(b.day)}</b><span class="tiny muted">${countAr(b.orders || 0, 'طلب')} · ${countAr(b.products || 0, 'منتج')} · ${countAr(b.stores || 0, 'متجر')}</span></span><button class="btn btn-l btn-sm" data-bk="${b.day}">${ic('download', 15)} نزّل</button></div>`).join('')}</div>
+<button class="btn btn-o btn-sm" id="bkNow" style="align-self:flex-start">${ic('plus', 15)} خذ نسخة الحين</button>`;
+  $('#bkNow').onclick = async e => { busy(e.target, true); const { error } = await sb.rpc('admin_backup_now'); if (error) { busy(e.target, false); return toast(errMsg(error), true); } toast('انحفظت نسخة جديدة'); backups(); };
+  $$('[data-bk]', box).forEach(b => b.onclick = async () => {
+    busy(b, true); const { data: d, error } = await sb.rpc('admin_backup_get', { p_day: b.dataset.bk }); busy(b, false);
+    if (error) return toast(errMsg(error), true);
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(d)], { type: 'application/json' })); a.download = `souq-backup-${b.dataset.bk}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5e3);
+  });
 }
 
 // ---------- طلبات حذف الحساب ----------
@@ -523,7 +549,8 @@ async function vFinance() {
   $$('[data-rc]').forEach(b => b.onclick = async () => { const note = prompt('القرار (يوصل للعميل)'); if (!note) return; const { error } = await sb.rpc('return_action', { p_id: +b.dataset.rc, p_action: 'close', p_note: note }); if (error) return toast(errMsg(error), true); toast('تم'); vFinance(); });
 }
 
-const V = { finance: vFinance, home: vHome, stores: vStores, licenses: vLicenses, orders: vOrders, cases: vCases, reviews: vReviews, partners: vPartners, blog: vBlog, tickets: vTickets, reports: vReports, log: vLog, deletions: vDeletions };
+async function vTeam() { const m = await import('./dash-extra.js?v=38'); await m.staffView('platform', (t, s, a = '') => `<div class="row between wrapx" style="gap:10px;margin-bottom:14px"><div><h1 class="h2">${t}</h1><p class="small muted" style="margin:2px 0 0">${s}</p></div>${a}</div>`, 'فريق سوق المشاريع'); }
+const V = { team: vTeam, finance: vFinance, home: vHome, stores: vStores, licenses: vLicenses, orders: vOrders, cases: vCases, reviews: vReviews, partners: vPartners, blog: vBlog, tickets: vTickets, reports: vReports, log: vLog, deletions: vDeletions };
 boot();
 
 const __st = document.createElement('style'); __st.textContent = '.prose{line-height:2;color:var(--ink2)}.prose h2,.prose h3{margin:14px 0 6px;color:var(--g)}.prose p{margin:0 0 10px}.prose ul{padding-inline-start:20px}'; document.head.appendChild(__st);

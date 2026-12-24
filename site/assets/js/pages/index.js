@@ -1,4 +1,4 @@
-import { sb, $, esc, ic, chrome, loadCats, skel, n, prodCard, storeCard, bindAdds, CAT_ICONS, CONFIGURED } from '../core.js?v=36';
+import { sb, $, esc, ic, chrome, setCats, pageData, skel, n, prodCard, storeCard, bindAdds, CAT_ICONS, CONFIGURED } from '../core.js?v=38';
 
 chrome({ tab: 'home', ad: true });
 const app = $('#app');
@@ -26,7 +26,7 @@ app.innerHTML = `
   <h2 class="h2">كيف تطلب؟</h2>
   <div class="g sm-2 lg-4" style="gap:12px">
     ${[['grid', 'تختار من السوق', 'منتجات من مشاريع منزلية في كل الإمارات.'], ['cart', 'ترسل الطلب', 'تختار التوصيل أو الاستلام، وبدون حساب إذا تبي.'], ['check', 'المتجر يأكد ويحدد الموعد', 'لأن أغلب المشاريع تحضّر بالطلب.'], ['truck', 'تتابع لين يوصلك', 'كل خطوة تتحدث في رابط طلبك.']]
-      .map(([i, t, d], k) => `<div class="card pad row" style="align-items:flex-start;gap:12px"><span class="ring" style="width:44px;height:44px;background:var(--licb);position:relative">${ic(i, 20)}<b style="position:absolute;top:-6px;left:-6px;width:20px;height:20px;border-radius:10px;background:var(--g);color:#fff;font-size:11px;display:flex;align-items:center;justify-content:center">${k + 1}</b></span><div><strong class="h3">${t}</strong><p class="small muted" style="margin:4px 0 0">${d}</p></div></div>`).join('')}
+      .map(([i, t, d], k) => `<div class="card pad how"><span class="ring" style="width:44px;height:44px;background:var(--licb);position:relative">${ic(i, 20)}<b style="position:absolute;top:-6px;left:-6px;width:20px;height:20px;border-radius:10px;background:var(--g);color:#fff;font-size:11px;display:flex;align-items:center;justify-content:center">${k + 1}</b></span><div><strong class="h3">${t}</strong><p class="small muted" style="margin:4px 0 0">${d}</p></div></div>`).join('')}
   </div>
   <div class="g md-3" style="gap:10px">
     <div class="row small" style="gap:8px;color:var(--ok)">${ic('shield', 18)}<span>شارة "مرخص" تعني إننا راجعنا رخصة المشروع بأنفسنا</span></div>
@@ -45,21 +45,32 @@ app.innerHTML = `
 
 if (CONFIGURED) load();
 async function load() {
-  loadCats().then(cats => {
-    $('#cats').innerHTML = `<a class="cat on" href="/market"><i>${ic('grid', 24)}</i>الكل</a>` + cats.map(c => `<a class="cat" href="/market?cat=${c.slug}"><i>${ic(CAT_ICONS[c.slug] || 'grid', 24)}</i>${esc(c.name)}</a>`).join('');
+  // آخر نسخة شافها الزائر تطلع فوراً، وبعدها تتحدث من السوق
+  let last = null; try { last = JSON.parse(localStorage.getItem('sq_home') || 'null'); } catch { }
+  if (last && Date.now() - last.at < 864e5) paint(last.d); else last = null;
+  const d = await pageData('home_feed', {}, async () => {
+    const [ct, nw, st, off, td] = await Promise.all([
+      sb.from('categories').select('slug,name,sort').order('sort'),
+      sb.rpc('browse_products', { p_sort: 'new', p_limit: 10 }),
+      sb.rpc('browse_stores', { p_sort: 'top', p_limit: 10 }),
+      sb.rpc('browse_products', { p_filter: 'offers', p_limit: 1 }),
+      sb.rpc('browse_products', { p_filter: 'today', p_sort: 'top', p_limit: 5 })
+    ]);
+    return { cats: ct.data, newest: nw.data, stores: st.data, offer: (off.data || [])[0], today: td.data };
   });
-  const [nw, st, off, td] = await Promise.all([
-    sb.rpc('browse_products', { p_sort: 'new', p_limit: 10 }),
-    sb.rpc('browse_stores', { p_sort: 'top', p_limit: 10 }),
-    sb.rpc('browse_products', { p_filter: 'offers', p_limit: 1 }),
-    sb.rpc('browse_products', { p_filter: 'today', p_sort: 'top', p_limit: 5 })
-  ]);
-  const products = nw.data || [];
-  $('#newest').innerHTML = products.length ? products.map(p => prodCard(p)).join('') : '<div class="card empty" style="grid-column:1/-1"><b>السوق في بدايته</b>المنتجات الأولى قريب.</div>';
+  if (!d || (last && JSON.stringify(last.d) === JSON.stringify(d))) return;
+  paint(d);
+  try { if (d.newest?.length) localStorage.setItem('sq_home', JSON.stringify({ at: Date.now(), d })); } catch { }
+}
+function paint(d) {
+  const cats = d.cats || []; setCats(cats);
+  $('#cats').innerHTML = `<a class="cat on" href="/market"><i>${ic('grid', 24)}</i>الكل</a>` + cats.map(c => `<a class="cat" href="/market?cat=${c.slug}"><i>${ic(CAT_ICONS[c.slug] || 'grid', 24)}</i>${esc(c.name)}</a>`).join('');
+  const products = d.newest || [];
+  $('#newest').innerHTML = products.length ? products.map((p, i) => prodCard(p, { eager: i < 2 })).join('') : '<div class="card empty" style="grid-column:1/-1"><b>السوق في بدايته</b>المنتجات الأولى قريب.</div>';
   bindAdds($('#newest'), products);
-  const stores = st.data || [];
+  const stores = d.stores || [];
   $('#stores').innerHTML = stores.map(s => storeCard(s)).join('');
-  const t = (td.data || []).filter(p => !products.slice(0, 4).some(x => x.id === p.id));
+  const t = (d.today || []).filter(p => !products.slice(0, 4).some(x => x.id === p.id));
   if (t.length) {
     // ما نخلي أعمدة فاضية: آخر خانة دايماً "شوف الكل"، وعدد الأعمدة على قد المنتجات
     const show = t.slice(0, 5), tot = show.length + 1, el = $('#today');
@@ -67,7 +78,8 @@ async function load() {
     el.innerHTML = show.map(p => prodCard(p)).join('') + `<a class="card col" href="/market?f=today" style="align-items:center;justify-content:center;gap:10px;text-align:center;padding:18px;background:#FBF3DF;border-color:#F1DEB0;color:#8A6510;text-decoration:none;min-height:180px"><span style="width:52px;height:52px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center">${ic('clock', 24)}</span><b>شوف كل الجاهز اليوم</b><span class="small">${ic('back', 14)}</span></a>`;
     $('#todayWrap').hidden = false; bindAdds(el, show);
   }
-  const o = (off.data || [])[0];
+  const o = d.offer;
+  $('#todayWrap').hidden = !t.length; $('#offerWrap').hidden = !o;
   if (o) {
     $('#offerWrap').hidden = false;
     $('#offer').href = '/market?f=offers';

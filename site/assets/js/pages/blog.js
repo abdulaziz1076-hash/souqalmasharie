@@ -1,4 +1,4 @@
-import { sb, $, $$, esc, ic, chrome, ago, n, skel, setTitle, CONFIGURED } from '../core.js?v=36';
+import { sb, $, $$, esc, ic, chrome, ago, n, skel, setTitle, CONFIGURED } from '../core.js?v=38';
 
 chrome({ active: 'blog', tab: 'acct', search: false, ad: true });
 setTitle('المدونة');
@@ -20,7 +20,7 @@ function draw() {
 <div class="row wrapx" style="gap:6px"><span class="badge ${K[p.kind][1]}">${K[p.kind][0]}</span>${p.pinned ? `<span class="badge b-feat">${ic('star', 11, 'fill="currentColor"')} مثبت</span>` : ''}<span class="tiny muted">${ago(p.published_at || p.created_at)}</span></div>
 <b style="font-size:17px;color:var(--g);line-height:1.5">${esc(p.title)}</b>
 ${p.excerpt ? `<span class="small muted clamp2" style="line-height:1.8">${esc(p.excerpt)}</span>` : ''}
-<span class="row tiny muted" style="gap:14px">${ic('users', 14)} ${n(p.comments_count)} تعليق${p.kind === 'discussion' ? ` · ${ic('check', 14)} ${n(p.votes_up)} يؤيد · ${n(p.votes_down)} ما يؤيد` : ''} · ${ic('eye', 14)} ${n(p.views)}</span></a>`).join('')
+<span class="meta tiny muted"><span>${ic('users', 14)} ${n(p.comments_count)} تعليق</span>${p.kind === 'discussion' ? `<span>${ic('check', 14)} ${n(p.votes_up)} يؤيد · ${n(p.votes_down)} ما يؤيد</span>` : ''}<span>${ic('eye', 14)} ${n(p.views)}</span></span></a>`).join('')
     : '<div class="card empty"><b>ما فيه مواضيع هني للحين</b></div>';
 }
 $$('[data-k]').forEach(b => b.onclick = () => { tab = b.dataset.k; history.replaceState(null, '', tab ? '/blog?t=' + tab : '/blog'); draw(); });

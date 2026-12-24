@@ -1,10 +1,12 @@
 // سوق المشاريع — الأساسيات المشتركة لكل الصفحات (النسخة 2.1)
-import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
-import * as CFG from './config.js?v=36';
+import { createClient } from '../vendor/supabase.js?v=38';
+import * as CFG from './config.js?v=38';
 const { SUPABASE_URL, SUPABASE_ANON_KEY, SUPPORT_WHATSAPP, SUPPORT_EMAIL, SITE_URL, ADSENSE_CLIENT, GOOGLE_LOGIN } = CFG;
+// أي شي ثانوي (إحصائيات، إعلانات، تخزين) ينتظر لين تخلص الصفحة، عشان ما يبطّئ أول فتحة
+export const later = (fn, ms = 1500) => { const go = () => setTimeout(() => (window.requestIdleCallback || setTimeout)(fn), ms); document.readyState === 'complete' ? go() : addEventListener('load', go, { once: true }); };
 // Google Analytics
 if (CFG.GA_ID && !/^(localhost|127\.)/.test(location.hostname)) {
-  const g = document.createElement('script'); g.async = true; g.src = 'https://www.googletagmanager.com/gtag/js?id=' + CFG.GA_ID; document.head.appendChild(g);
+  later(() => { const g = document.createElement('script'); g.async = true; g.src = 'https://www.googletagmanager.com/gtag/js?id=' + CFG.GA_ID; document.head.appendChild(g); });
   window.dataLayer = window.dataLayer || []; window.gtag = function () { dataLayer.push(arguments); }; gtag('js', new Date()); gtag('config', CFG.GA_ID, { anonymize_ip: true });
 }
 
@@ -38,14 +40,21 @@ let UPDATING = false;
 window.addEventListener('unhandledrejection', e => { console.error(e.reason); failCard(UPDATING || isMissing(e.reason)); });
 window.addEventListener('error', e => { if (e.error) failCard(UPDATING); });
 // فحص خفيف إن قاعدة البيانات محدثة (مرة كل 10 دقائق لكل زائر)
-export const schemaReady = (async () => {
+later(async () => {
   if (!CONFIGURED) return true;
   try { const c = JSON.parse(sessionStorage.getItem('sq_schema') || 'null'); if (c && Date.now() - c < 10 * 60e3) return true; } catch { }
   const { error } = await sb.from('posts').select('id').limit(1);
   if (error && isMissing(error)) { UPDATING = true; failCard(true); return false; }
   try { sessionStorage.setItem('sq_schema', Date.now()); } catch { }
   return true;
-})();
+}, 2500);
+// ملفات الموقع تنحفظ في الجهاز بعد أول زيارة، فتفتح الصفحات بعدها فوراً (sw.js)
+if ('serviceWorker' in navigator && location.protocol === 'https:') later(() => navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => { }), 3000);
+// نداء واحد للصفحة كاملة، ولو قاعدة البيانات للحين ما تحدثت نرجع للطريقة القديمة
+export async function pageData(fn, args, old) {
+  const { data, error } = await sb.rpc(fn, args);
+  return error ? old() : data;
+}
 export const VERSION_NOTE = 'نسخة تجريبية للتطوير';
 
 // ---------- أدوات صغيرة ----------
@@ -59,7 +68,11 @@ export const storeUrl = slug => siteUrl() + 'store/' + encodeURIComponent(slug);
 export const productUrl = id => '/product/' + encodeURIComponent(id);
 export const trackUrl = token => siteUrl() + 'track?t=' + encodeURIComponent(token);
 const nf = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 });
-export const money = v => v == null || v === '' ? '' : nf.format(Number(v)) + ' د.إ';
+// رمز الدرهم الرسمي (U+20C3) يسار الرقم دايماً حسب دليل المصرف المركزي. الخط الصغير اللي يرسمه في app.css
+export const DH = '\u20C3';
+export const money = v => v == null || v === '' ? '' : `\u2066${Number(v) < 0 ? '−' : ''}${DH}\u00A0${nf.format(Math.abs(Number(v)))}\u2069`;
+// للرسايل اللي تطلع برا الموقع (واتساب): أجهزة كثيرة ما تعرف الرمز للحين، فنكتبها كلمة
+export const moneyT = v => v == null || v === '' ? '' : nf.format(Number(v)) + ' درهم';
 export const n = v => nf.format(Number(v || 0));
 export const debounce = (fn, ms = 300) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; };
 export const ago = d => {
@@ -148,6 +161,10 @@ export const waShare = text => 'https://wa.me/?text=' + encodeURIComponent(text)
 const ERR = {
   not_allowed: 'ما عندك صلاحية لهذي العملية', status_locked: 'حالة المتجر مقفلة من الإدارة',
   plan_limit_products: 'وصلت الحد الأعلى للمنتجات (500)', comments_closed: 'التعليقات مقفلة على هذا الموضوع', bad_vote: 'تصويت غير صحيح',
+  staff_has_store: 'حسابك عنده متجر، وصاحب المتجر ما يصير موظف بنفس الحساب. ادخل بإيميل ثاني', staff_busy: 'حسابك موظف في مكان ثاني. لازم يوقفونك هناك أول', staff_exists: 'هذا الإيميل مضاف من قبل', staff_self: 'هذا إيميلك أنت، والصلاحيات كلها عندك',
+  perms_required: 'اختر صلاحية وحدة على الأقل', bad_email: 'الإيميل مب صحيح', invite_gone: 'الدعوة ملغاة أو قديمة. اطلب دعوة جديدة', invite_other_email: 'الدعوة لإيميل ثاني. اطلع وادخل بالإيميل اللي وصلته الدعوة',
+  owner_only: 'هذا لصاحب المتجر بس', channel_required: 'اختر وين صار البيع', channel_site: 'فاتورة طلبات الموقع تطلع بروحها عند التسليم، ما تتسوى يدوي', inv_date: 'تاريخ البيع لازم يكون اليوم أو قبله بـ 3 أيام كحد أقصى',
+  inv_customer: 'اكتب اسم العميل وجواله، لأن عليه باقي', inv_trn: 'للفاتورة الضريبية الكاملة: رقم ضريبي 15 رقم يبدأ بـ 100، والاسم، والعنوان', inv_item_name: 'اكتب اسم الصنف', inv_part: 'العربون لازم يكون أقل من الإجمالي', inv_closed: 'الفاتورة ملغاة أو عند المحاسب',
   store_unavailable: 'المتجر غير متاح حالياً', store_closed: 'المتجر مغلق مؤقتاً وما يستقبل طلبات',
   bad_whatsapp: 'رقم الجوال غير صحيح، اكتبه مثل 0501234567', bad_items: 'السلة فاضية', too_many_orders: 'وصلت الحد اليومي للطلبات، جرب بكرة',
   product_unavailable: 'فيه منتج في سلتك صار غير متوفر. حدّث السلة وجرب مرة ثانية',
@@ -280,7 +297,7 @@ export async function myRole(force = false) {
   sessionStorage.setItem('sq_role', JSON.stringify({ uid: s.user.id, at: Date.now(), r: ROLE }));
   return ROLE;
 }
-export const homeFor = r => !r ? '/login' : r.admin ? '/admin' : r.store ? '/dashboard' : '/account';
+export const homeFor = r => !r ? '/login' : r.invites?.length && !r.store && !r.admin ? '/account' : r.admin ? '/admin' : r.store ? '/dashboard' : '/account';
 export async function logout(to = '/') { await sb.auth.signOut(); sessionStorage.removeItem('sq_role'); location.replace(to); }
 
 // ---------- السلة ----------
@@ -388,9 +405,11 @@ export async function favItems(kind) {
 
 // ---------- الصور ----------
 export const thumb = u => u && !/^assets\/legacy\/.*-sq\.webp$/.test(u) ? u.replace(/(\.\w+)(\?.*)?$/, '_t$1') : (u || '');
-export function img(u, alt, { sizes = '(min-width:1100px) 25vw, 50vw', cls = '', eager = false, full = false } = {}) {
+export function img(u, alt, { sizes = '(min-width:1100px) 25vw, 50vw', cls = '', eager = false, full = false, small = false } = {}) {
   if (!u) return '';
   const t = thumb(u);
+  // في البطاقات المصغرة (480px) تكفي وتخفف التحميل كثير
+  if (small) return `<img src="${esc(t)}" alt="${esc(alt || '')}" ${eager ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async" class="${cls}" onerror="this.onerror=null;if(this.src!=='${esc(u)}')this.src='${esc(u)}'">`;
   return `<img src="${esc(full ? u : t)}" srcset="${esc(t)} 480w, ${esc(u)} 1200w" sizes="${esc(sizes)}" alt="${esc(alt || '')}" ${eager ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async" class="${cls}" onerror="this.onerror=null;if(this.src!=='${esc(u)}'){this.removeAttribute('srcset');this.src='${esc(u)}'}">`;
 }
 export const initial = name => esc((String(name || '؟').trim()[0]) || '؟');
@@ -462,7 +481,7 @@ ${brand()}
 <a href="/orders" class="ibtn md-up" aria-label="طلباتي">${ic('orders')}</a>
 <a href="/cart" class="ibtn md-up" aria-label="السلة">${ic('cart')}<span class="cnt" data-cart-count></span></a>
 <a class="acct" href="/login" data-acct>${ic('user', 18)}<span>دخول</span></a>
-</div>${search ? `<form class="sm-only" action="/market" role="search" style="padding-bottom:12px"><div class="hsearch grow">${ic('search', 18)}<label class="sr" for="hq2">ابحث</label><input id="hq2" name="q" value="${q}" placeholder="ابحث عن منتج أو متجر" enterkeyhint="search"></div></form>` : ''}</div>`;
+</div>${search ? `<form class="lt-lg" action="/market" role="search" style="padding-bottom:12px"><div class="hsearch grow">${ic('search', 18)}<label class="sr" for="hq2">ابحث</label><input id="hq2" name="q" value="${q}" placeholder="ابحث عن منتج أو متجر" enterkeyhint="search"></div></form>` : ''}</div>`;
   document.body.prepend(hdr);
 
   const ftr = document.createElement('footer'); ftr.className = 'ftr';
@@ -472,7 +491,7 @@ ${brand()}
 <nav class="ftr-col" aria-label="لأصحاب المشاريع"><strong>لأصحاب المشاريع</strong><a href="/merchants">افتح متجرك</a><a href="/post/home-business-licenses-uae">دليل التراخيص</a><a href="/login">دخول لوحة المتجر</a><a href="/partners?to=join">انضم كشريك</a></nav>
 <nav class="ftr-col" aria-label="عن المنصة"><strong>عن المنصة</strong><a href="/blog">المدونة</a><a href="/guide?to=about">من نحن</a><a href="${waLink(SUPPORT_WHATSAPP)}" target="_blank" rel="noopener">تواصل معنا</a><a href="#feedback" data-feedback>شكوى أو اقتراح</a></nav>
 </div>
-<div class="ftr-bot"><span>© ${new Date().getFullYear()} سوق المشاريع</span><span class="ftr-legal"><a href="/terms">الشروط</a><i>·</i><a href="/privacy">الخصوصية</a></span><span class="ftr-ver">${VERSION_NOTE}</span></div></div>`;
+<div class="ftr-bot"><span>© ${new Date().getFullYear()} سوق المشاريع</span><span class="ftr-legal"><a href="/terms">الشروط</a><i>·</i><a href="/privacy">الخصوصية</a></span><span class="ftr-ver">نسخة تجريبية</span></div></div>`;
   document.body.appendChild(ftr);
 
   if (bottom) {
@@ -487,7 +506,7 @@ ${brand()}
     w.innerHTML = '<div class="note n-warn">الموقع غير مربوط بقاعدة البيانات. افتح <b>assets/js/config.js</b> وحط رابط Supabase والمفتاح العام.</div>';
     hdr.after(w);
   }
-  if (ad) ads();
+  if (ad) later(ads, 3500);
   myRole().then(r => {
     if (!r) return;
     $$('[data-auth]').forEach(e => e.hidden = false);
@@ -506,22 +525,22 @@ export function storeCard(s, { sizes } = {}) {
   const lic = s.license_status === 'approved';
   const cat = catName(s.category);
   return `<a class="card scard" href="/store/${encodeURIComponent(s.slug)}">
-<div class="cv">${s.cover_url ? img(s.cover_url, '', { sizes }) : `<div class="ph" style="background:${tint(s.id)}"></div>`}
+<div class="cv">${s.cover_url ? img(s.cover_url, '', { small: true }) : `<div class="ph" style="background:${tint(s.id)}"></div>`}
 <div class="tags">${s.is_featured ? '<span class="badge b-feat">مميز</span>' : ''}${s.mode === 'closed' ? '<span class="badge b-bad">مغلق مؤقتاً</span>' : ''}</div></div>
 <div class="bd"><span class="lg">${s.logo_url ? `<img src="${esc(s.logo_url)}" alt="" loading="lazy">` : initial(s.name)}</span>
 <strong class="clamp1" style="font-size:15px">${esc(s.name)}</strong><span class="small muted clamp1">${esc(s.emirate)}${cat ? ' · ' + esc(cat) : ''}</span>
 <span class="row" style="gap:4px;flex-wrap:wrap;margin-top:4px">${licBadge(lic)}${levelBadge(s.level)}${s.rating ? `<span class="badge b-gold">${ic('star', 12, 'fill="currentColor"')} ${s.rating}</span>` : ''}${!lic && !s.rating && s.level === 'new' ? '<span class="badge b-new">جديد</span>' : ''}</span></div></a>`;
 }
 // بطاقة منتج من browse_products
-export function prodCard(p, { sizes = '(min-width:1100px) 22vw, (min-width:700px) 33vw, 50vw', showStore = true } = {}) {
+export function prodCard(p, { sizes = '(min-width:1100px) 22vw, (min-width:700px) 33vw, 50vw', showStore = true, eager = false } = {}) {
   const s = p.store || {};
   const off = p.old_price && p.price && p.old_price > p.price ? Math.round((1 - p.price / p.old_price) * 100) : 0;
   const needsOpt = (p.option_values || []).length > 0;
   const soldOut = p.stock === 0 || p.available === false;
   return `<article class="card pcard">
-<a class="im" href="${productUrl(p.id)}" aria-label="${esc(p.name)}">${p.img ? img(p.img, p.name, { sizes }) : `<span class="ph" style="background:${tint(s.id)}">${initial(p.name)}</span>`}</a>
+<a class="im" href="${productUrl(p.id)}" aria-label="${esc(p.name)}">${p.img ? img(p.img, p.name, { small: true, eager }) : `<span class="ph" style="background:${tint(s.id)}">${initial(p.name)}</span>`}</a>
 ${favBtn('product', p.id, p.name)}
-<div class="ptags">${off ? `<span class="badge b-gold">-${off}%</span>` : ''}${p.prep_days > 0 ? `<span class="badge b-gold">${ic('clock', 12)} طلب مسبق</span>` : s.mode !== 'closed' && !soldOut ? '<span class="badge b-ok">متوفر اليوم</span>' : ''}</div>
+<div class="ptags">${off ? `<span class="badge b-gold">خصم ${off}%</span>` : ''}${p.prep_days > 0 ? `<span class="badge b-gold">${ic('clock', 12)} طلب مسبق</span>` : s.mode !== 'closed' && !soldOut ? '<span class="badge b-ok">متوفر اليوم</span>' : ''}</div>
 ${soldOut ? '<span class="soldout">نفدت الكمية</span>' : ''}
 <div class="bd"><a href="${productUrl(p.id)}" class="nm clamp2">${esc(p.name)}</a>
 ${showStore ? `<a href="/store/${encodeURIComponent(s.slug)}" class="tiny muted clamp1" style="text-decoration:none">${esc(s.name)} · ${esc(s.emirate)}</a>` : ''}
@@ -540,6 +559,7 @@ export const tint = id => TINTS[Number(id || 0) % TINTS.length];
 
 // ---------- التصنيفات ----------
 let CATS = JSON.parse(sessionStorage.getItem('sq_cats2') || 'null');
+export const setCats = c => { if (c?.length) { CATS = c; try { sessionStorage.setItem('sq_cats2', JSON.stringify(c)); } catch { } } };
 export const catName = slug => (CATS || []).find(c => c.slug === slug)?.name || '';
 export async function loadCats() {
   if (CATS) return CATS;
@@ -730,14 +750,14 @@ export function deliveryDates(s, region, prep = 0, max = 6) {
 // الاستلام والتوصيل في سياسة المتجر
 export function deliveryHtml(s) {
   const out = [];
-  if (s.pickup) out.push(`<div class="dlv-h">${ic('store', 14)} استلام من الفرع${s.pickup_note ? `<span class="dlv-who"> · ${esc(s.pickup_note)}</span>` : ''}</div>`);
+  if (s.pickup) out.push(`<div class="dlv-h">${ic('store', 14)} استلام من الفرع${s.pickup_note ? `<span class="dlv-who">${esc(s.pickup_note)}</span>` : ''}</div>`);
   if (s.delivers) {
     const g = deliveryGroups(s);
     const row = (fee, name, sub) => `<div class="dlv-r"><b class="num">${fee}</b><span>${name}${sub ? `<small>${sub}</small>` : ''}</span></div>`;
     const rows = g.length ? g.map(x => row(x.fee ? money(x.fee) : 'مجاني', esc(regionsText(x.regions)), esc(planText(x.plan)))).join('')
       : s.fee_amount != null ? row(s.fee_amount > 0 ? money(s.fee_amount) : 'مجاني', 'كل المناطق اللي نوصل لها') : row('حسب الاتفاق', 'نحدد سعر التوصيل معك');
     const lead = g.some(x => x.plan?.m === 'self') && s.delivery_lead ? `اطلب قبل يوم التوصيل ${({ 1: 'بيوم واحد', 2: 'بيومين' })[s.delivery_lead] || `بـ ${s.delivery_lead} أيام`}${s.delivery_cut ? ' لين ' + timeAr(s.delivery_cut) : ''}` : '';
-    out.push(`<div class="dlv-h">${ic('truck', 14)} توصيل</div><div class="dlv-t">${rows}</div>${s.free_over ? `<div class="dlv-x">${ic('gift', 14)} التوصيل مجاني للطلبات فوق ${money(s.free_over)}</div>` : ''}${lead ? `<div class="dlv-x">${ic('clock', 14)} ${lead}</div>` : ''}${s.delivery_note ? `<div class="dlv-x">${ic('alert', 14)} ${esc(s.delivery_note)}</div>` : ''}`);
+    out.push(`<div class="dlv-h">${ic('truck', 14)} توصيل</div><div class="dlv-t">${rows}</div>${s.free_over ? `<div class="dlv-x">${ic('gift', 14)} التوصيل مجاني للطلبات فوق ${money(s.free_over)}</div>` : ''}${lead ? `<div class="dlv-x">${ic('clock', 14)} ${lead}</div>` : ''}${s.delivery_note ? `<div class="dlv-x">${ic('edit', 14)} ${esc(s.delivery_note)}</div>` : ''}`);
   }
   if (!out.length) out.push('<div class="dlv-h">اسأل المتجر عن طريقة الاستلام</div>');
   return { html: `<div class="dlv">${out.join('')}</div>` };
@@ -768,7 +788,7 @@ export function openInfo(hours) {
 
 // ---------- المالية ----------
 export const FIN_CATS = {
-  receipt: ['مبيعات طلب', 'مبيعات برا المنصة', 'عربون', 'أخرى'],
+  receipt: ['مبيعات طلب', 'عربون', 'أخرى'],
   payment: ['مواد خام', 'تغليف', 'توصيل', 'إعلانات', 'أدوات ومعدات', 'رسوم ورخص', 'مرتجعات', 'أخرى']
 };
 export const FIN_METHODS = ['كاش', 'تحويل بنكي', 'بطاقة', 'أخرى'];

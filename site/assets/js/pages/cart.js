@@ -1,5 +1,5 @@
-import { sb, $, $$, esc, ic, chrome, money, cart, toast, sheet, errMsg, busy, waLink, normPhone, localPhone, thumb, initial, siteUrl, track, MODES, FULFILL, FOOD_CATS, ALLERGENS, myOrders, me, myRole, trackUrl, licBadge, CONFIGURED, exFor, kindOf , REGIONS, ABU, EMIRATES, regionName, emirateOf, feeFor, openInfo, deliveryDates, etaText, slotText, dayAr } from '../core.js?v=36';
-import { gmaps } from '../map.js?v=36';
+import { sb, $, $$, esc, ic, chrome, money, moneyT, cart, toast, sheet, errMsg, busy, waLink, normPhone, localPhone, thumb, initial, siteUrl, track, MODES, FULFILL, FOOD_CATS, ALLERGENS, myOrders, me, myRole, trackUrl, licBadge, CONFIGURED, exFor, kindOf , REGIONS, ABU, EMIRATES, regionName, emirateOf, feeFor, openInfo, deliveryDates, etaText, slotText, dayAr } from '../core.js?v=38';
+import { gmaps } from '../map.js?v=38';
 
 chrome({ tab: 'cart', search: false });
 const app = $('#app');
@@ -45,7 +45,7 @@ function delivBox(sid, s, list, noArea) {
   const plan = noArea ? null : planOf(s), days = plan?.m === 'self' ? deliveryDates(s, ME.region, prepOf(list)) : [];
   if (DATES[sid] && !days.some(d => d.iso === DATES[sid])) delete DATES[sid];
   return `<div class="col" style="gap:12px;border:1px solid var(--line);border-radius:14px;padding:12px;background:var(--cream)">
-<div class="g ${emirateOf(ME.region) === 'أبوظبي' ? 'sm-2' : ''}" style="gap:10px"><div class="field"><label class="label" for="cem${x}">الإمارة <span style="color:var(--bad)">*</span></label><select class="input" id="cem${x}" data-em><option value="">اختر إمارتك</option>${EMIRATES.map(e => `<option ${e === emirateOf(ME.region) ? 'selected' : ''}>${e}</option>`).join('')}</select></div>
+<div class="g ${emirateOf(ME.region) === 'أبوظبي' ? 'sm-2' : ''}" style="gap:10px"><div class="field"><label class="label" for="cem${x}">الإمارة <span style="color:var(--bad)">*</span></label><select class="select" id="cem${x}" data-em><option value="">اختر إمارتك</option>${EMIRATES.map(e => `<option ${e === emirateOf(ME.region) ? 'selected' : ''}>${e}</option>`).join('')}</select></div>
 ${emirateOf(ME.region) === 'أبوظبي' ? `<div class="field"><label class="label" for="csub${x}">وين في أبوظبي؟</label><select class="input" id="csub${x}" data-sub>${ABU.map(r => `<option value="${r}" ${r === ME.region ? 'selected' : ''}>${regionName(r)}</option>`).join('')}</select></div>` : ''}</div>
 ${noArea && ME.region ? `<div class="note n-warn small">${ic('truck', 14)} المتجر ما يوصل لـ ${esc(regionName(ME.region))}${s.pickup ? '. اختر "استلام من الفرع"' : ''}.</div>` : ''}
 ${days.length ? `<fieldset style="border:0;padding:0;margin:0"><legend class="label">اختر يوم التوصيل <span style="color:var(--bad)">*</span></legend><div class="days">${days.map(d => `<label><input type="radio" name="d${sid}" value="${d.iso}" ${DATES[sid] === d.iso ? 'checked' : ''}><b>${d.day}</b><span>${d.date}</span></label>`).join('')}</div>${slotText(plan) ? `<span class="hint" style="display:block;margin-top:6px">${ic('clock', 13)} الوقت: ${slotText(plan)}</span>` : ''}</fieldset>` : ''}
@@ -127,9 +127,9 @@ ${opts.length ? `<fieldset style="border:0;padding:0;margin:0" class="col"><lege
   }).join('')}</div></fieldset>${f === 'delivery' ? delivBox(sid, s, list, s.delivery_fees && ME.region && fee == null) : ''}` : s ? '<div class="note n-warn small">المتجر ما حدد طريقة الاستلام بعد. اسأله على واتساب.</div>' : ''}
 <div class="field"><label class="label" for="n${sid}">ملاحظات للمتجر</label><textarea class="textarea" id="n${sid}" maxlength="300" style="min-height:70px" placeholder="${esc(exFor(list.map(i => LIVE[i.id]?.category).find(Boolean) || s?.category).cart)}">${esc(note)}</textarea></div>
 <div class="col" style="gap:4px;border-top:1px solid #EFEBE4;padding-top:10px">
-  <div class="kv"><span>المنتجات</span><span class="num">${total ? money(total) : '—'}${unpriced ? ' + أصناف حسب الاتفاق' : ''}</span></div>
+  <div class="kv"><span>المنتجات</span><span class="num">${!total && unpriced ? 'حسب الاتفاق' : money(total) + (unpriced ? ' + أصناف حسب الاتفاق' : '')}</span></div>
   ${f === 'delivery' ? `<div class="kv"><span>التوصيل</span><span class="num">${noArea ? '—' : fee == null ? 'حسب الاتفاق' : fee ? money(fee) : 'مجاني'}</span></div>` : ''}
-  <div class="kv tot"><span>الإجمالي</span><span class="num">${money(total + (fee || 0))}${fee == null && f === 'delivery' && !noArea ? ' + التوصيل' : ''}</span></div>
+  <div class="kv tot"><span>الإجمالي</span><span class="num">${!total && unpriced ? 'يحدده المتجر' : money(total + (fee || 0)) + (fee == null && f === 'delivery' && !noArea ? ' + التوصيل' : '')}</span></div>
 </div>
 ${oi && !oi.open && !closed ? `<div class="note n-gold small">${ic('clock', 14)} المتجر ${esc(oi.label)}. تقدر ترسل طلبك الحين، والمتجر يرد لما يفتح، ومهلة الـ 24 ساعة تبدأ من وقت الفتح.</div>` : ''}
 ${below ? `<div class="note n-warn small">أقل طلب عند هذا المتجر ${money(s.min_order)}</div>` : ''}
@@ -189,8 +189,8 @@ async function send(sid, btn) {
   track(sid, 'order');
   myOrders.add({ token: data.token, number: data.number, store_name: data.store_name });
   cart.clearStore(sid); sessionStorage.removeItem('sq_note_' + sid);
-  const lines = data.lines.map(l => `• ${l.qty} × ${l.name}${l.opt ? ` (${l.opt})` : ''}${l.price != null ? ` - ${money(l.price)}` : ''}`).join('\n');
-  const msg = `السلام عليكم ${data.store_name}،\nوصلكم طلب جديد من سوق المشاريع\nرقم الطلب: ${data.number}\n\n${lines}\n\nالمجموع: ${money(data.subtotal)}${data.priced ? '' : ' + أصناف حسب الاتفاق'}\nالاستلام: ${FULFILL[data.fulfillment]}\nالاسم: ${ME.name}${f === 'delivery' && (ME.region || ME.area) ? `\nالمنطقة: ${[regionName(ME.region || ''), ME.area].filter(Boolean).join('، ')}` : ''}${date ? `\nيوم التوصيل: ${dayAr(date)}` : ''}${when ? `\nالوقت المفضل: ${when}` : ''}${note ? `\nملاحظات: ${note}` : ''}${ME.loc && f === 'delivery' ? `\nموقعي: ${ME.loc}` : ''}\n\nأكدوا الطلب وحددوا الموعد من لوحة المتجر:\n${siteUrl()}dashboard.html#orders`;
+  const lines = data.lines.map(l => `• ${l.qty} × ${l.name}${l.opt ? ` (${l.opt})` : ''}${l.price != null ? ` - ${moneyT(l.price)}` : ''}`).join('\n');
+  const msg = `السلام عليكم ${data.store_name}،\nوصلكم طلب جديد من سوق المشاريع\nرقم الطلب: ${data.number}\n\n${lines}\n\nالمجموع: ${moneyT(data.subtotal)}${data.priced ? '' : ' + أصناف حسب الاتفاق'}\nالاستلام: ${FULFILL[data.fulfillment]}\nالاسم: ${ME.name}${f === 'delivery' && (ME.region || ME.area) ? `\nالمنطقة: ${[regionName(ME.region || ''), ME.area].filter(Boolean).join('، ')}` : ''}${date ? `\nيوم التوصيل: ${dayAr(date)}` : ''}${when ? `\nالوقت المفضل: ${when}` : ''}${note ? `\nملاحظات: ${note}` : ''}${ME.loc && f === 'delivery' ? `\nموقعي: ${ME.loc}` : ''}\n\nأكدوا الطلب وحددوا الموعد من لوحة المتجر:\n${siteUrl()}dashboard.html#orders`;
   const sh = sheet('وصل طلبك', `<div class="col" style="gap:14px;text-align:center">
 <span style="margin:auto;width:64px;height:64px;border-radius:50%;background:var(--okb);color:var(--ok);display:flex;align-items:center;justify-content:center">${ic('check', 32)}</span>
 <div><div class="muted small">رقم طلبك</div><b style="font-size:26px;color:var(--g)" class="num">${esc(data.number)}</b></div>

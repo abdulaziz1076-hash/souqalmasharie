@@ -1,5 +1,5 @@
-import { sb, $, $$, esc, ic, chrome, qs, money, toast, sheet, errMsg, busy, waLink, normPhone, myOrders, me, ORDER_STATUS, FULFILL, CASE_KINDS, whenAr, dayAr, ago, stars, trackUrl, copy, confirmBox, setTitle, CONFIGURED, PUSH, RET_STATUS, myRole , planText, slotText, returnText } from '../core.js?v=36';
-import { gmaps } from '../map.js?v=36';
+import { sb, $, $$, esc, ic, chrome, qs, money, toast, sheet, errMsg, busy, waLink, normPhone, myOrders, me, ORDER_STATUS, FULFILL, CASE_KINDS, whenAr, dayAr, ago, stars, trackUrl, copy, confirmBox, setTitle, CONFIGURED, PUSH, RET_STATUS, myRole , planText, slotText, returnText } from '../core.js?v=38';
+import { gmaps } from '../map.js?v=38';
 
 chrome({ tab: 'orders', search: false });
 const app = $('#app');
@@ -111,7 +111,7 @@ ${O.pickup_location ? `<div class="card pad col" style="gap:8px"><b class="h3">$
   ${O.can_case ? `<button class="btn btn-l" id="caseBtn">${ic('flag', 18)} عندي مشكلة</button>` : ''}
   ${O.can_return ? `<button class="btn btn-l" id="retBtn">${ic('back', 18)} أبي أرجّع</button>` : ''}
   ${O.has_invoice ? `<a class="btn btn-l" href="/invoice?t=${encodeURIComponent(token)}" target="_blank" rel="noopener">${ic('download', 18)} الفاتورة</a>` : ''}
-  <button class="btn btn-l" id="cpLink">${ic('link', 18)} انسخ رابط الطلب</button>
+  <button class="btn btn-l" id="cpLink">${ic('link', 18)} انسخ الرابط</button>
 </div>
 ${O.status === 'delivered' && O.return_policy ? `<p class="tiny muted" style="margin:-4px 0 0">${O.return_policy.ok ? `سياسة المتجر: الإرجاع خلال ${O.return_policy.days} ${O.return_policy.days > 2 ? 'أيام' : 'يوم'} من الاستلام، ويرجّع المبلغ خلال ${O.return_policy.refund_days} ${O.return_policy.refund_days > 2 ? 'أيام' : 'يوم'}${O.return_policy.terms ? '. ' + esc(O.return_policy.terms) : ''}.` : 'هذا المتجر ما يقبل إرجاع. إذا المنتج فيه خلل، افتح "عندي مشكلة".'}</p>` : ''}
 ${O.return ? (() => { const r = O.return, st = RET_STATUS[r.status]; const late = ['accepted', 'received'].includes(r.status) && r.accepted_at && (Date.now() - new Date(r.accepted_at)) / 864e5 > (O.return_policy?.refund_days || 3); return `<div class="card pad col" style="gap:8px"><div class="row between"><b class="h3">طلب الإرجاع</b><span class="badge ${st[1]}">${st[0]}</span></div>
