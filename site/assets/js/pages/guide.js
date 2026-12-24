@@ -1,4 +1,4 @@
-import { $, ic, chrome } from '../core.js?v=38';
+import { $, ic, chrome } from '../core.js?v=39';
 
 chrome({ active: 'guide', tab: 'acct', search: false, ad: true });
 $('#app').innerHTML = `<div class="wrap col" style="padding-block:18px;gap:16px;max-width:820px">
@@ -40,7 +40,7 @@ $('#app').innerHTML = `<div class="wrap col" style="padding-block:18px;gap:16px;
 
 <section id="about" class="card pad col" style="gap:10px;scroll-margin-top:90px">
 <h2 class="h3">من نحن</h2>
-<p style="margin:0;line-height:1.9;color:var(--ink2)">سوق المشاريع منصة إماراتية تجمع المشاريع المنزلية في مكان واحد: العميل يلقى اللي يبيه من أسر منتجة قريبة منه، وصاحب المشروع يحصل صفحة مرتبة وطلبات واضحة بدون عمولة. وهدفنا نربط المتاجر بشركات التوصيل والموردين والجهات الداعمة عشان المشروع الصغير يكبر.</p>
+<p style="margin:0;line-height:1.9;color:var(--ink2)">سوق المشاريع منصة إماراتية تجمع المشاريع المنزلية في مكان واحد: العميل يلقى اللي يبيه من أسر منتجة قريبة منه، وصاحب المشروع يحصل صفحة مرتبة وطلبات واضحة بدون عمولة. وقريباً نربط المتاجر بشركات التوصيل والموردين والجهات الداعمة عشان المشروع الصغير يكبر.</p>
 </section>
 </div>`;
 

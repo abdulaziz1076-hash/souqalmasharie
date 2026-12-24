@@ -1,5 +1,5 @@
-import { sb, $, $$, esc, ic, chrome, money, moneyT, cart, toast, sheet, errMsg, busy, waLink, normPhone, localPhone, thumb, initial, siteUrl, track, MODES, FULFILL, FOOD_CATS, ALLERGENS, myOrders, me, myRole, trackUrl, licBadge, CONFIGURED, exFor, kindOf , REGIONS, ABU, EMIRATES, regionName, emirateOf, feeFor, openInfo, deliveryDates, etaText, slotText, dayAr } from '../core.js?v=38';
-import { gmaps } from '../map.js?v=38';
+import { sb, $, $$, esc, ic, chrome, money, moneyT, cart, toast, sheet, errMsg, busy, waLink, normPhone, localPhone, thumb, initial, siteUrl, track, MODES, FULFILL, FOOD_CATS, ALLERGENS, myOrders, me, myRole, trackUrl, licBadge, CONFIGURED, exFor, kindOf , REGIONS, ABU, EMIRATES, regionName, emirateOf, feeFor, openInfo, deliveryDates, etaText, slotText, dayAr, payNames, payChips } from '../core.js?v=39';
+import { gmaps } from '../map.js?v=39';
 
 chrome({ tab: 'cart', search: false });
 const app = $('#app');
@@ -134,7 +134,7 @@ ${opts.length ? `<fieldset style="border:0;padding:0;margin:0" class="col"><lege
 ${oi && !oi.open && !closed ? `<div class="note n-gold small">${ic('clock', 14)} المتجر ${esc(oi.label)}. تقدر ترسل طلبك الحين، والمتجر يرد لما يفتح، ومهلة الـ 24 ساعة تبدأ من وقت الفتح.</div>` : ''}
 ${below ? `<div class="note n-warn small">أقل طلب عند هذا المتجر ${money(s.min_order)}</div>` : ''}
 ${closed ? `<div class="note n-bad small">${s ? 'المتجر مغلق مؤقتاً وما يستقبل طلبات.' : 'المتجر غير متاح حالياً.'}</div>`
-      : `<label class="check small"><input type="checkbox" data-agree="${sid}"><span>قريت <a href="/store/${encodeURIComponent(s.slug)}?to=policy" target="_blank" rel="noopener">سياسة المتجر</a>، وفاهم إن الدفع مع المتجر مباشرة والسعر ينقفل وقت الطلب.</span></label>
+      : `${payNames(s).length ? `<div class="note n-info small col" style="gap:6px"><b>طرق الدفع عند المتجر</b>${payChips(s)}<span>${s.pay_note ? esc(s.pay_note) + '. ' : ''}تدفع للمتجر مباشرة بعد ما يأكد طلبك.</span></div>` : `<div class="note n-info small">المتجر ما حدد طرق الدفع للحين. اسأله على الواتساب قبل ما تدفع.</div>`}<label class="check small"><input type="checkbox" data-agree="${sid}"><span>قريت <a href="/store/${encodeURIComponent(s.slug)}?to=policy" target="_blank" rel="noopener">سياسة المتجر</a>، وفاهم إن الدفع مع المتجر مباشرة والسعر ينقفل وقت الطلب.</span></label>
 <button class="btn btn-p btn-block" data-send="${sid}" ${gone.length || below || !opts.length || (noArea && ME.region) ? 'disabled' : ''} style="min-height:54px;font-size:16px">أرسل الطلب لـ ${esc(name)}</button>`}
 </div></section>`;
 }
@@ -190,7 +190,7 @@ async function send(sid, btn) {
   myOrders.add({ token: data.token, number: data.number, store_name: data.store_name });
   cart.clearStore(sid); sessionStorage.removeItem('sq_note_' + sid);
   const lines = data.lines.map(l => `• ${l.qty} × ${l.name}${l.opt ? ` (${l.opt})` : ''}${l.price != null ? ` - ${moneyT(l.price)}` : ''}`).join('\n');
-  const msg = `السلام عليكم ${data.store_name}،\nوصلكم طلب جديد من سوق المشاريع\nرقم الطلب: ${data.number}\n\n${lines}\n\nالمجموع: ${moneyT(data.subtotal)}${data.priced ? '' : ' + أصناف حسب الاتفاق'}\nالاستلام: ${FULFILL[data.fulfillment]}\nالاسم: ${ME.name}${f === 'delivery' && (ME.region || ME.area) ? `\nالمنطقة: ${[regionName(ME.region || ''), ME.area].filter(Boolean).join('، ')}` : ''}${date ? `\nيوم التوصيل: ${dayAr(date)}` : ''}${when ? `\nالوقت المفضل: ${when}` : ''}${note ? `\nملاحظات: ${note}` : ''}${ME.loc && f === 'delivery' ? `\nموقعي: ${ME.loc}` : ''}\n\nأكدوا الطلب وحددوا الموعد من لوحة المتجر:\n${siteUrl()}dashboard.html#orders`;
+  const msg = `السلام عليكم ${data.store_name}،\nوصلكم طلب جديد من سوق المشاريع\nرقم الطلب: ${data.number}\n\n${lines}\n\nالمجموع: ${moneyT(data.subtotal)}${data.priced ? '' : ' + أصناف حسب الاتفاق'}\nالاستلام: ${FULFILL[data.fulfillment]}${payNames(s).length ? `\nطرق الدفع المتوفرة عندكم: ${payNames(s).join('، ')}` : ''}\nالاسم: ${ME.name}${f === 'delivery' && (ME.region || ME.area) ? `\nالمنطقة: ${[regionName(ME.region || ''), ME.area].filter(Boolean).join('، ')}` : ''}${date ? `\nيوم التوصيل: ${dayAr(date)}` : ''}${when ? `\nالوقت المفضل: ${when}` : ''}${note ? `\nملاحظات: ${note}` : ''}${ME.loc && f === 'delivery' ? `\nموقعي: ${ME.loc}` : ''}\n\nأكدوا الطلب وحددوا الموعد من لوحة المتجر:\n${siteUrl()}dashboard.html#orders`;
   const sh = sheet('وصل طلبك', `<div class="col" style="gap:14px;text-align:center">
 <span style="margin:auto;width:64px;height:64px;border-radius:50%;background:var(--okb);color:var(--ok);display:flex;align-items:center;justify-content:center">${ic('check', 32)}</span>
 <div><div class="muted small">رقم طلبك</div><b style="font-size:26px;color:var(--g)" class="num">${esc(data.number)}</b></div>

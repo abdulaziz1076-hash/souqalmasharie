@@ -1,4 +1,5 @@
-import { sb, $, $$, esc, ic, qs, errMsg, busy, siteUrl, toast, sheet, brand, myRole, homeFor, me, normPhone, GOOGLE_LOGIN, GOOGLE_ICON, CONFIGURED, RECOVERY, SUPPORT_WHATSAPP } from '../core.js?v=38';
+import { sb, $, $$, esc, ic, qs, errMsg, busy, siteUrl, toast, sheet, brand, myRole, homeFor, me, normPhone, GOOGLE_LOGIN, GOOGLE_ICON, CONFIGURED, RECOVERY, SUPPORT_WHATSAPP } from '../core.js?v=39';
+import { confirmWait, waiting, stopWaiting } from '../confirm-wait.js?v=39';
 
 document.body.insertAdjacentHTML('afterbegin', `<header class="hdr"><div class="wrap"><div class="hdr-in">${brand('الدخول')}<span class="grow"></span><a class="acct" href="/">${ic('home', 18)}<span>الرئيسية</span></a></div></div></header>`);
 const app = $('#app');
@@ -54,13 +55,14 @@ function form() {
       const { data, error } = await sb.auth.signUp({ email, password, options: { data: { name }, emailRedirectTo: siteUrl() + 'confirmed' + (next ? '?next=' + encodeURIComponent(next) : '') } });
       busy(b, false);
       if (error) return $('#er').textContent = errMsg(error);
-      if (!data.session) return checkEmail(email);
+      if (data.user && Array.isArray(data.user.identities) && !data.user.identities.length) { mode = 'login'; form(); $('#em').value = email; $('#pw').focus(); return $('#er').textContent = 'هذا الإيميل عنده حساب من قبل. اكتب كلمة المرور وادخل، أو اضغط "نسيت كلمة المرور؟"'; }
+      if (!data.session) return checkEmail(email, password);
       return go();
     }
     busy(b, true, 'ندخلك…');
     const { error } = await sb.auth.signInWithPassword({ email, password });
     busy(b, false);
-    if (error && /not confirmed/i.test(error.message)) return confirmCode(email);
+    if (error && /not confirmed/i.test(error.message)) return confirmCode(email, password);
     if (error) {
       $('#er').innerHTML = esc(errMsg(error)) + (/invalid/i.test(error.message) ? `<span class="tiny" style="display:block;margin-top:6px;color:var(--ink2)">عندك متجر من النسخة القديمة للموقع؟ الحسابات القديمة ما انتقلت. <a href="https://wa.me/${SUPPORT_WHATSAPP}?text=${encodeURIComponent('السلام عليكم، عندي متجر في النسخة القديمة وأبي أستلمه')}" target="_blank" rel="noopener">كلمنا واتساب</a> ونرسل لك رابط تستلم فيه متجرك.</span>` : '');
       return;
@@ -69,9 +71,8 @@ function form() {
     go();
   };
 }
-function checkEmail(email) {
-  shell(`<div class="col" style="gap:12px;text-align:center;align-items:center"><span class="ring" style="background:var(--licb)">${ic('mail', 30)}</span><h1 class="h2">فعّل حسابك</h1><p class="lead" style="margin:0">أرسلنا رابط تفعيل إلى <b dir="ltr">${esc(email)}</b>. افتحه وتدخل تلقائياً.</p><span class="small muted">ما وصلك؟ شوف مجلد الرسائل غير المرغوبة (Spam).</span><button class="btn btn-l" id="rs">أرسل الرابط مرة ثانية</button></div>`);
-  $('#rs').onclick = async e => { busy(e.target, true); const { error } = await sb.auth.resend({ type: 'signup', email, options: { emailRedirectTo: siteUrl() + 'confirmed' } }); busy(e.target, false); toast(error ? errMsg(error) : 'أرسلناه مرة ثانية', !!error); };
+function checkEmail(email, password = '') {
+  confirmWait({ page: 'login', view: shell, email, password, next, onDone: go, onBack: form });
 }
 function forgot() {
   shell(`<div><h1 class="h2">استرجاع كلمة المرور</h1><p class="small muted" style="margin:4px 0 0">نرسل لك رابط على إيميلك تغير فيه كلمة المرور.</p></div>
@@ -106,9 +107,10 @@ else {
   sb.auth.onAuthStateChange(ev => { if (ev === 'PASSWORD_RECOVERY') { recovering = true; newPassword(); } });
   const { data: { session } } = await sb.auth.getSession();
   if (recovering && session) newPassword();
-  else if (session && !recovering) go();
+  else if (session && !recovering) { stopWaiting(); go(); }
+  else if (waiting('login') && !qs('em') && !location.hash) checkEmail(waiting('login').email);
   else {
-    form();
+    form(); if (qs('em')) { $('#em').value = qs('em'); $('#pw').focus(); }
     const h = new URLSearchParams(location.hash.slice(1));
     if (h.get('error_code') || h.get('error')) {
       const er = $('#er'); if (er) er.textContent = /expired|invalid/.test(h.get('error_code') + h.get('error_description')) ? 'رابط الإيميل قديم أو انستخدم قبل. ادخل بإيميلك وكلمة المرور تحت: إذا إيميلك ما تأكد، نرسل لك إيميل تأكيد جديد. وإذا نسيت كلمة المرور اضغط "نسيت كلمة المرور؟".' : 'ما قدرنا نكمل من رابط الإيميل. جرب مرة ثانية.';
@@ -117,8 +119,9 @@ else {
   }
 }
 
-// الإيميل ما تأكد: نرسل إيميل تأكيد جديد
-async function confirmCode(email) {
-  const { error } = await sb.auth.resend({ type: 'signup', email, options: { emailRedirectTo: siteUrl() + 'confirmed' } });
-  sheet('أكّد إيميلك', `<div class="col" style="gap:10px"><p class="small" style="margin:0;line-height:1.8">إيميلك <b dir="ltr">${esc(email)}</b> ما تأكد للحين. ${error ? esc(errMsg(error)) : 'أرسلنا لك إيميل جديد: افتحه واضغط الزر اللي فيه، وبعدها ادخل هني.'}</p><span class="tiny muted">استخدم آخر إيميل وصلك بس.</span><button class="btn btn-p" data-close>تمام</button></div>`);
+// الإيميل ما تأكد: نرسل رسالة جديدة ونفتح نفس شاشة الانتظار
+async function confirmCode(email, password) {
+  const { error } = await sb.auth.resend({ type: 'signup', email, options: { emailRedirectTo: siteUrl() + 'confirmed' + (next ? '?next=' + encodeURIComponent(next) : '') } });
+  checkEmail(email, password);
+  toast(error ? errMsg(error) : 'إيميلك ما تأكد للحين. أرسلنا لك رسالة جديدة', !!error);
 }

@@ -1,4 +1,5 @@
-import { sb, $, esc, ic, qs, errMsg, busy, loadCats, EMIRATES, normPhone, siteUrl, toast, brand, CONFIGURED, countAr, GOOGLE_LOGIN, GOOGLE_ICON } from '../core.js?v=38';
+import { sb, $, esc, ic, qs, errMsg, busy, loadCats, EMIRATES, normPhone, siteUrl, toast, brand, CONFIGURED, countAr, GOOGLE_LOGIN, GOOGLE_ICON } from '../core.js?v=39';
+import { confirmWait, waiting, stopWaiting } from '../confirm-wait.js?v=39';
 
 // صفحة بدون هيدر كامل: تركيز على التسجيل
 document.body.insertAdjacentHTML('afterbegin', `<header class="hdr"><div class="wrap"><div class="hdr-in">${brand('افتح متجرك')}<span class="grow"></span><a class="acct" href="/login?next=${encodeURIComponent('/signup' + location.search)}">${ic('user', 18)}<span>عندي حساب</span></a></div></div></header>`);
@@ -16,15 +17,19 @@ async function start() {
     CI = ci;
     if (!CI) return claimFail('الرابط غير صحيح، أو المتجر انستلم من قبل. إذا هو متجرك تواصل مع إدارة سوق المشاريع.');
     if (session) return claimLoggedIn(session);
+    if (waiting('signup')) return checkEmail(waiting('signup').email);
     return stepAccount();
   }
   if (session) {
     const { data: st } = await sb.from('stores').select('id').eq('owner_id', session.user.id).maybeSingle();
     if (st) { location.replace('/dashboard'); return; }
-    if (claim) return doClaim();
-    return stepStore(true);
+    // أكّد إيميله وفتح الصفحة من جديد: بيانات مشروعه محفوظة، واللوحة تكمّل فتح المتجر
+    if (session.user.user_metadata?.pending_store) { stopWaiting(); location.replace('/dashboard'); return; }
+    return stepStore(true, session.user.email);
   }
-  claim ? stepAccount() : stepStore(false);
+  const w = waiting('signup');
+  if (w) { try { data = { ...data, ...JSON.parse(localStorage.getItem(PK) || '{}') }; } catch { } return checkEmail(w.email); }
+  stepStore(false);
 }
 
 function shell(step, inner) {
@@ -35,9 +40,10 @@ function shell(step, inner) {
   <p class="tiny muted" style="text-align:center;margin-top:14px">بالتسجيل توافق على <a href="/terms">الشروط</a> و<a href="/privacy">سياسة الخصوصية</a>.</p></div>`;
 }
 
-async function stepStore(loggedIn) {
+async function stepStore(loggedIn, mail = '') {
   const cats = await loadCats();
   shell(loggedIn ? 1 : 0, `<div><h1 class="h2">خبرنا عن مشروعك</h1><p class="small muted" style="margin:4px 0 0">هذا اللي يطلع للعملاء. تقدر تعدله بعدين.</p></div>
+  ${loggedIn ? `<div class="note n-info small col" style="gap:6px"><span>أنت داخل بحساب <b dir="ltr">${esc(mail)}</b> وإيميله مؤكد، فالمتجر ينفتح عليه على طول بدون رسالة تأكيد.</span><button type="button" class="link small" id="lo2" style="align-self:flex-start">أبي أفتحه بإيميل ثاني</button></div>` : ''}
   <form id="f" class="col" novalidate>
     <div class="field"><label class="label" for="n">اسم المشروع</label><input class="input" id="n" required minlength="2" maxlength="60" value="${esc(data.name)}" placeholder="مثال: حلويات أم سالم"></div>
     <div class="field"><label class="label" for="c">التصنيف</label><select class="select" id="c" required><option value="">اختر التصنيف</option>${cats.map(c => `<option value="${c.slug}" ${data.category === c.slug ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></div>
@@ -47,6 +53,7 @@ async function stepStore(loggedIn) {
     <button class="btn btn-p">${loggedIn ? 'افتح متجري' : 'التالي ←'}</button>
   </form>`);
   $('#n').focus();
+  if ($('#lo2')) $('#lo2').onclick = async e => { busy(e.target, true); await sb.auth.signOut(); location.reload(); };
   $('#f').onsubmit = async ev => {
     ev.preventDefault();
     data = { name: $('#n').value.trim(), category: $('#c').value, emirate: $('#e').value, whatsapp: normPhone($('#w').value) };
@@ -82,55 +89,22 @@ function stepAccount() {
     const { data: res, error } = await sb.auth.signUp({ email, password, options: { emailRedirectTo: siteUrl() + 'confirmed', data: { pending_store: pend } } });
     busy(b, false);
     if (error) { $('#er').textContent = errMsg(error); return; }
+    if (res.user && Array.isArray(res.user.identities) && !res.user.identities.length) { $('#er').innerHTML = `هذا الإيميل عنده حساب من قبل، فما نرسل له رسالة تأكيد. <a href="/login?next=${encodeURIComponent('/signup')}&em=${encodeURIComponent(email)}">ادخل بحسابك</a> وبعدها تفتح متجرك، أو اكتب إيميل ثاني.`; return; }
     if (!res.session) return checkEmail(email, password);
     claim ? doClaim() : createStore();
   };
 }
 
-function checkEmail(email, password) {
-  shell(1, `<div class="col" style="gap:12px;text-align:center;align-items:center">
-  <span class="ring" style="background:var(--licb)">${ic('mail', 30)}</span>
-  <h1 class="h2">باقي خطوة وحدة</h1>
-  <p class="lead" style="margin:0">أرسلنا رابط تأكيد إلى <b dir="ltr">${esc(email)}</b>. افتح الإيميل واضغط الزر اللي فيه.</p>
-  <div class="note n-info small row" style="gap:8px;align-items:center" id="wait"><span class="spin" aria-hidden="true"></span><span>خل هالصفحة مفتوحة: أول ما تأكد، تتحدث بروحها و${claim ? 'تفتح لك متجرك' : 'ينفتح متجرك'}، حتى لو أكدت من جوالك.</span></div>
-  <span class="small muted">ما وصلك؟ شوف مجلد الرسائل غير المرغوبة (Spam).</span>
-  <div class="row wrapx" style="gap:8px;justify-content:center"><button class="btn btn-p" id="ck">أكدت، كمّل</button><button class="btn btn-l" id="rs">أرسل إيميل جديد</button></div>
-  <span class="tiny muted">إذا أرسلت أكثر من إيميل، استخدم <b>آخر</b> واحد بس. الإيميلات القديمة ما تشتغل.</span></div>`);
-  let done = false, busyTry = false, tries = 0;
-  const finish = () => {
-    if (done) return; done = true; clearInterval(t);
-    shell(1, `<div class="col" style="gap:14px;text-align:center;align-items:center">
-  <span class="ring" style="background:var(--okb);color:var(--ok)">${ic('check', 34)}</span>
-  <h1 class="h2" style="margin:0">تم تأكيد بريدك الإلكتروني</h1>
-  <p class="lead" style="margin:0">انتظر شوي، نجهز ${claim ? 'متجرك ونربطه بحسابك' : 'متجرك'}…</p>
-  <div class="col" style="gap:8px;width:100%;max-width:300px;text-align:right">
-    <div class="row small" style="gap:8px">${ic('check', 16)} <span>تأكيد الإيميل</span></div>
-    <div class="row small" style="gap:8px"><span class="spin" aria-hidden="true"></span> <span>${claim ? 'ربط المتجر بحسابك' : 'إنشاء المتجر'}</span></div>
-    <div class="row small muted" style="gap:8px">${ic('store', 16)} <span>فتح لوحة المتجر</span></div></div>
-  <div style="width:100%;max-width:300px;height:6px;border-radius:4px;background:var(--line2);overflow:hidden"><i style="display:block;height:100%;width:8%;background:var(--g);transition:width 2.5s ease" id="pbar"></i></div></div>`);
-    requestAnimationFrame(() => requestAnimationFrame(() => { const b = $('#pbar'); if (b) b.style.width = '92%'; }));
-    setTimeout(() => claim ? doClaim() : createStore(), 1200);
-  };
-  const tryIn = async manual => {
-    if (done || busyTry || !password) return; busyTry = true;
-    const { data: r, error } = await sb.auth.signInWithPassword({ email, password }); busyTry = false;
-    if (r?.session) return finish();
-    if (manual) toast(error && /confirm/i.test(error.message) ? 'ما تأكد الإيميل للحين. افتح الرسالة واضغط الزر' : errMsg(error), true);
-  };
-  sb.auth.onAuthStateChange((ev, ses) => { if (ses && (ev === 'SIGNED_IN' || ev === 'INITIAL_SESSION')) finish(); });
-  const t = setInterval(() => { if (++tries > 120) return clearInterval(t); if (!document.hidden) tryIn(false); }, 15000);
-  addEventListener('focus', () => tryIn(false));
-  addEventListener('storage', e => { if (e.key && /auth-token/.test(e.key) && e.newValue) tryIn(false); });
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) tryIn(false); });
-  $('#ck').onclick = () => tryIn(true);
-  $('#rs').onclick = async e => { busy(e.target, true); const { error } = await sb.auth.resend({ type: 'signup', email, options: { emailRedirectTo: siteUrl() + 'confirmed' } }); busy(e.target, false); toast(error ? errMsg(error) : 'أرسلنا إيميل جديد. استخدم هذا الأخير', !!error); };
+function checkEmail(email, password = '') {
+  confirmWait({ page: 'signup', view: h => shell(1, h), email, password, opens: 'متجرك', onDone: () => claim ? doClaim() : createStore(), onBack: () => stepAccount() });
 }
 
 async function createStore(btn) {
   busy(btn, true, 'نجهز متجرك…');
   const { error } = await sb.rpc('create_my_store', { p_name: data.name, p_category: data.category, p_emirate: data.emirate, p_whatsapp: data.whatsapp });
   busy(btn, false);
-  if (error) { toast(errMsg(error), true); return; }
+  // بعد التأكيد ما فيه زر في الصفحة: اللوحة تكمّل فتح المتجر من بياناته المحفوظة
+  if (error) { if (!btn) return location.replace('/dashboard'); toast(errMsg(error), true); return; }
   localStorage.removeItem(PK);
   location.replace('/dashboard?welcome=1');
 }

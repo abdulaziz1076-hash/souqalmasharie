@@ -20,7 +20,7 @@ create table if not exists public.staff (
   user_id uuid references auth.users(id) on delete set null,
   perms text[] not null default '{}',
   status text not null default 'invited' check (status in ('invited','active','stopped')),
-  code text not null unique default encode(gen_random_bytes(12), 'hex'),
+  code text not null unique default replace(gen_random_uuid()::text, '-', ''),
   invited_by uuid, created_at timestamptz not null default now(), joined_at timestamptz, stopped_at timestamptz,
   check ((scope = 'store') = (store_id is not null)));
 create unique index if not exists staff_one_active on public.staff (user_id) where status = 'active';
@@ -265,7 +265,7 @@ begin
 end $$;
 
 -- ---------- 2) الفواتير ----------
-update public.invoices v set token = encode(gen_random_bytes(12), 'hex') where token is null and order_id is null;
+update public.invoices v set token = replace(gen_random_uuid()::text, '-', '') where token is null and order_id is null;
 
 create or replace function public.invoice_paid(v public.invoices) returns numeric
 language sql stable security definer set search_path = public, pg_temp as $$
@@ -351,7 +351,7 @@ begin
        and (issued_at at time zone 'Asia/Dubai')::date = public.dubai_today() and ((ph <> '' and customer_whatsapp = ph) or (ph = '' and customer_name = cu))) then raise exception 'inv_dup'; end if;
   insert into public.invoices (store_id, number, source, channel, token, created_by, customer_name, customer_whatsapp, customer_trn, customer_address, items, subtotal, discount, delivery_fee, total,
                                note, supply_date, due_date, req_key)
-  values (sid, public.fin_next(sid, 'invoice'), 'manual', ch, encode(gen_random_bytes(12), 'hex'), auth.uid(), cu, nullif(ph, ''), tr, case when tr is not null then left(trim(p_address), 200) end,
+  values (sid, public.fin_next(sid, 'invoice'), 'manual', ch, replace(gen_random_uuid()::text, '-', ''), auth.uid(), cu, nullif(ph, ''), tr, case when tr is not null then left(trim(p_address), 200) end,
           lines, sub, coalesce(round(p_discount, 2), 0), coalesce(round(p_fee, 2), 0), tot, left(nullif(trim(coalesce(p_note, '')), ''), 200), d,
           case when pd < tot then greatest(coalesce(p_due, public.dubai_today() + 7), public.dubai_today()) end, p_key)
   returning * into v;

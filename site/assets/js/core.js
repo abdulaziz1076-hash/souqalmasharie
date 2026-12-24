@@ -1,6 +1,6 @@
 // سوق المشاريع — الأساسيات المشتركة لكل الصفحات (النسخة 2.1)
-import { createClient } from '../vendor/supabase.js?v=38';
-import * as CFG from './config.js?v=38';
+import { createClient } from '../vendor/supabase.js?v=39';
+import * as CFG from './config.js?v=39';
 const { SUPABASE_URL, SUPABASE_ANON_KEY, SUPPORT_WHATSAPP, SUPPORT_EMAIL, SITE_URL, ADSENSE_CLIENT, GOOGLE_LOGIN } = CFG;
 // أي شي ثانوي (إحصائيات، إعلانات، تخزين) ينتظر لين تخلص الصفحة، عشان ما يبطّئ أول فتحة
 export const later = (fn, ms = 1500) => { const go = () => setTimeout(() => (window.requestIdleCallback || setTimeout)(fn), ms); document.readyState === 'complete' ? go() : addEventListener('load', go, { once: true }); };
@@ -253,6 +253,8 @@ const P = {
   ban: '<circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/>',
   trophy: '<path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4"/><path d="M12 13v4M8 21h8M9 17h6v4H9z"/>',
   filter: '<path d="M4 5h16l-6 8v6l-4-2v-4z"/>',
+  bank: '<path d="M3 10l9-6 9 6z"/><path d="M5 10v8M10 10v8M14 10v8M19 10v8M3 20h18"/>',
+  card: '<rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M2.5 10h19M6 15h4"/>',
   link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
   food: '<path d="M4 11h16a8 8 0 0 1-16 0z"/><path d="M8 7c0-1.5 1-2 1-3M12 7c0-1.5 1-2 1-3M16 7c0-1.5 1-2 1-3"/>',
   cake: '<path d="M4 20h16v-7H4z"/><path d="M4 16c2 1.5 4-1.5 6 0s4-1.5 6 0 4-1.5 4 0"/><path d="M8 13V9M12 13V9M16 13V9"/>',
@@ -531,6 +533,8 @@ export function storeCard(s, { sizes } = {}) {
 <strong class="clamp1" style="font-size:15px">${esc(s.name)}</strong><span class="small muted clamp1">${esc(s.emirate)}${cat ? ' · ' + esc(cat) : ''}</span>
 <span class="row" style="gap:4px;flex-wrap:wrap;margin-top:4px">${licBadge(lic)}${levelBadge(s.level)}${s.rating ? `<span class="badge b-gold">${ic('star', 12, 'fill="currentColor"')} ${s.rating}</span>` : ''}${!lic && !s.rating && s.level === 'new' ? '<span class="badge b-new">جديد</span>' : ''}</span></div></a>`;
 }
+// العرض: عليه خصم، أو المتجر حطه في قسم العروض (هدية، باقة…)
+export const isOffer = p => (p.old_price && p.price && p.old_price > p.price) || /^(ال)?عرو?ض$/.test((p.section || '').trim());
 // بطاقة منتج من browse_products
 export function prodCard(p, { sizes = '(min-width:1100px) 22vw, (min-width:700px) 33vw, 50vw', showStore = true, eager = false } = {}) {
   const s = p.store || {};
@@ -540,7 +544,7 @@ export function prodCard(p, { sizes = '(min-width:1100px) 22vw, (min-width:700px
   return `<article class="card pcard">
 <a class="im" href="${productUrl(p.id)}" aria-label="${esc(p.name)}">${p.img ? img(p.img, p.name, { small: true, eager }) : `<span class="ph" style="background:${tint(s.id)}">${initial(p.name)}</span>`}</a>
 ${favBtn('product', p.id, p.name)}
-<div class="ptags">${off ? `<span class="badge b-gold">خصم ${off}%</span>` : ''}${p.prep_days > 0 ? `<span class="badge b-gold">${ic('clock', 12)} طلب مسبق</span>` : s.mode !== 'closed' && !soldOut ? '<span class="badge b-ok">متوفر اليوم</span>' : ''}</div>
+<div class="ptags">${off ? `<span class="badge b-gold">خصم ${off}%</span>` : isOffer(p) ? `<span class="badge b-gold">${ic('gift', 12)} عرض</span>` : ''}${p.prep_days > 0 ? `<span class="badge b-gold">${ic('clock', 12)} طلب مسبق</span>` : s.mode !== 'closed' && !soldOut ? '<span class="badge b-ok">متوفر اليوم</span>' : ''}</div>
 ${soldOut ? '<span class="soldout">نفدت الكمية</span>' : ''}
 <div class="bd"><a href="${productUrl(p.id)}" class="nm clamp2">${esc(p.name)}</a>
 ${showStore ? `<a href="/store/${encodeURIComponent(s.slug)}" class="tiny muted clamp1" style="text-decoration:none">${esc(s.name)} · ${esc(s.emirate)}</a>` : ''}
@@ -672,10 +676,31 @@ export const PUSH = {
     const perm = await Notification.requestPermission();
     if (perm !== 'granted') throw new Error(perm === 'denied' ? 'push_blocked' : 'push_dismissed');
     const r = await PUSH.reg(); await navigator.serviceWorker.ready;
-    const s = (await r.pushManager.getSubscription()) || await r.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64u(CFG.VAPID_PUBLIC) });
+    const key = b64u(CFG.VAPID_PUBLIC); let s = await r.pushManager.getSubscription();
+    // اشتراك قديم بمفتاح ثاني: ما توصله التنبيهات، فنجدده
+    const old = s?.options?.applicationServerKey && new Uint8Array(s.options.applicationServerKey);
+    if (old && (old.length !== key.length || old.some((x, i) => x !== key[i]))) { await s.unsubscribe(); s = null; }
+    s ||= await r.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
     const j = s.toJSON();
     const { error } = await sb.rpc('save_push', { p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth, p_order_token: orderToken });
     if (error) throw error;
+  },
+  // نرسل تجربة ونقول وين وقفت بالضبط
+  async test() {
+    const s = await PUSH.sub(); if (!s) return ['bad', 'هذا الجهاز ما هو مفعّل. اضغط "أوقف التنبيه" وفعّله من جديد.'];
+    await PUSH.on(); // يجدد الاشتراك ويربطه بحسابك
+    const { error } = await sb.rpc('test_push'); if (error) return ['bad', errMsg(error)];
+    let c = null;
+    for (let i = 0; i < 9; i++) { await new Promise(r => setTimeout(r, 1300)); const r = await sb.rpc('push_check'); if (r.error) return ['info', 'أرسلنا التجربة. إذا ما وصلت خلال دقيقة، شوف الملاحظات تحت.']; c = r.data; if (c.status || (c.error && c.error !== 'net')) break; }
+    let b = {}; try { b = JSON.parse(c.body || '{}'); } catch { }
+    if (c.status === 200 && b.sent > 0) return ['ok', `انرسل التنبيه إلى ${b.sent === 1 ? 'جهازك' : b.sent + ' أجهزة'} ✓ إذا ما طلع، شوف إعدادات الجوال تحت.`];
+    if (c.status === 200 && b.failed > 0) return ['bad', `شركة الجوال رفضت التنبيه${b.why ? ` (${b.why})` : ''}. الأغلب إن مفتاحين التنبيه في Supabase ما هم نفس مفتاح الموقع.`, 1];
+    if (c.status === 200) return c.taken ? ['info', 'انرسل مع دفعة ثانية. إذا ما وصل خلال دقيقة، جرّب مرة ثانية.'] : ['bad', 'ما فيه جهاز مسجل على حسابك. أوقف التنبيه وفعّله من جديد.'];
+    if (c.status === 401) return ['bad', 'دالة التنبيهات رفضت الطلب (401).', 1];
+    if (c.status === 404) return ['bad', 'دالة التنبيهات (push) ما هي موجودة في Supabase (404).', 1];
+    if (c.status >= 500) return ['bad', `دالة التنبيهات ما اشتغلت (${c.status}). الأغلب إن مفاتيح VAPID ناقصة في Supabase.`, 1];
+    if (!c.kicked) return ['bad', 'قاعدة البيانات ما نادت دالة التنبيهات. الأغلب إن إضافة pg_net مقفلة.', 1];
+    return ['info', 'انرسل الطلب وما رجع الرد للحين. إذا ما وصل خلال دقيقة، جرّب مرة ثانية.'];
   },
   async off() { const s = await PUSH.sub(); if (!s) return; await sb.rpc('drop_push', { p_endpoint: s.endpoint }); await s.unsubscribe(); }
 };
@@ -684,10 +709,12 @@ export async function pushCard(el, { title = 'تنبيه الطلبات على �
   if (!el) return;
   const st = await PUSH.state();
   if (st === 'soon') { el.hidden = true; return; }
-  const steps = `<ol class="small" style="margin:6px 0 0;padding-inline-start:20px;line-height:2">
-    <li>افتح الموقع من <b>Safari</b></li><li>اضغط زر المشاركة ${ic('share', 14)} تحت</li><li>اختر <b>إضافة إلى الشاشة الرئيسية</b></li><li>افتح سوق المشاريع من الشاشة الرئيسية، وارجع لهذي الصفحة واضغط "فعّل"</li></ol>`;
+  const ua = navigator.userAgent, inApp = /FBAN|FBAV|Instagram|Line\/|Snapchat|TikTok|musical_ly|WhatsApp/i.test(ua), v26 = +((ua.match(/Version\/(\d+)/) || [])[1] || 0) >= 26;
+  const steps = `${inApp ? '<div class="note n-warn small">أنت فاتح الموقع من داخل تطبيق. افتحه من <b>Safari</b> أول.</div>' : ''}<ol class="small" style="margin:6px 0 0;padding-inline-start:20px;line-height:2.1">
+    <li>من <b>Safari</b>، اضغط ${v26 ? '<b>⋯</b> وبعدها ' : ''}<b>مشاركة</b> ${ic('share', 14)}</li><li>اختر <b>إضافة إلى الشاشة الرئيسية</b>، وإذا طلع لك خيار <b>فتح كتطبيق ويب</b> خله مفتوح</li><li>سكّر Safari وافتح <b>سوق المشاريع</b> من الأيقونة الجديدة</li><li>ادخل بحسابك، وارجع لهذي البطاقة واضغط <b>فعّل التنبيه</b> › <b>سماح</b></li></ol>
+    <div class="note n-info small" style="line-height:1.9">عندك أيقونة قديمة للموقع وتفتح في Safari؟ احذفها وأضفها من جديد.</div>`;
   const body = {
-    on: `<span class="badge b-ok">${ic('check', 12)} مفعّل على هذا الجهاز</span><div class="row wrapx" style="gap:8px;margin-top:8px">${test ? '<button class="btn btn-l btn-sm" id="pTest">جرّب التنبيه</button>' : ''}<button class="btn btn-ghost btn-sm" id="pOff">أوقف التنبيه</button></div>`,
+    on: `<span class="badge b-ok">${ic('check', 12)} مفعّل على هذا الجهاز</span><div class="row wrapx" style="gap:8px;margin-top:8px">${test ? '<button class="btn btn-l btn-sm" id="pTest">جرّب التنبيه</button>' : ''}<button class="btn btn-ghost btn-sm" id="pOff">أوقف التنبيه</button></div><div id="pRes" role="status"></div>`,
     off: `<p class="small muted" style="margin:0">${why}</p><button class="btn btn-p" id="pOn" style="margin-top:8px">${ic('bell', 16)} فعّل التنبيه</button>`,
     blocked: `<p class="small" style="margin:0">التنبيهات مقفلة من المتصفح. افتح إعدادات الموقع في المتصفح (القفل جنب الرابط) › الإشعارات › سماح، وبعدها حدّث الصفحة.</p>`,
     install: `<p class="small muted" style="margin:0">${why}. في الآيفون لازم تضيف الموقع للشاشة الرئيسية أول:</p>${steps}`,
@@ -699,7 +726,8 @@ export async function pushCard(el, { title = 'تنبيه الطلبات على �
   const again = () => pushCard(el, { title, why, test });
   const on = $('#pOn', el); if (on) on.onclick = async () => { busy(on, true); try { await PUSH.on(); toast('تفعّل التنبيه ✓'); } catch (e) { toast(e.message === 'push_blocked' ? 'رفضت التنبيهات من المتصفح' : e.message === 'push_dismissed' ? 'ما تفعّل، جرّب مرة ثانية' : errMsg(e), true); } again(); };
   const off = $('#pOff', el); if (off) off.onclick = async () => { busy(off, true); await PUSH.off().catch(() => {}); toast('وقف التنبيه على هذا الجهاز'); again(); };
-  const tt = $('#pTest', el); if (tt) tt.onclick = async () => { busy(tt, true); const { error } = await sb.rpc('test_push'); busy(tt, false); toast(error ? errMsg(error) : 'أرسلنا تنبيه تجربة، يوصلك خلال ثواني', !!error); };
+  const tt = $('#pTest', el); if (tt) tt.onclick = async () => { busy(tt, true); const [k, m, tech] = await PUSH.test().catch(e => ['bad', errMsg(e)]); busy(tt, false);
+    const r = $('#pRes', el); if (r) r.innerHTML = `<div class="note n-${k} small col" style="gap:4px;margin-top:8px;line-height:1.9"><b>${m}</b>${tech ? '<span>هذا من إعداد الموقع مو من جوالك. صوّر الرسالة وأرسلها للدعم.</span>' : PUSH.ios() ? '<span>الإعدادات › الإشعارات › سوق المشاريع: فعّل "السماح بالإشعارات" وشاشة القفل. وتأكد إن "عدم الإزعاج" مطفي.</span>' : '<span>تأكد إن إشعارات المتصفح مسموحة في إعدادات الجوال، و"عدم الإزعاج" مطفي.</span>'}</div>`; };
 }
 // صوت قصير للطلب الجديد (اللوحة مفتوحة)
 export function ding() {
@@ -762,6 +790,14 @@ export function deliveryHtml(s) {
   if (!out.length) out.push('<div class="dlv-h">اسأل المتجر عن طريقة الاستلام</div>');
   return { html: `<div class="dlv">${out.join('')}</div>` };
 }
+// طرق الدفع عند المتجر: توضيح للعميل بس، والدفع يصير مع المتجر مو في الموقع
+export const PAY = { cod: ['كاش', 'wallet', 'وقت الاستلام أو التوصيل'], transfer: ['تحويل بنكي', 'bank', 'ترسل رقم الحساب للعميل على الواتساب'], link: ['رابط دفع', 'link', 'ترسل له رابط يدفع منه بالبطاقة'], card: ['بطاقة عند الاستلام', 'card', 'عندك جهاز دفع'] };
+export const payNames = s => (s?.pay_methods || []).filter(k => PAY[k]).map(k => PAY[k][0]);
+export const payText = s => { const l = payNames(s); return l.length ? `${l.join('، ')}${s.pay_note ? `. ${s.pay_note}` : ''}. الدفع مع المتجر مباشرة، مو في الموقع.` : 'المتجر ما حدد طرق الدفع للحين، اسأله قبل ما تدفع. الدفع معه مباشرة، مو في الموقع.'; };
+export const payChips = s => { const l = (s?.pay_methods || []).filter(k => PAY[k]); return l.length ? `<div class="row wrapx" style="gap:6px">${l.map(k => `<span class="badge b-new">${ic(PAY[k][1], 13)} ${PAY[k][0]}</span>`).join('')}</div>` : ''; };
+// دليل الشركاء: "قريباً" لين تعتمد الإدارة أول شريك، وبعدها ينفتح بروحه
+let PO; export const partnersOpen = () => PO ||= sb.rpc('partners_open').then(r => r.data === true, () => false);
+export const SOON = '<span class="badge b-gold">قريباً</span>';
 // بند الإرجاع كما يشوفه العميل: إرجاع السليم + إذا وصل فيه مشكلة، في بند واحد
 export const returnText = s => (s.return_ok ? `يقبل المتجر إرجاع المنتج خلال ${countAr(s.return_days || 3, 'يوم')} من الاستلام، ويرجّع المبلغ خلال ${countAr(s.refund_days || 3, 'يوم')} من قبول الإرجاع.${s.return_terms ? ' الشروط: ' + s.return_terms.replace(/[.\s]+$/, '') + '.' : ''}` : 'ما يقبل المتجر إرجاع المنتج إذا وصل سليم.')
   + ' ' + (s.policy_return || 'وإذا وصلك تالف أو ناقص أو مختلف عن الوصف، افتح مشكلة من صفحة طلبك خلال 48 ساعة من الاستلام.');

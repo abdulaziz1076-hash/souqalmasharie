@@ -1,4 +1,4 @@
-import { sb, $, $$, esc, ic, chrome, qs, EMIRATES, errMsg, busy, toast, waLink, skel, setTitle, sheet, CONFIGURED, countAr, myRole } from '../core.js?v=38';
+import { sb, $, $$, esc, ic, chrome, qs, EMIRATES, errMsg, busy, toast, waLink, skel, setTitle, sheet, CONFIGURED, countAr, myRole, partnersOpen, SOON } from '../core.js?v=39';
 
 chrome({ active: 'partners', tab: 'acct', search: false, ad: true });
 setTitle('الشركاء');
@@ -17,13 +17,14 @@ const R0 = CONFIGURED ? await myRole().catch(() => null) : null;
 const R = R0 && (R0.store || R0.admin) ? R0 : null;
 if (R && R0.store && !R0.admin && qs('to') !== 'join') location.replace('/dashboard/partners');
 
-app.innerHTML = `<div class="pagehead"><div class="wrap col" style="gap:6px"><h1 class="h2">دليل الشركاء</h1><p class="small">شركات توصيل ومناديب وموردين، يخدمون المشاريع المنزلية في الإمارات.</p></div></div>
+const open = await partnersOpen();
+app.innerHTML = `<div class="pagehead"><div class="wrap col" style="gap:6px"><h1 class="h2">دليل الشركاء ${open ? '' : SOON}</h1><p class="small">شركات توصيل ومناديب وموردين، يخدمون المشاريع المنزلية في الإمارات.</p></div></div>
 <div class="wrap col" style="padding-block:16px;gap:14px">
 ${R ? `  <div class="scroll-x" id="tabs" role="tablist">${TABS.map(([k, l]) => `<button class="chip" role="tab" data-k="${k}">${l}</button>`).join('')}</div>
   <div class="mk-bar" style="display:flex"><button class="mk-btn" id="ebtn" type="button">${ic('pin', 18)}<span>الإمارة</span><b class="mk-n" id="en"></b></button></div>
   <div class="mk-sub" style="display:flex"><div class="mk-pills" id="pills"></div><span class="tiny muted" id="cnt"></span></div>
   <div class="g md-2 lg-3" id="list">${skel(3, 150)}</div>
-  <div class="note n-info small">الشركاء في الدليل يتفقون مع المتجر مباشرة على الأسعار والتفاصيل. إذا صارت مشكلة مع شريك، بلغنا على واتساب الدعم.</div>` : `<div class="card pad col" style="gap:10px;align-items:center;text-align:center"><span class="ring" style="background:#EAF2EE;color:var(--g)">${ic('users', 26)}</span><b>دليل الشركاء للمتاجر</b><p class="small muted" style="margin:0;line-height:1.9">شركات التوصيل والموردين تطلع للمتاجر داخل لوحة متجرهم. إذا عندك مشروع منزلي افتح متجرك.</p><a class="btn btn-p" href="/merchants">افتح متجرك</a></div>`}
+  <div class="note n-info small">الشركاء في الدليل يتفقون مع المتجر مباشرة على الأسعار والتفاصيل. إذا صارت مشكلة مع شريك، بلغنا على واتساب الدعم.</div>` : `<div class="card pad col" style="gap:10px;align-items:center;text-align:center"><span class="ring" style="background:#EAF2EE;color:var(--g)">${ic('users', 26)}</span><b>${open ? 'دليل الشركاء للمتاجر' : 'نتفق الحين مع أول الشركاء'}</b><p class="small muted" style="margin:0;line-height:1.9">${open ? '' : 'أول ما ينضمون، '}شركات التوصيل والموردين تطلع للمتاجر داخل لوحة متجرهم. إذا عندك مشروع منزلي افتح متجرك.</p><a class="btn btn-p" href="/merchants">افتح متجرك</a></div>`}
   <section id="join" class="g lg-2" style="gap:16px;align-items:start;scroll-margin-top:90px;margin-top:10px">
     <div class="card pad col" style="gap:12px"><h2 class="h3">انضم كشريك</h2>
       <p style="margin:0;line-height:1.9;color:var(--ink2)">المتاجر عندنا تحتاج توصيل يومي، ومواد تغليف ومواد خام، ودعم يكبر مشاريعهم. سجل بياناتك، ونراجعها ونضيفك في الدليل، والمتاجر تتواصل معك مباشرة.</p>

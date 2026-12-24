@@ -1,5 +1,5 @@
-import { sb, $, $$, esc, ic, chrome, qs, money, toast, sheet, errMsg, busy, waLink, normPhone, myOrders, me, ORDER_STATUS, FULFILL, CASE_KINDS, whenAr, dayAr, ago, stars, trackUrl, copy, confirmBox, setTitle, CONFIGURED, PUSH, RET_STATUS, myRole , planText, slotText, returnText } from '../core.js?v=38';
-import { gmaps } from '../map.js?v=38';
+import { sb, $, $$, esc, ic, chrome, qs, money, toast, sheet, errMsg, busy, waLink, normPhone, myOrders, me, ORDER_STATUS, FULFILL, CASE_KINDS, whenAr, dayAr, ago, stars, trackUrl, copy, confirmBox, setTitle, CONFIGURED, PUSH, RET_STATUS, myRole , planText, slotText, returnText, payNames, payChips } from '../core.js?v=39';
+import { gmaps } from '../map.js?v=39';
 
 chrome({ tab: 'orders', search: false });
 const app = $('#app');
@@ -71,7 +71,7 @@ async function pushRow() {
   const st = await PUSH.state();
   if (st === 'soon' || st === 'none' || st === 'old') return;
   el.innerHTML = `<div class="card pad row between wrapx" style="gap:8px">${st === 'on' ? `<span class="small">${ic('bell', 16)} بيوصلك تنبيه إذا تغيّر طلبك</span>`
-    : st === 'install' ? `<span class="small muted" style="line-height:1.8">${ic('bell', 16)} تبي تنبيه إذا تغيّر طلبك؟ في الآيفون: زر المشاركة › إضافة إلى الشاشة الرئيسية، وافتح الطلب من هناك.</span>`
+    : st === 'install' ? `<span class="small muted" style="line-height:1.8">${ic('bell', 16)} تبي تنبيه إذا تغيّر طلبك؟ في الآيفون: زر المشاركة › إضافة إلى الشاشة الرئيسية، وافتحه من الأيقونة الجديدة، وارجع لطلبك من "طلباتي".</span>`
     : st === 'blocked' ? `<span class="small muted">${ic('bell', 16)} التنبيهات مقفلة من إعدادات المتصفح</span>`
     : `<span class="small">${ic('bell', 16)} تبي تنبيه إذا تغيّر طلبك؟</span><button class="btn btn-l btn-sm" id="pOnT">نبّهني</button>`}</div>`;
   const b = $('#pOnT'); if (b) b.onclick = async () => { busy(b, true); try { await PUSH.on(token); toast('بيوصلك تنبيه ✓'); } catch (e) { toast(e.message === 'push_blocked' ? 'رفضت التنبيهات من المتصفح' : e.message === 'push_dismissed' ? 'ما تفعّل، جرّب مرة ثانية' : errMsg(e), true); } pushRow(); };
@@ -137,7 +137,8 @@ ${O.items.map(i => `<div class="kv"><span>${esc(i.name)}${i.opt ? ` (${esc(i.opt
 <div class="kv"><span>${FULFILL[O.fulfillment]}</span><span class="num">${O.fulfillment === 'delivery' ? (O.fee == null ? 'حسب الاتفاق' : O.fee > 0 ? money(O.fee) : 'مجاني') : ''}</span></div>
 <div class="kv tot"><span>الإجمالي</span><span class="num">${money(total)}${O.fee == null && O.fulfillment === 'delivery' ? ' + التوصيل' : ''}</span></div>
 ${O.proposal_status === 'accepted' ? '<span class="tiny muted">المجموع بعد التعديل اللي وافقت عليه.</span>' : ''}
-<span class="tiny muted row" style="gap:4px">${ic('lock', 12)} السعر مقفول من وقت الطلب ${ago(O.created_at)}. الدفع مع المتجر مباشرة.</span></div>
+<span class="tiny muted row" style="gap:4px">${ic('lock', 12)} السعر مقفول من وقت الطلب ${ago(O.created_at)}.</span>
+${bad ? '' : `<div class="col" style="gap:6px;border-top:1px solid #EFEBE4;padding-top:10px;margin-top:6px"><b class="small">طرق الدفع عند المتجر</b>${payChips(O.store)}<span class="small muted" style="line-height:1.8">${payNames(O.store).length ? `${O.store.pay_note ? esc(O.store.pay_note) + '. ' : ''}تدفع للمتجر مباشرة، مو في الموقع.` : 'المتجر ما حددها للحين، اسأله قبل ما تدفع.'}</span></div>`}</div>
 <details class="card pad"><summary class="h3" style="cursor:pointer">سياسة المتجر</summary>${O.store.policy_cancel ? `<p class="small" style="margin:8px 0 0"><b>الإلغاء:</b> ${esc(O.store.policy_cancel)}</p>` : ''}<p class="small" style="margin:6px 0 0"><b>الإرجاع:</b> ${esc(returnText({ policy_return: O.store.policy_return, return_ok: O.return_policy?.ok, return_days: O.return_policy?.days, refund_days: O.return_policy?.refund_days, return_terms: O.return_policy?.terms }))}</p></details>
 <a href="/store/${encodeURIComponent(O.store.slug)}" class="small" style="text-align:center">اطلب مرة ثانية من ${esc(O.store.name)}</a>
 </div>`;

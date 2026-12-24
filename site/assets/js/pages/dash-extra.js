@@ -1,5 +1,5 @@
 // أجزاء اللوحة اللي ما تتحمل إلا وقت الحاجة: الفواتير، حركة المخزون، الموظفين، شكل الفاتورة، والإعدادات
-import { sb, $, $$, esc, ic, n, money, ago, dateAr, toast, sheet, confirmBox, busy, errMsg, waLink, normPhone, localPhone, copy, siteUrl, countAr, FIN_METHODS, DH } from '../core.js?v=38';
+import { sb, $, $$, esc, ic, n, money, ago, dateAr, toast, sheet, confirmBox, busy, errMsg, waLink, normPhone, localPhone, copy, siteUrl, countAr, FIN_METHODS, DH } from '../core.js?v=39';
 
 let X; // سياق اللوحة: المتجر والصلاحيات وأدوات العرض
 export const init = ctx => { X = ctx; };
@@ -274,6 +274,6 @@ export async function lookView(H) {
 }
 
 // ---------- إعدادات المتجر: كل الإعدادات في صفحة وحدة ----------
-export function setupView(H, items) {
-  $('#view').innerHTML = `${H('إعدادات المتجر', 'تضبطها مرة وحدة، وترجع لها إذا تغير شي')}<div class="g sm-2 xs-1 md-3" style="gap:10px">${items.map(([k, l, i, d]) => `<a class="card pad row" href="#${k}" style="gap:12px;text-decoration:none;color:var(--ink);align-items:flex-start"><span class="ring" style="width:44px;height:44px;background:#EAF2EE;color:var(--g)">${ic(i, 21)}</span><span class="col" style="gap:3px;min-width:0"><b>${l}</b><span class="tiny muted" style="line-height:1.7">${d}</span></span></a>`).join('')}</div>`;
+export function setupView(H, items, soon = '') {
+  $('#view').innerHTML = `${H('إعدادات المتجر', 'تضبطها مرة وحدة، وترجع لها إذا تغير شي')}<div class="g sm-2 xs-1 md-3" style="gap:10px">${items.map(([k, l, i, d]) => `<a class="card pad row" href="#${k}" style="gap:12px;text-decoration:none;color:var(--ink);align-items:flex-start"><span class="ring" style="width:44px;height:44px;background:#EAF2EE;color:var(--g)">${ic(i, 21)}</span><span class="col" style="gap:3px;min-width:0"><b>${l}${k === 'partners' && soon ? ' ' + soon : ''}</b><span class="tiny muted" style="line-height:1.7">${d}</span></span></a>`).join('')}</div>`;
 }

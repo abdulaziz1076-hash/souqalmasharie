@@ -1,4 +1,4 @@
-import { sb, $, esc, ic, chrome, n, initial, CONFIGURED } from '../core.js?v=38';
+import { sb, $, esc, ic, chrome, n, initial, CONFIGURED } from '../core.js?v=39';
 
 chrome({ active: 'merchants', tab: 'acct', search: false, ad: true });
 const app = $('#app');
@@ -69,7 +69,7 @@ app.innerHTML = `
        ['أحتاج رخصة؟', 'تقدر تفتح متجرك وتجربه 7 أيام. عشان يبقى ظاهر لازم ترفع رخصة منزلية سارية من إمارتك.'],
        ['كيف أستلم الفلوس؟', 'تتفق مع العميل على طريقة الدفع اللي تناسبك: تحويل، كاش عند الاستلام، أو غيرها.'],
        ['كم السعر؟', 'السوق مجاني بالكامل الحين، بكل الميزات وبدون حد للمنتجات. وأي قرار عن الباقات مستقبلاً نناقشه معكم في <a href="/post/discussion-plans">المدونة</a> قبل.'],
-       ['مين يوصل الطلبات؟', 'أنت تحدد: استلام من الفرع، توصيل بنفسك، أو عن طريق شركة توصيل. وتقدر ترسل الطلب لشركات التوصيل والمناديب في دليل الشركاء بضغطة.']]
+       ['مين يوصل الطلبات؟', 'أنت تحدد: استلام من الفرع، توصيل بنفسك، أو عن طريق شركة توصيل. وقريباً: دليل شركات توصيل ومناديب ترسل لهم الطلب بضغطة.']]
       .map(([q, a]) => `<details style="border-bottom:1px solid #F0EBE2;padding:10px 0"><summary style="cursor:pointer;font-weight:800;color:var(--g)">${q}</summary><p class="small" style="margin:8px 0 0;line-height:1.9;color:var(--ink2)">${a}</p></details>`).join('')}
   </div>
 </div></section>

@@ -1,5 +1,5 @@
-import { sb, $, $$, esc, ic, chrome, money, img, initial, tint, cart, toast, sheet, share, track, waLink, qs, catName, loadCats, MODES, visitor, errMsg, busy, storeUrl, setTitle, prodCard, bindAdds, favBtn, bindFavs, licBadge, levelBadge, stars, productUrl, CONFIGURED, countAr, pathParam , openInfo, DAYS_AR, timeAr , returnText, deliveryHtml, pageData } from '../core.js?v=38';
-import { showMap, gmaps } from '../map.js?v=38';
+import { sb, $, $$, esc, ic, chrome, money, img, initial, tint, cart, toast, sheet, share, track, waLink, qs, catName, loadCats, MODES, visitor, errMsg, busy, storeUrl, setTitle, prodCard, bindAdds, favBtn, bindFavs, licBadge, levelBadge, stars, productUrl, CONFIGURED, countAr, pathParam , openInfo, DAYS_AR, timeAr , returnText, payText, payNames, deliveryHtml, pageData } from '../core.js?v=39';
+import { showMap, gmaps } from '../map.js?v=39';
 
 chrome({ active: 'market', tab: 'market', search: false });
 const app = $('#app');
@@ -51,6 +51,7 @@ function render() {
     oi && [ic('clock', 16), oi.label],
     S.prep_time && [ic('clock', 16), 'التجهيز: ' + S.prep_time],
     S.min_order && [ic('cart', 16), 'أقل طلب: ' + money(S.min_order)],
+    payNames(S).length && [ic('wallet', 16), 'الدفع: ' + payNames(S).join('، ')],
     S.vat_status === 'ok' && [ic('shield', 16), 'مسجّل في الضريبة · الأسعار شاملة ضريبة 5%'],
   ].filter(Boolean);
 
@@ -86,6 +87,7 @@ function render() {
   <aside class="col" style="gap:14px">
     <div class="card pad col" style="gap:8px" id="policy"><h2 class="h3">سياسة المتجر</h2>
       ${[[S.delivers ? 'truck' : 'store', S.delivers && S.pickup ? 'الاستلام والتوصيل' : S.delivers ? 'التوصيل' : 'الاستلام', deliveryHtml(S)],
+         ['wallet', 'طرق الدفع', payText(S)],
          ['ban', 'الإلغاء', S.policy_cancel || 'تقدر تلغي قبل ما يأكد المتجر. بعد التأكيد بالاتفاق معه.'],
          ['box', 'الإرجاع', returnText(S)],
          S.hours && ['clock', 'ساعات العمل', DAYS_AR.map((d, i) => `${d}: ${S.hours[i] ? timeAr(S.hours[i][0]) + ' إلى ' + timeAr(S.hours[i][1]) : 'إجازة'}`).join('\n')],

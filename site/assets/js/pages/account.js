@@ -1,12 +1,12 @@
-import { sb, $, $$, esc, ic, chrome, money, ago, myRole, logout, fav, me, normPhone, localPhone, toast, sheet, busy, errMsg, confirmBox, waLink, SUPPORT_WHATSAPP, ORDER_STATUS, LEVELS, prodCard, storeCard, bindAdds, bindFavs, loadCats, withRating, STORE_PUBLIC, skel, setTitle, CONFIGURED, countAr , pushCard } from '../core.js?v=38';
-import { supportList, newTicket } from '../support.js?v=38';
+import { sb, $, $$, esc, ic, chrome, money, ago, myRole, logout, fav, me, normPhone, localPhone, toast, sheet, busy, errMsg, confirmBox, waLink, SUPPORT_WHATSAPP, ORDER_STATUS, LEVELS, prodCard, storeCard, bindAdds, bindFavs, loadCats, withRating, STORE_PUBLIC, skel, setTitle, CONFIGURED, countAr , pushCard } from '../core.js?v=39';
+import { supportList, newTicket } from '../support.js?v=39';
 
 chrome({ tab: 'acct', search: false });
 setTitle('حسابي');
 const app = $('#app');
 const L = (i, t, h, ext = false, color = '') => `<a href="${h}"${ext ? ' target="_blank" rel="noopener"' : ''}${color ? ` style="color:${color}"` : ''}>${ic(i)}<span class="grow">${t}</span>${ic('fwd', 16)}</a>`;
 const general = `<div class="card" style="padding:4px 16px"><div class="menu-list">
-${L('heart', 'المفضلة', '/favorites')}${L('orders', 'طلباتي', '/orders')}${L('help', 'كيف تطلب؟', '/guide?to=order')}${L('users', 'دليل الشركاء', '/partners')}
+${L('heart', 'المفضلة', '/favorites')}${L('orders', 'طلباتي', '/orders')}${L('help', 'كيف تطلب؟', '/guide?to=order')}${L('users', 'انضم كشريك', '/partners?to=join')}
 ${L('store', 'عندك مشروع؟ افتح متجرك', '/merchants')}<a href="#feedback" data-feedback>${ic('help')}<span class="grow">شكوى أو اقتراح</span>${ic('fwd', 16)}</a>${L('wa', 'تواصل معنا', waLink(SUPPORT_WHATSAPP, 'السلام عليكم، عندي استفسار عن سوق المشاريع'), true)}${L('shield', 'الشروط', '/terms')}${L('lock', 'الخصوصية', '/privacy')}</div></div>`;
 
 async function boot() {

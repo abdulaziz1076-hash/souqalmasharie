@@ -1,13 +1,13 @@
-import { myRole, sb, $, $$, esc, ic, qs, money, moneyT, n, ago, dateAr, whenAr, dayAr, toast, sheet, confirmBox, share, copy, busy, errMsg, waLink, waShare, normPhone, localPhone, thumb, initial, loadCats, brand, logout as doLogout, EMIRATES, MODES, ORDER_STATUS, OPEN_STATUSES, FULFILL, PLANS, PRICES, LEVELS, ALLERGENS, FOOD_CATS, CASE_KINDS, kindOf, EX, exFor, optGroups, missingInfo, storeUrl, trackUrl, levelBadge, stars, SUPPORT_WHATSAPP, setTitle, CONFIGURED, countAr, viewRouter , pushCard, ding, REGIONS, ABU, regionName, emirateOf, DAYS_AR, openInfo, FIN_CATS, FIN_METHODS, RET_STATUS, returnText, deliveryGroups, deliveryHtml, regionsText, slotText } from '../core.js?v=38';
-import { uploadImage, removeImage, compress } from '../image.js?v=38';
-import { pickMap, gmaps } from '../map.js?v=38';
-import { supportList, newTicket } from '../support.js?v=38';
+import { myRole, sb, $, $$, esc, ic, qs, money, moneyT, n, ago, dateAr, whenAr, dayAr, toast, sheet, confirmBox, share, copy, busy, errMsg, waLink, waShare, normPhone, localPhone, thumb, initial, loadCats, brand, logout as doLogout, EMIRATES, MODES, ORDER_STATUS, OPEN_STATUSES, FULFILL, PLANS, PRICES, LEVELS, ALLERGENS, FOOD_CATS, CASE_KINDS, kindOf, EX, exFor, optGroups, missingInfo, storeUrl, trackUrl, levelBadge, stars, SUPPORT_WHATSAPP, setTitle, CONFIGURED, countAr, viewRouter , pushCard, ding, REGIONS, ABU, regionName, emirateOf, DAYS_AR, openInfo, FIN_CATS, FIN_METHODS, RET_STATUS, returnText, deliveryGroups, deliveryHtml, regionsText, slotText, PAY, payNames, SOON, partnersOpen } from '../core.js?v=39';
+import { uploadImage, removeImage, compress } from '../image.js?v=39';
+import { pickMap, gmaps } from '../map.js?v=39';
+import { supportList, newTicket } from '../support.js?v=39';
 
 const app = $('#app');
 let U, S, LOC, CATS = [], COUNTS = {};
 // الأساسي ظاهر، والإعدادات كلها داخل صفحة وحدة. و need = الصلاحية المطلوبة (المالك له كل شي)
 const NAV = [['home', 'الرئيسية', 'home'], ['orders', 'الطلبات', 'orders'], ['products', 'المنتجات', 'box'], ['finance', 'المالية', 'wallet'], ['reviews', 'التقييمات والمشاكل', 'star'], ['setup', 'إعدادات المتجر', 'settings'], ['support', 'الدعم الفني', 'help']];
-const SETUP = [['store', 'بيانات المتجر والرخصة', 'store', 'الشعار والوصف والتواصل ورخصتك'], ['delivery', 'الاستلام والتوصيل', 'truck', 'المناطق والأسعار والأيام'], ['policies', 'السياسات', 'edit', 'الإلغاء والإرجاع وأقل طلب'], ['status', 'الحالة وساعات العمل', 'clock', 'متى تستقبل طلبات'],
+const SETUP = [['store', 'بيانات المتجر والرخصة', 'store', 'الشعار والوصف والتواصل ورخصتك'], ['delivery', 'الاستلام والتوصيل', 'truck', 'المناطق والأسعار والأيام'], ['policies', 'الدفع والسياسات', 'edit', 'طرق الدفع والإلغاء والإرجاع وأقل طلب'], ['status', 'الحالة وساعات العمل', 'clock', 'متى تستقبل طلبات'],
   ['look', 'شكل الفاتورة', 'image', 'مقاس الطابعة ولونك وكلمتك'], ['staff', 'الموظفين', 'users', 'أضف موظف واختر صلاحياته'], ['share', 'المشاركة و QR', 'qr', 'رابطك وصورة الكود للطباعة'], ['partners', 'شركات التوصيل والموردين', 'gift', 'شركاء تتواصل معهم مباشرة']];
 const NEED = { orders: ['orders'], products: ['products'], finance: ['finance', 'sell'], reviews: ['reviews'], support: ['reviews'], store: ['store'], delivery: ['store'], ops: ['store'], policies: ['store'], status: ['store'], look: ['store'], license: ['owner'], staff: ['owner'] };
 let PERMS = null; // null = المالك أو الدعم
@@ -16,7 +16,7 @@ const allow = v => !NEED[v] || NEED[v].some(has);
 const navOf = v => SETUP.some(x => x[0] === v) || v === 'license' || v === 'ops' ? 'setup' : v;
 const BOTTOM = ['home', 'orders', 'products', 'finance'];
 // الأجزاء الثقيلة تتحمل وقت الحاجة بس
-const extra = async () => { const m = await import('./dash-extra.js?v=38'); m.init({ get S() { return S; }, has, errSheet, voucherSheet, saveStore, refresh: () => { if (CUR() === 'finance') vFinance(); else if (CUR() === 'home') vHome(); }, reload: loadStore }); return m; };
+const extra = async () => { const m = await import('./dash-extra.js?v=39'); m.init({ get S() { return S; }, has, errSheet, voucherSheet, saveStore, refresh: () => { if (CUR() === 'finance') vFinance(); else if (CUR() === 'home') vHome(); }, reload: loadStore }); return m; };
 const isPaid = () => true; // الباقات مؤجلة: كل الميزات مجانية
 const logout = () => doLogout();
 
@@ -134,7 +134,7 @@ async function vHome() {
   const checks = [
     [!!S.logo_url, 'أضف شعار متجرك', '#store'], [(pc || 0) >= 3, 'أضف 3 منتجات على الأقل', '#products'],
     [(pr || 0) >= 1, 'منتج واحد على الأقل بصورة وسعر', '#products'],
-    [delivSet && (!S.delivers || !!S.delivery_plan), 'حدد الاستلام والتوصيل ومواعيده', '#delivery'], [!!S.policy_cancel, 'اكتب سياسة الإلغاء', '#policies'],
+    [delivSet && (!S.delivers || !!S.delivery_plan), 'حدد الاستلام والتوصيل ومواعيده', '#delivery'], [(S.pay_methods || []).length > 0, 'حدد طرق الدفع عندك', '#policies'], [!!S.policy_cancel, 'اكتب سياسة الإلغاء', '#policies'],
     [!!LOC, 'حدد موقع الفرع', '#delivery'], [['approved', 'pending'].includes(S.license_status), 'ارفع رخصتك', '#license']
   ];
   const done = checks.filter(c => c[0]).length;
@@ -271,7 +271,7 @@ function defaultDue(o) {
 function custMsg(o, kind) {
   const link = trackUrl(o.token);
   const m = {
-    confirm: `أهلاً ${o.customer_name || ''}، أكدنا طلبك رقم ${o.number} من ${S.name} ✅\nالموعد: ${o.due_at ? whenAr(o.due_at) : ''}\nتابع طلبك هني:\n${link}`,
+    confirm: `أهلاً ${o.customer_name || ''}، أكدنا طلبك رقم ${o.number} من ${S.name} ✅\nالموعد: ${o.due_at ? whenAr(o.due_at) : ''}${payNames(S).length ? `\nالدفع: ${payNames(S).join(' أو ')}${S.pay_note ? ` (${S.pay_note})` : ''}` : ''}\nتابع طلبك هني:\n${link}`,
     decline: `أهلاً ${o.customer_name || ''}، نعتذر عن طلبك رقم ${o.number} من ${S.name}.\nالسبب: ${o.decline_reason || ''}\n${link}`,
     propose: `أهلاً ${o.customer_name || ''}، بخصوص طلبك رقم ${o.number} من ${S.name}، اقترحنا تعديل ونحتاج موافقتك من هني:\n${link}`,
     ready: o.fulfillment === 'pickup' ? `طلبك رقم ${o.number} جاهز للاستلام من ${S.name} ✅\n${LOC ? 'الموقع: ' + gmaps(LOC.lat, LOC.lng) + (LOC.note ? `\n${LOC.note}` : '') + '\n' : ''}${link}` : `طلبك رقم ${o.number} جاهز ✅ ونجهزه للتوصيل.\n${link}`,
@@ -379,7 +379,7 @@ async function courierSheet(o) {
 ${LOC ? '' : `<div class="note n-warn small">ما حددت موقعك للحين. <a href="#delivery">حدده من الاستلام والتوصيل</a> عشان يوصل للموصّل.</div>`}
 <div class="field"><label class="label" for="cm">الرسالة</label><textarea class="textarea" id="cm" style="min-height:140px">${esc(msg)}</textarea><span class="hint">رقم العميل ما ينضاف تلقائياً. أضفه إذا الموصّل يحتاجه.</span></div>
 <a class="btn btn-wa" id="anyC" href="#" target="_blank" rel="noopener">${ic('wa', 18)} اختر من واتساب</a>
-${list.length ? `<b class="h3" style="font-size:15px">من دليل الشركاء (${esc(S.emirate)})</b><div class="col" style="gap:8px">${list.map(p => `<div class="card row" style="padding:10px;gap:10px"><span class="grow col" style="gap:2px"><b class="small">${esc(p.name)}</b><span class="tiny muted">${p.kind === 'courier' ? 'مندوب مستقل' : 'شركة توصيل'}${p.services ? ' · ' + esc(p.services) : ''}</span></span>${p.whatsapp ? `<a class="btn btn-wa btn-sm" data-cw="${esc(p.whatsapp)}" href="#" target="_blank" rel="noopener">${ic('wa', 16)}</a>` : ''}</div>`).join('')}</div>` : `<p class="small muted" style="margin:0">ما فيه شركاء توصيل في إمارتك بالدليل للحين. <a href="/partners?k=delivery" target="_blank" rel="noopener">شوف الدليل</a></p>`}
+${list.length ? `<b class="h3" style="font-size:15px">من دليل الشركاء (${esc(S.emirate)})</b><div class="col" style="gap:8px">${list.map(p => `<div class="card row" style="padding:10px;gap:10px"><span class="grow col" style="gap:2px"><b class="small">${esc(p.name)}</b><span class="tiny muted">${p.kind === 'courier' ? 'مندوب مستقل' : 'شركة توصيل'}${p.services ? ' · ' + esc(p.services) : ''}</span></span>${p.whatsapp ? `<a class="btn btn-wa btn-sm" data-cw="${esc(p.whatsapp)}" href="#" target="_blank" rel="noopener">${ic('wa', 16)}</a>` : ''}</div>`).join('')}</div>` : COURIERS.length ? '<p class="small muted" style="margin:0">ما فيه شركاء توصيل في إمارتك للحين.</p>' : `<p class="small muted row wrapx" style="margin:0;gap:6px">${SOON} شركات توصيل ومناديب ترسل لهم الطلب من هني بضغطة.</p>`}
 </div>`);
   const m = () => $('#cm').value;
   $('#anyC').onclick = e => { e.currentTarget.href = waShare(m()); };
@@ -829,8 +829,12 @@ const POLICY_T = {
   ret: ['إذا وصلك المنتج تالف أو مختلف عن الوصف، كلمنا خلال 48 ساعة مع صورة ونعوضك أو نرجع المبلغ.', 'الأكل ما يسترجع بعد الاستلام، بس إذا فيه مشكلة في الجودة كلمنا خلال يوم ونحلها.', 'إذا فيه مشكلة في المنتج، كلمنا خلال 48 ساعة من الاستلام مع صورة، ونستبدله أو نرجّع المبلغ.']
 };
 async function vPolicies() {
-  $('#view').innerHTML = `${H('السياسات', 'العميل يشوفها في صفحة المتجر والمنتج، ويوافق عليها قبل ما يرسل الطلب')}
+  $('#view').innerHTML = `${H('الدفع والسياسات', 'العميل يشوفها في صفحة المتجر والمنتج، ويوافق عليها قبل ما يرسل الطلب')}
 <form id="of" class="col" style="gap:14px" novalidate>
+<div class="card pad col" style="gap:12px"><b class="h3">طرق الدفع عندك</b><span class="small muted" style="line-height:1.8;margin-top:-6px">توضيح للعميل قبل ما يطلب. الدفع يصير بينك وبينه، وما يمر على الموقع.</span>
+  <div class="g sm-2" style="gap:8px" role="group" aria-label="طرق الدفع">${Object.entries(PAY).map(([k, [l, i, d]]) => `<label class="choice"><input type="checkbox" name="pay" value="${k}" ${(S.pay_methods || []).includes(k) ? 'checked' : ''}><span class="col grow" style="gap:2px"><b class="row" style="gap:6px;font-size:14px">${ic(i, 17, 'style="color:var(--g)"')} ${l}</b><span class="tiny muted">${d}</span></span></label>`).join('')}</div>
+  <div class="field"><label class="label" for="pyn">ملاحظة عن الدفع (اختياري)</label><input class="input" id="pyn" maxlength="120" value="${esc(S.pay_note || '')}" placeholder="مثال: التحويل قبل التجهيز"><span class="hint">لا تكتب رقم الحساب أو الآيبان هني، الصفحة يشوفها الكل. أرسله للعميل على الواتساب.</span></div>
+</div>
 <div class="card pad col" style="gap:12px"><b class="h3">الطلب</b>
   <div class="g sm-2" style="gap:10px"><div class="field"><label class="label" for="mo">أقل طلب (درهم)</label><input class="input" id="mo" inputmode="decimal" value="${S.min_order ?? ''}" placeholder="فاضي = ما فيه حد"></div>
   <div class="field"><label class="label" for="pt">مدة التجهيز المعتادة</label><input class="input" id="pt" maxlength="40" value="${esc(S.prep_time || '')}" placeholder="مثال: يوم واحد"></div></div>
@@ -862,7 +866,9 @@ async function vPolicies() {
     ev.preventDefault();
     const mo = numIn($('#mo').value);
     if (mo != null && (isNaN(mo) || mo < 0)) return $('#oerr').textContent = 'أقل طلب لازم يكون رقم';
-    await saveStore(ev.submitter, { ...ret(), min_order: mo, prep_time: $('#pt').value.trim() || null, deposit_note: $('#dp').value.trim() || null, policy_cancel: $('#pc').value.trim() || null });
+    const note = $('#pyn').value.trim();
+    if (/\d{8,}/.test(note.replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[\s-]/g, ''))) { $('#pyn').focus(); return $('#oerr').textContent = 'شيل رقم الحساب من ملاحظة الدفع، الصفحة يشوفها الكل. أرسله للعميل على الواتساب.'; }
+    await saveStore(ev.submitter, { ...ret(), pay_methods: $$('[name=pay]:checked').map(x => x.value), pay_note: note || null, min_order: mo, prep_time: $('#pt').value.trim() || null, deposit_note: $('#dp').value.trim() || null, policy_cancel: $('#pc').value.trim() || null });
   };
 }
 
@@ -1135,6 +1141,7 @@ async function vPartners() {
   if (CUR() !== 'partners') return;
   const ALLP = data || [];
   const K = { delivery: ['التوصيل', p => ['delivery', 'courier'].includes(p.kind)], supplier: ['الموردين', p => p.kind === 'supplier'] };
+  if (!ALLP.length) { $('#view').innerHTML = `${H('شركات التوصيل والموردين', 'شركاء تتواصل معهم مباشرة')}<div class="card empty">${SOON}<b style="margin-top:8px">نتفق الحين مع شركات توصيل وموردين</b>أول ما ينضم شريك يطلع لك هني. ولين ذاك الوقت، توصيلك بنفسك أو مع شركتك شغال عادي من "الاستلام والتوصيل".<div style="margin-top:14px"><a class="btn btn-l" href="#delivery">الاستلام والتوصيل</a></div></div>`; return; }
   const list = ALLP.filter(K[pTab][1]);
   const msg = pTab === 'supplier' ? `السلام عليكم، أنا ${S.name} من سوق المشاريع. أبي عرض سعر على:` : `السلام عليكم، أنا ${S.name} من سوق المشاريع (${S.emirate || ''}). أبي أعرف أسعار التوصيل عندكم.`;
   $('#view').innerHTML = `${H('شركات التوصيل والموردين', 'شركاء سوق المشاريع. تواصل معهم مباشرة على الواتساب')}
@@ -1332,7 +1339,7 @@ ${ok ? `<div class="note n-ok small">الدعم يقدر يعدل متجرك ل�
   go();
 }
 
-async function vSetup() { (await extra()).setupView(H, SETUP.filter(x => allow(x[0]))); }
+async function vSetup() { (await extra()).setupView(H, SETUP.filter(x => allow(x[0])), await partnersOpen() ? '' : SOON); }
 async function vStaff() { await (await extra()).staffView('store', H, S.name); }
 async function vLook() { await (await extra()).lookView(H); }
 const VIEWS = { setup: vSetup, staff: vStaff, look: vLook, finance: vFinance, partners: vPartners, home: vHome, orders: vOrders, products: vProducts, store: vStore, delivery: vDelivery, ops: vDelivery, policies: vPolicies, status: vStatus, reviews: vReviews, share: vShare, license: vLicense, support: vSupport };

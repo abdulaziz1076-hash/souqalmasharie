@@ -7,7 +7,7 @@ const sb = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SE
 webpush.setVapidDetails('mailto:support@souqalmasharie.ae', Deno.env.get('VAPID_PUBLIC_KEY')!, Deno.env.get('VAPID_PRIVATE_KEY')!);
 
 Deno.serve(async () => {
-  let sent = 0, failed = 0;
+  let sent = 0, failed = 0, why = '';
   const gone: string[] = [];
   for (let round = 0; round < 5; round++) {
     const { data, error } = await sb.rpc('push_batch', { p_limit: 200 });
@@ -21,11 +21,11 @@ Deno.serve(async () => {
           { TTL: 60 * 60 * 24, urgency: 'high' });
         sent++;
       } catch (e: any) {
-        failed++;
+        failed++; why = `${e?.statusCode || ''} ${String(e?.body || e?.message || '').slice(0, 80)}`.trim(); // سبب الرفض يطلع في فحص التنبيه
         if (e?.statusCode === 404 || e?.statusCode === 410) gone.push(r.endpoint);
       }
     }));
   }
   if (gone.length) await sb.rpc('push_gone', { p_endpoints: gone });
-  return new Response(JSON.stringify({ sent, failed, removed: gone.length }), { headers: { 'Content-Type': 'application/json' } });
+  return new Response(JSON.stringify({ sent, failed, removed: gone.length, why }), { headers: { 'Content-Type': 'application/json' } });
 });

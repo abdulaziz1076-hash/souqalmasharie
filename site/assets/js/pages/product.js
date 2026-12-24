@@ -1,4 +1,4 @@
-import { sb, $, $$, esc, ic, chrome, qs, money, img, thumb, initial, tint, cart, toast, sheet, share, track, waLink, visitor, errMsg, busy, storeUrl, productUrl, setTitle, prodCard, bindAdds, favBtn, bindFavs, licBadge, levelBadge, stars, ALLERGENS, FOOD_CATS, MODES, dayAr, optGroups, optLabel, exFor, kindOf, CONFIGURED, countAr, pathParam , returnText, deliveryHtml, pageData } from '../core.js?v=38';
+import { sb, $, $$, esc, ic, chrome, qs, money, img, thumb, initial, tint, cart, toast, sheet, share, track, waLink, visitor, errMsg, busy, storeUrl, productUrl, setTitle, prodCard, bindAdds, favBtn, bindFavs, licBadge, levelBadge, stars, ALLERGENS, FOOD_CATS, MODES, dayAr, optGroups, optLabel, exFor, kindOf, CONFIGURED, countAr, pathParam , returnText, payText, isOffer, deliveryHtml, pageData } from '../core.js?v=39';
 
 chrome({ active: 'market', tab: 'market', search: false });
 const app = $('#app');
@@ -55,6 +55,7 @@ function render() {
   const policy = [
     [S.delivers ? 'truck' : 'store', S.delivers && S.pickup ? 'الاستلام والتوصيل' : S.delivers ? 'التوصيل' : 'الاستلام', deliveryHtml(S)],
     ['clock', 'التجهيز', P.prep_days > 0 ? `يحتاج ${P.prep_days} ${P.prep_days === 1 ? 'يوم' : 'أيام'}. أقرب موعد ${dayAr(ready)}` : S.prep_time ? S.prep_time : 'المتجر يحدد الموعد وقت تأكيد طلبك'],
+    ['wallet', 'طرق الدفع', payText(S)],
     ['ban', 'الإلغاء', S.policy_cancel || 'تقدر تلغي قبل ما يأكد المتجر. بعد التأكيد بالاتفاق معه.'],
          ['box', 'الإرجاع', returnText(S)]
   ];
@@ -71,7 +72,7 @@ function render() {
 </div>
 <div class="col" style="gap:14px">
   <div class="col" style="gap:8px">
-    <div class="row wrapx" style="gap:6px">${P.section ? `<span class="badge b-new">${esc(P.section)}</span>` : ''}${soldOut ? '<span class="badge b-bad">غير متوفر</span>' : P.prep_days > 0 ? `<span class="badge b-gold">${ic('clock', 12)} طلب مسبق</span>` : closed ? '<span class="badge b-bad">المتجر مغلق مؤقتاً</span>' : '<span class="badge b-ok">متوفر اليوم</span>'}${P.stock != null && P.stock > 0 && P.stock <= 5 ? `<span class="badge b-warn">باقي ${P.stock} بس</span>` : ''}</div>
+    <div class="row wrapx" style="gap:6px">${isOffer(P) ? `<span class="badge b-gold">${ic('gift', 12)} عرض</span>` : ''}${P.section && !/^(ال)?عرو?ض$/.test(P.section.trim()) ? `<span class="badge b-new">${esc(P.section)}</span>` : ''}${soldOut ? '<span class="badge b-bad">غير متوفر</span>' : P.prep_days > 0 ? `<span class="badge b-gold">${ic('clock', 12)} طلب مسبق</span>` : closed ? '<span class="badge b-bad">المتجر مغلق مؤقتاً</span>' : '<span class="badge b-ok">متوفر اليوم</span>'}${P.stock != null && P.stock > 0 && P.stock <= 5 ? `<span class="badge b-warn">باقي ${P.stock} بس</span>` : ''}</div>
     <h1 class="h1" style="font-size:26px">${esc(P.name)}</h1>
     <div class="row" style="gap:8px;align-items:baseline"><span class="price" style="font-size:24px">${P.price != null ? money(P.price) : 'اسأل عن السعر'}</span>${off ? `<span class="oldp" style="font-size:15px">${money(P.old_price)}</span><span class="badge b-gold">خصم ${off}%</span>` : ''}</div>
     ${P.description ? `<p style="margin:0;white-space:pre-line;line-height:1.9;color:var(--ink2)">${esc(P.description)}</p>` : ''}

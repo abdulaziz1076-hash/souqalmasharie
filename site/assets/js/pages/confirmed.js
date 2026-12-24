@@ -1,4 +1,4 @@
-import { sb, $, ic, brand, CONFIGURED } from '../core.js?v=38';
+import { sb, $, ic, brand, CONFIGURED } from '../core.js?v=39';
 
 // الصفحة اللي يفتحها رابط تأكيد الإيميل
 document.body.insertAdjacentHTML('afterbegin', `<header class="hdr"><div class="wrap"><div class="hdr-in">${brand('')}</div></div></header>`);
@@ -8,7 +8,7 @@ const next = q.get('next'), cont = '/login' + (next ? '?next=' + encodeURICompon
 const bad = h.get('error') || h.get('error_code') || q.get('error');
 
 async function start() {
-  let ok = false, why = h.get('error_description') || q.get('error_description') || '';
+  let ok = false, store = false, why = h.get('error_description') || q.get('error_description') || '';
   const th = q.get('token_hash');
   if (CONFIGURED && th) {
     // الرابط الجديد: نأكد هني بالجافاسكربت، فبرامج فحص الإيميل ما تحرق الرابط
@@ -27,16 +27,17 @@ async function start() {
     app.innerHTML = `<div class="wrap" style="max-width:520px;padding-block:40px"><div class="card pad col" style="gap:14px;text-align:center;align-items:center;padding:28px 20px">
 <span class="ring" style="background:var(--licb)">${ic('alert', 34)}</span>
 <h1 class="h2" style="margin:0">الرابط قديم أو انستخدم قبل</h1>
-<p class="lead" style="margin:0;line-height:1.9">إذا أكدت إيميلك قبل، ارجع للصفحة اللي سجلت منها وبتلقاها فتحت متجرك.<br>وإذا لا، ادخل بإيميلك وكلمة المرور ونرسل لك إيميل تأكيد جديد.</p>
+<p class="lead" style="margin:0;line-height:1.9">إذا أكدت إيميلك قبل، ارجع للصفحة الأولى اللي سجلت منها وبتلقاها فتحت.<br>وإذا لا، ادخل بإيميلك وكلمة المرور ونرسل لك إيميل تأكيد جديد.</p>
 <a class="btn btn-p" href="/login">ادخل بحسابي</a>${why ? `<span class="tiny muted" dir="ltr">${why.replace(/[<>&]/g, '')}</span>` : ''}</div></div>`;
     return;
   }
+  { const { data: { session } } = await sb.auth.getSession(); store = !!session?.user?.user_metadata?.pending_store; }
   history.replaceState(null, '', location.pathname);
   app.innerHTML = `<div class="wrap" style="max-width:520px;padding-block:40px"><div class="card pad col" style="gap:14px;text-align:center;align-items:center;padding:28px 20px">
 <span class="ring" style="background:var(--okb);color:var(--ok)">${ic('check', 36)}</span>
 <h1 class="h2" style="margin:0">تم تأكيد بريدك الإلكتروني بنجاح</h1>
-<p class="lead" style="margin:0;line-height:1.9">ارجع للصفحة اللي سجلت منها: بتلقاها تجهز متجرك وتفتحه لك تلقائياً.</p>
-<span class="small muted">أو كمّل من هنا:</span>
-<a class="btn btn-p" href="${cont}">كمّل ${ic('fwd', 16)}</a></div></div>`;
+<p class="lead" style="margin:0;line-height:1.9"><b>ارجع للصفحة الأولى اللي سجلت منها</b>: بتلقاها تحدثت بروحها وفتحت ${store ? 'متجرك' : 'حسابك'}، وتقدر تسكّر هذي الصفحة.</p>
+<span class="small muted">سكّرت الصفحة الأولى؟ كمّل من هنا:</span>
+<a class="btn btn-p" href="${cont}">${store ? 'افتح متجري' : 'افتح حسابي'} ${ic('fwd', 16)}</a></div></div>`;
 }
 start();
