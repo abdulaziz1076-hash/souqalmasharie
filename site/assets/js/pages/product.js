@@ -1,4 +1,4 @@
-import { sb, $, $$, esc, ic, chrome, qs, money, img, thumb, initial, tint, cart, toast, sheet, share, track, waLink, visitor, errMsg, busy, storeUrl, setTitle, prodCard, bindAdds, favBtn, bindFavs, licBadge, levelBadge, stars, ALLERGENS, dayAr, optGroups, optLabel, exFor, kindOf, CONFIGURED, pathParam, returnText, payText, isOffer, deliveryHtml, pageData } from '../core.js?v=41';
+import { sb, $, $$, esc, ic, chrome, qs, money, img, thumb, initial, tint, cart, toast, sheet, share, track, waLink, visitor, errMsg, busy, storeUrl, setTitle, prodCard, bindAdds, favBtn, bindFavs, licBadge, levelBadge, stars, ALLERGENS, dayAr, optGroups, optLabel, exFor, kindOf, CONFIGURED, pathParam, returnText, payText, isOffer, deliveryHtml, pageData, dlvHead } from '../core.js?v=43';
 
 chrome({ active: 'market', tab: 'market', search: false });
 const app = $('#app');
@@ -47,7 +47,7 @@ function render() {
   if (!picks) picks = groups.map(g => g.v.length === 1 ? g.v[0] : null);
   const rating = S.rating_count ? Math.round(S.rating_sum / S.rating_count * 10) / 10 : null;
   const policy = [
-    [S.delivers ? 'truck' : 'store', S.delivers && S.pickup ? 'الاستلام والتوصيل' : S.delivers ? 'التوصيل' : 'الاستلام', deliveryHtml(S)],
+    [...dlvHead(S), deliveryHtml(S)],
     ['clock', 'التجهيز', P.prep_days > 0 ? `يحتاج ${P.prep_days} ${P.prep_days === 1 ? 'يوم' : 'أيام'}. أقرب موعد ${dayAr(ready)}` : S.prep_time ? S.prep_time : 'المتجر يحدد الموعد وقت تأكيد طلبك'],
     ['wallet', 'طرق الدفع', payText(S)],
     ['ban', 'الإلغاء', S.policy_cancel || 'تقدر تلغي قبل ما يأكد المتجر. بعد التأكيد بالاتفاق معه.'],

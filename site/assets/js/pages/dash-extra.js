@@ -1,5 +1,5 @@
 // أجزاء اللوحة اللي ما تتحمل إلا وقت الحاجة: الفواتير، حركة المخزون، الموظفين، شكل الفاتورة، والإعدادات
-import { sb, $, $$, esc, ic, n, money, ago, dateAr, toast, sheet, confirmBox, busy, errMsg, waLink, normPhone, copy, siteUrl, countAr, FIN_METHODS, DH, parseNum } from '../core.js?v=41';
+import { sb, $, $$, esc, ic, n, money, ago, dateAr, toast, sheet, confirmBox, busy, errMsg, waLink, normPhone, copy, siteUrl, countAr, FIN_METHODS, DH, parseNum } from '../core.js?v=43';
 
 let X; // سياق اللوحة: المتجر والصلاحيات وأدوات العرض
 export const init = ctx => { X = ctx; };
@@ -69,7 +69,7 @@ ${f ? '' : `<div class="field"><label class="label" for="se">إيميله</label
 }
 
 // ---------- قائمة الفواتير ----------
-export const INV_ST = v => v.status === 'void' ? ['ملغاة', 'b-bad'] : v.status === 'error' ? ['عند المحاسب', 'b-warn'] : v.total - v.paid <= 0.009 ? ['مدفوعة', 'b-ok'] : v.paid > 0 ? ['مدفوعة جزئياً', 'b-gold'] : v.due_date && v.due_date < day() ? ['متأخرة', 'b-bad'] : ['غير مدفوعة', 'b-warn'];
+export const INV_ST = v => v.status === 'void' ? ['ملغاة', 'b-bad'] : v.status === 'error' ? ['عند الإدارة', 'b-warn'] : v.total - v.paid <= 0.009 ? ['مدفوعة', 'b-ok'] : v.paid > 0 ? ['مدفوعة جزئياً', 'b-gold'] : v.due_date && v.due_date < day() ? ['متأخرة', 'b-bad'] : ['غير مدفوعة', 'b-warn'];
 let invF = '';
 export async function finInv(box) {
   const full = X.has('finance');
@@ -84,7 +84,7 @@ ${(CN || []).length ? `<details class="card pad" style="margin-bottom:10px"><sum
 ${v.status === 'error' ? `<span class="small" style="color:#8A6510">${ic('alert', 13)} ${esc(v.error_reason || '')}</span>` : ''}${v.resolution ? `<span class="tiny muted">${v.status === 'void' && v.source === 'manual' ? 'سبب الإلغاء' : 'المحاسب'}: ${esc(v.resolution)}</span>` : ''}
 <div class="row wrapx" style="gap:8px">${v.token ? `<a class="btn btn-l btn-sm" href="/invoice?t=${encodeURIComponent(v.token)}" target="_blank" rel="noopener">${ic('eye', 15)} عرض وطباعة</a>` : ''}${open && due > 0 ? `<button class="btn btn-p btn-sm" data-pay="${v.id}">استلمت المبلغ</button>${v.customer_whatsapp ? `<a class="btn btn-wa btn-sm" href="${remind(v, due)}" target="_blank" rel="noopener">${ic('wa', 15)} ذكّره</a>` : ''}` : ''}
 ${full && open ? `${v.source === 'site' && Number(v.delivery_fee) > 0 && v.order_number && !v.courier_paid ? `<button class="btn btn-ghost btn-sm" data-dc="${v.id}">دفعت توصيل لمندوب</button>` : ''}${v.source === 'manual' ? `<button class="btn btn-ghost btn-sm" data-vo="${v.id}">إلغاء</button>` : `<button class="btn btn-ghost btn-sm" data-ei="${v.id}">فيه خطأ</button>`}` : ''}</div></article>`; }).join('')
-    : `<div class="card empty"><b>ما فيه فواتير هني</b>فاتورة طلب الموقع تطلع بروحها عند التسليم. وإذا بعت من الواتساب أو المحل، اضغط "فاتورة جديدة".</div>`}</div>`;
+    : `<div class="card empty"><b>ما فيه فواتير هني</b>فاتورة طلب الموقع تطلع بروحها عند التسليم. وإذا بعت من الواتساب أو المحل، اضغط "فاتورة بدون طلب".</div>`}</div>`;
   const get = id => data.find(v => v.id == id);
   $$('[data-if]', box).forEach(b => b.onclick = () => { invF = b.dataset.if; finInv(box); });
   $$('[data-pay]', box).forEach(b => b.onclick = () => paySheet(get(b.dataset.pay)));
@@ -152,12 +152,12 @@ ${v.paid > 0 ? `<fieldset style="border:0;margin:0;padding:0" class="col"><legen
 const CH = ['واتساب', 'انستقرام', 'تيك توك', 'المحل أو البيت', 'معرض أو سوق'];
 const inSup = () => X.sup ? { p_store: X.S.id } : {}; // المشرف يشوف متجر غيره
 export async function newInvoice() {
-  if (X.supBlock()) return;
+  if (X.sup) return void sheet('فاتورة بدون طلب', `<div class="col" style="gap:12px"><p style="margin:0;line-height:1.9">أنت داخل متجر <b>${esc(X.S.name)}</b> من لوحة الإدارة. الفاتورة تطلع باسم المتجر وتدخل حساباته، فيصدرها صاحبه أو موظفه من حسابه.</p><p class="small muted" style="margin:0;line-height:1.9">يلقاها عنده في مكانين: الرئيسية › "فاتورة بدون طلب"، والمالية › "فاتورة بدون طلب".</p><button class="btn btn-l" data-close>تمام</button></div>`);
   const { data: PR } = await sb.from('products').select('id,name,price,stock,option_groups').eq('store_id', X.S.id).order('sort').limit(500);
   const P = PR || [], chs = [...CH, ...(X.S.inv_prefs?.channels || [])], vat = X.S.vat_status === 'ok';
   const st = { items: [], ch: '', pay: 'full', key: crypto.randomUUID(), force: false };
   try { const l = localStorage.getItem('sq_ch'); if (chs.includes(l)) st.ch = l; } catch { }
-  const s = sheet('فاتورة جديدة', `<form class="col" id="nif" style="gap:16px" novalidate>
+  const s = sheet('فاتورة بدون طلب', `<form class="col" id="nif" style="gap:16px" novalidate>
 <section class="col" style="gap:8px"><b class="label">وش بعت؟</b><div class="col" id="nl" style="gap:8px"></div>
 <div style="position:relative"><input class="input" id="nq" placeholder="ابحث في منتجاتك، أو اكتب صنف جديد" autocomplete="off" aria-label="أضف صنف"><div class="card" id="nr" hidden style="position:absolute;inset-inline:0;top:52px;z-index:3;max-height:230px;overflow:auto;box-shadow:var(--sh)"></div></div></section>
 <section class="col" style="gap:8px"><b class="label">وين صار البيع؟</b><div class="row wrapx" id="nc" style="gap:6px"></div><span class="tiny muted">طلبات الموقع فاتورتها تطلع بروحها، لا تسويها هني.</span></section>
@@ -257,21 +257,20 @@ export function stockSheet(p, done) {
 export const SIZES = [['58', 'رول 58 ملم', 'طابعة صغيرة محمولة'], ['80', 'رول 80 ملم', 'طابعة كاشير'], ['a5', 'A5', 'نص ورقة'], ['a4', 'A4', 'ورقة كاملة']];
 const COLORS = ['#0F3D2E', '#1D4E89', '#6B2737', '#7A4E2D', '#5B3A8C', '#B3541E', '#0E7C86', '#222222'];
 export async function lookView(H) {
-  const p = { size: 'a4', color: COLORS[0], note: '', cover: true, site: true, ...(X.S.inv_prefs || {}) };
+  const p = { size: 'a4', color: COLORS[0], note: '', site: true, ...(X.S.inv_prefs || {}) };
   $('#view').innerHTML = `${H('شكل الفاتورة', 'فاتورتك بهوية متجرك: شعارك ولونك وكلمتك. تنطبق على كل فواتيرك')}
 <form class="g lg-2" id="lf" style="gap:14px;align-items:start"><div class="card pad col" style="gap:16px">
 <fieldset style="border:0;margin:0;padding:0"><legend class="label">مقاس الطابعة</legend><div class="g sm-2" style="gap:8px">${SIZES.map(([k, l, d]) => `<label class="choice"><input type="radio" name="sz" value="${k}" ${k === p.size ? 'checked' : ''}><span class="col" style="gap:2px"><b style="font-size:14px">${l}</b><span class="tiny muted">${d}</span></span></label>`).join('')}</div><span class="hint">هذا الافتراضي، وتقدر تغيره وقت الطباعة.</span></fieldset>
 <fieldset style="border:0;margin:0;padding:0"><legend class="label">لون المتجر</legend><div class="row wrapx" style="gap:10px">${COLORS.map(c => `<label style="cursor:pointer"><input type="radio" name="cl" value="${c}" class="sr" ${c === p.color ? 'checked' : ''}><span class="cdot" style="background:${c}"></span></label>`).join('')}<label class="row small" style="gap:6px;cursor:pointer"><input type="color" id="cc" value="${esc(p.color)}" style="width:38px;height:38px;border:0;padding:0;background:none">لون ثاني</label></div></fieldset>
 <div class="field"><label class="label" for="ln">كلمة لعميلك تحت الفاتورة</label><input class="input" id="ln" maxlength="120" placeholder="مثال: شكراً لثقتك، ننتظرك مرة ثانية" value="${esc(p.note || '')}"></div>
-<label class="switch"><input type="checkbox" id="lc" ${p.cover ? 'checked' : ''}><span class="tr"></span><span>صورة الغلاف فوق الفاتورة (A4 و A5)</span></label>
 <label class="switch"><input type="checkbox" id="lq" ${p.qr !== false ? 'checked' : ''}><span class="tr"></span><span>QR يفتح متجرك</span></label>
 <div class="err" id="oerr"></div><button class="btn btn-p">احفظ</button></div>
 <div class="card" style="overflow:hidden;padding:0"><iframe id="lp" title="معاينة الفاتورة" style="width:100%;height:560px;border:0;display:block;background:#EDE8DF"></iframe></div></form>`;
-  const val = () => ({ ...(X.S.inv_prefs || {}), size: $('[name=sz]:checked').value, color: $('#cc').value, note: $('#ln').value.trim(), cover: $('#lc').checked, qr: $('#lq').checked });
-  const show = () => { try { sessionStorage.setItem('sq_inv_demo', JSON.stringify({ prefs: val(), store: { name: X.S.name, slug: X.S.slug, logo_url: X.S.logo_url, cover_url: X.S.cover_url, emirate: X.S.emirate, whatsapp: X.S.whatsapp, instagram: X.S.instagram, license_status: X.S.license_status } })); } catch { } $('#lp').src = '/invoice?demo=' + Date.now(); };
+  const val = () => ({ ...(X.S.inv_prefs || {}), size: $('[name=sz]:checked').value, color: $('#cc').value, note: $('#ln').value.trim(), qr: $('#lq').checked });
+  const show = () => { try { sessionStorage.setItem('sq_inv_demo', JSON.stringify({ prefs: val(), store: { name: X.S.name, slug: X.S.slug, logo_url: X.S.logo_url, emirate: X.S.emirate, whatsapp: X.S.whatsapp, instagram: X.S.instagram, license_status: X.S.license_status } })); } catch { } $('#lp').src = '/invoice?demo=' + Date.now(); };
   $$('[name=cl]').forEach(r => r.onchange = () => { $('#cc').value = r.value; show(); });
   $('#cc').onchange = () => { $$('[name=cl]').forEach(r => r.checked = r.value.toLowerCase() === $('#cc').value.toLowerCase()); show(); };
-  $$('[name=sz],#lc,#lq').forEach(r => r.onchange = show); $('#ln').onchange = show; show();
+  $$('[name=sz],#lq').forEach(r => r.onchange = show); $('#ln').onchange = show; show();
   $('#lf').onsubmit = async e => { e.preventDefault(); await X.saveStore(e.submitter, { inv_prefs: val() }, 'انحفظ شكل الفاتورة'); };
 }
 

@@ -1,4 +1,4 @@
-import { sb, $, $$, esc, ic, qs, money, errMsg, setTitle, localPhone, storeUrl, share, CONFIGURED, payNames } from '../core.js?v=41';
+import { sb, $, $$, esc, ic, qs, money, errMsg, setTitle, localPhone, storeUrl, share, CONFIGURED, payNames } from '../core.js?v=43';
 // الفاتورة: 4 مقاسات (رول 58 و 80 ملم، A5، A4) بهوية المتجر. تنفتح من رابط الطلب أو رابط الفاتورة اليدوية
 const app = $('#app');
 const token = qs('t'), demo = qs('demo');
@@ -60,7 +60,7 @@ async function draw() {
 <div class="i-hr"></div><div class="i-kv">${sums.map(([a, c]) => `<div><span>${a}</span><b>${c}</b></div>`).join('')}</div><div class="i-tot"><span>الإجمالي</span><b>${m(v.total)}</b></div><div class="i-kv">${after.map(([a, c, h]) => `<div ${h ? 'class="h"' : ''}><span>${a}</span><b>${c}</b></div>`).join('')}</div>
 ${cn.map(c => `<div class="i-kv"><div><span>إشعار دائن ${c.number}</span><b>${m(-c.amount)}</b></div></div>`).join('')}
 ${v.note ? `<div class="i-hr"></div><div class="i-c"><span>${esc(v.note)}</span></div>` : ''}<div class="i-hr"></div><div class="i-c">${p.note ? `<b>${esc(p.note)}</b>` : ''}${code}${code ? '<span>امسح وافتح متجرنا</span>' : ''}<span class="i-sm">${foot}</span>${plat}</div>`;
-  const pageHtml = () => `${p.cover !== false && s.cover_url ? `<div class="i-cover"><img src="${esc(s.cover_url)}" alt=""></div>` : '<div class="i-band"></div>'}
+  const pageHtml = () => `<div class="i-band"></div>
 <div class="i-in"><header class="i-h"><div class="i-id">${s.logo_url ? `<img class="i-logo" src="${esc(s.logo_url)}" alt="">` : `<span class="i-logo i-ini">${esc((s.name || '؟')[0])}</span>`}<div><b class="i-store">${esc(seller || '')}</b>${tax ? `<span>${esc(v.seller_address || '')}</span><span>الرقم الضريبي (TRN): <b>${esc(v.trn || '')}</b></span>` : `<span>${esc([s.area, s.emirate].filter(Boolean).join('، '))}</span>`}${contact.length ? `<span dir="ltr">${contact.map(esc).join('  ·  ')}</span>` : ''}</div></div>
 <div class="i-ttl"><b>${name}</b><span dir="ltr">${en}</span><i style="color:${state[1]};border-color:${state[1]}">${state[0]}</i></div></header>
 <div class="i-meta"><div class="i-box"><small>فاتورة إلى</small><b>${esc(cust)}</b>${full ? `<span>${esc(v.customer_address || '')}</span><span>TRN: ${esc(v.customer_trn)}</span>` : ''}</div><div class="i-box i-kv">${meta.map(([a, c]) => `<div><span>${a}</span><b>${esc(c)}</b></div>`).join('')}</div></div>

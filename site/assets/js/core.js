@@ -1,6 +1,6 @@
 // سوق المشاريع — الأساسيات المشتركة لكل الصفحات (النسخة 2.1)
-import { createClient } from '../vendor/supabase.js?v=41';
-import * as CFG from './config.js?v=41';
+import { createClient } from '../vendor/supabase.js?v=43';
+import * as CFG from './config.js?v=43';
 const { SUPABASE_URL, SUPABASE_ANON_KEY, SUPPORT_WHATSAPP, SUPPORT_EMAIL, SITE_URL, ADSENSE_CLIENT, GOOGLE_LOGIN } = CFG;
 // أي شي ثانوي (إحصائيات، إعلانات، تخزين) ينتظر لين تخلص الصفحة، عشان ما يبطّئ أول فتحة
 export const later = (fn, ms = 1500) => { const go = () => setTimeout(() => (window.requestIdleCallback || setTimeout)(fn), ms); document.readyState === 'complete' ? go() : addEventListener('load', go, { once: true }); };
@@ -198,11 +198,12 @@ const ERR = {
   staff_has_store: 'حسابك عنده متجر، وصاحب المتجر ما يصير موظف بنفس الحساب. ادخل بإيميل ثاني', staff_busy: 'حسابك موظف في مكان ثاني. لازم يوقفونك هناك أول', staff_exists: 'هذا الإيميل مضاف من قبل', staff_self: 'هذا إيميلك أنت، والصلاحيات كلها عندك',
   perms_required: 'اختر صلاحية وحدة على الأقل', bad_email: 'الإيميل مب صحيح', invite_gone: 'الدعوة ملغاة أو قديمة. اطلب دعوة جديدة', invite_other_email: 'الدعوة لإيميل ثاني. اطلع وادخل بالإيميل اللي وصلته الدعوة',
   owner_only: 'هذا لصاحب المتجر بس', channel_required: 'اختر وين صار البيع', channel_site: 'فاتورة طلبات الموقع تطلع بروحها عند التسليم، ما تتسوى يدوي', inv_date: 'تاريخ البيع لازم يكون اليوم أو قبله بـ 3 أيام كحد أقصى',
-  inv_customer: 'اكتب اسم العميل وجواله، لأن عليه باقي', inv_trn: 'للفاتورة الضريبية الكاملة: رقم ضريبي 15 رقم يبدأ بـ 100، والاسم، والعنوان', inv_item_name: 'اكتب اسم الصنف', inv_part: 'العربون لازم يكون أقل من الإجمالي', inv_closed: 'الفاتورة ملغاة أو عند المحاسب',
+  inv_customer: 'اكتب اسم العميل وجواله، لأن عليه باقي', inv_trn: 'للفاتورة الضريبية الكاملة: رقم ضريبي 15 رقم يبدأ بـ 100، والاسم، والعنوان', inv_item_name: 'اكتب اسم الصنف', inv_part: 'العربون لازم يكون أقل من الإجمالي', inv_closed: 'الفاتورة ملغاة أو عند الإدارة للمراجعة',
   store_unavailable: 'المتجر غير متاح حالياً', store_closed: 'المتجر مغلق مؤقتاً وما يستقبل طلبات',
   bad_whatsapp: 'رقم الجوال غير صحيح، اكتبه مثل 0501234567', bad_items: 'السلة فاضية', too_many_orders: 'وصلت الحد اليومي للطلبات، جرب بكرة',
   product_unavailable: 'فيه منتج في سلتك صار غير متوفر. حدّث السلة وجرب مرة ثانية',
   out_of_stock: 'الكمية المتوفرة أقل من طلبك', option_required: 'اختر النوع للمنتج', product_incomplete: 'بيانات المنتج ناقصة', cannot_edit: 'ما تقدر تعدل الطلب بعد ما تأكد', empty_order: 'لازم يبقى منتج واحد على الأقل', product_blocked: 'هذا المنتج مخفي من الإدارة. شوف السبب وعدّله، وبعدها تواصل مع الدعم', support_access_required: 'لازم صاحب المتجر يسمح للدعم أول (من لوحة متجره › الدعم الفني)', proposal_rejected: 'العميل رفض التعديل',
+  emirate_required: 'اختر إمارتك عشان التوصيل', address_required: 'اكتب عنوان التوصيل أو أرسل موقعك', store_unclaimed: 'هذا المتجر يستقبل طلباته على الواتساب للحين. حدّث السلة وأرسل طلبك من زر الواتساب',
   name_required: 'اكتب اسمك', no_delivery: 'هذا المتجر ما يوصل، اختر الاستلام', no_delivery_area: 'المتجر ما يوصل لمنطقتك', no_pickup: 'هذا المتجر ما عنده استلام من الفرع',
   no_courier: 'اختر الاستلام من الفرع أو التوصيل', bad_delivery_date: 'هذا اليوم ما عاد متاح للتوصيل، اختر يوم ثاني', blocked: 'ما نقدر نرسل طلبك لهذا المتجر',
   too_many_noshows: 'رقمك عليه أكثر من طلب ما انستلم، فالطلب متوقف مؤقتاً. تواصل مع الدعم',
@@ -510,6 +511,58 @@ function ads() {
   document.head.appendChild(s);
 }
 
+// ---------- البحث ----------
+// نفس تبسيط الكتابة في قاعدة البيانات: أ إ آ = ا، ة = ه، ى = ي، وبدون "ال" وبدون تشكيل
+export const normAr = s => String(s ?? '').toLowerCase().replace(/[\u064B-\u065F\u0670\u0640]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ة/g, 'ه').replace(/[ىئ]/g, 'ي').replace(/ؤ/g, 'و')
+  .replace(/[^\u0621-\u064Aa-z0-9٠-٩]+/g, ' ').trim().split(' ').map(w => w.replace(/^ال(?=.{3,})/, '')).join(' ');
+export const matchAr = (term, ...texts) => { const h = ' ' + texts.map(normAr).join(' '), c = h.replace(/ /g, ''); return normAr(term).split(' ').every(w => !w || h.includes(w) || c.includes(w) || (w.length > 3 && /[هاي]$/.test(w) && h.includes(w.slice(0, -1)))); };
+export const lastQ = { all() { try { return JSON.parse(localStorage.getItem('sq_q') || '[]').filter(x => typeof x === 'string').slice(0, 5); } catch { return []; } },
+  add(q) { q = String(q || '').trim().slice(0, 60); if (q.length < 2) return; try { localStorage.setItem('sq_q', JSON.stringify([q, ...this.all().filter(x => normAr(x) !== normAr(q))].slice(0, 5))); } catch { } },
+  clear() { try { localStorage.removeItem('sq_q'); } catch { } } };
+let SID = 0;
+function bindSearch(form) {
+  const inp = form.querySelector('input'), box = document.createElement('div'), id = 'sg' + (++SID);
+  box.className = 'sgs'; box.id = id; box.hidden = true; box.setAttribute('role', 'listbox'); box.setAttribute('aria-label', 'اقتراحات البحث'); form.append(box);
+  Object.entries({ role: 'combobox', autocomplete: 'off', 'aria-autocomplete': 'list', 'aria-expanded': 'false', 'aria-controls': id }).forEach(([k, v]) => inp.setAttribute(k, v));
+  let run = 0, t = 0, cur = -1; const memo = {};
+  const open = html => { cur = -1; box.innerHTML = html; box.hidden = !html; inp.setAttribute('aria-expanded', String(!!html)); inp.removeAttribute('aria-activedescendant'); $$('a', box).forEach((a, i) => { a.id = id + '-' + i; a.setAttribute('role', 'option'); a.tabIndex = -1; }); };
+  const close = () => open('');
+  const go = q => '/market?q=' + encodeURIComponent(q);
+  const row = (href, left, name, sub = '', end = '') => `<a href="${esc(href)}"><span class="sg-i">${left}</span><span class="grow col" style="gap:0;min-width:0"><b class="clamp1">${esc(name)}</b>${sub ? `<span class="tiny muted clamp1">${esc(sub)}</span>` : ''}</span>${end}</a>`;
+  const empty = async () => {
+    const r = lastQ.all(), cs = (await loadCats().catch(() => [])).slice(0, 8);
+    if (inp.value.trim() || document.activeElement !== inp) return;
+    open(`${r.length ? `<div class="sg-h"><span>بحثت عنه قبل</span><button type="button" class="link small" data-clr>مسح</button></div>${r.map(q => row(go(q), ic('clock', 17), q)).join('')}` : ''}${cs.length ? `<div class="sg-h"><span>الأقسام</span></div><div class="sg-c">${cs.map(c => `<a class="chip" href="/market?cat=${esc(c.slug)}">${esc(c.name)}</a>`).join('')}</div>` : ''}`);
+    const c = $('[data-clr]', box); if (c) c.onclick = () => { lastQ.clear(); inp.focus(); empty(); };
+  };
+  const draw = (q, d) => {
+    const P = d.products || [], S = d.stores || [], C = d.cats || [];
+    if (!P.length && !S.length && !C.length) return open(`<div class="sg-n">ما لقينا "${esc(q)}". جرّب كلمة أقصر أو <a href="/market">تصفح السوق</a>.</div>`);
+    open(`${C.map(c => row('/market?cat=' + c.slug, ic(CAT_ICONS[c.slug] || 'grid', 18), c.name, 'قسم')).join('')}${S.map(s => row('/store/' + encodeURIComponent(s.slug), s.logo ? `<img src="${esc(thumb(s.logo))}" alt="">` : ic('store', 18), s.name, 'متجر')).join('')}${P.length ? `${d.near ? '<div class="sg-h"><span>أقرب شي لبحثك</span></div>' : ''}${P.map(p => row('/product/' + p.id, p.img ? `<img src="${esc(thumb(p.img))}" alt="">` : ic('box', 18), p.name, p.store, p.price != null ? `<span class="num small">${money(p.price)}</span>` : '')).join('')}` : ''}${d.n > P.length ? `<a class="sg-all" href="${esc(go(q))}">اعرض كل النتائج (${d.n})</a>` : ''}`);
+  };
+  const ask = async () => {
+    const q = inp.value.trim(), my = ++run;
+    if (!q) return empty();
+    if (normAr(q).length < 2 || !CONFIGURED) return close();
+    let d = memo[q];
+    if (!d) { const r = await sb.rpc('search_suggest', { p_q: q }, { get: true }); if (r.error) return; d = memo[q] = r.data || {}; }
+    if (my === run && document.activeElement === inp) draw(q, d);
+  };
+  inp.addEventListener('input', () => { clearTimeout(t); t = setTimeout(ask, 180); });
+  inp.addEventListener('focus', ask);
+  inp.addEventListener('keydown', e => {
+    const as = $$('a', box);
+    if (e.key === 'Escape') { if (!box.hidden) { e.preventDefault(); close(); } return; }
+    if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && as.length) { e.preventDefault(); cur = (cur + (e.key === 'ArrowDown' ? 1 : -1) + as.length) % as.length; as.forEach((a, i) => { a.classList.toggle('on', i === cur); a.setAttribute('aria-selected', String(i === cur)); }); inp.setAttribute('aria-activedescendant', as[cur].id); as[cur].scrollIntoView({ block: 'nearest' }); }
+    if (e.key === 'Enter' && cur >= 0 && as[cur]) { e.preventDefault(); as[cur].click(); }
+  });
+  box.addEventListener('mousedown', e => { if (!e.target.closest('input')) e.preventDefault(); }); // ما يضيع التركيز قبل الضغطة
+  box.addEventListener('click', e => { if (e.target.closest('a')) lastQ.add(inp.value); });
+  form.addEventListener('submit', e => { if (!inp.value.trim()) { e.preventDefault(); location.href = '/market'; return; } lastQ.add(inp.value); });
+  document.addEventListener('pointerdown', e => { if (!form.contains(e.target)) close(); });
+  form.addEventListener('focusout', e => { if (e.relatedTarget && !form.contains(e.relatedTarget)) close(); });
+}
+
 // ---------- الهيدر والفوتر والشريط السفلي ----------
 export function brand(sub = '') {
   return `<a class="logo" href="/" aria-label="سوق المشاريع، الرئيسية"><img src="assets/img/logo-w.webp" alt="سوق المشاريع" width="62" height="44">${sub ? `<span class="logo-sub md-up">${esc(sub)}</span>` : ''}</a>`;
@@ -522,13 +575,14 @@ export function chrome({ active = '', tab = '', search = true, bottom = true, ad
 ${brand()}
 <nav class="nav md-up" aria-label="القائمة الرئيسية">${a('market', 'السوق', '/market')}${a('offers', 'العروض', '/market?f=offers')}${a('blog', 'المدونة', '/blog')}</nav>
 <span class="grow"></span>
-<form class="hsearch hsearch-d lg-up" action="/market" role="search">${ic('search', 18)}<label class="sr" for="hq">ابحث</label><input id="hq" name="q" value="${q}" placeholder="ابحث عن منتج أو متجر" enterkeyhint="search"></form>
+<form class="hsearch hsearch-d lg-up" action="/market" role="search">${ic('search', 18)}<label class="sr" for="hq">ابحث</label><input id="hq" name="q" value="${q}" placeholder="ابحث عن منتج أو متجر أو قسم" enterkeyhint="search"></form>
 <a href="/favorites" class="ibtn md-up" aria-label="المفضلة">${ic('heart')}<span class="cnt" data-fav-count></span></a>
 <a href="/orders" class="ibtn md-up" aria-label="طلباتي">${ic('orders')}</a>
 <a href="/cart" class="ibtn md-up" aria-label="السلة">${ic('cart')}<span class="cnt" data-cart-count></span></a>
 <a class="acct" href="/login" data-acct>${ic('user', 18)}<span>دخول</span></a>
-</div>${search ? `<form class="lt-lg" action="/market" role="search" style="padding-bottom:12px"><div class="hsearch grow">${ic('search', 18)}<label class="sr" for="hq2">ابحث</label><input id="hq2" name="q" value="${q}" placeholder="ابحث عن منتج أو متجر" enterkeyhint="search"></div></form>` : ''}</div>`;
+</div>${search ? `<form class="lt-lg" action="/market" role="search" style="padding-bottom:12px"><div class="hsearch grow">${ic('search', 18)}<label class="sr" for="hq2">ابحث</label><input id="hq2" name="q" value="${q}" placeholder="ابحث عن منتج أو متجر أو قسم" enterkeyhint="search"></div></form>` : ''}</div>`;
   document.body.prepend(hdr);
+  $$('form[role=search]', hdr).forEach(bindSearch);
 
   const ftr = document.createElement('footer'); ftr.className = 'ftr';
   ftr.innerHTML = `<div class="wrap ftr-in"><div class="ftr-g">
@@ -728,18 +782,47 @@ export const PUSH = {
     if (Notification.permission === 'denied') return 'blocked';
     return (await PUSH.sub()) ? 'on' : 'off';
   },
+  // كل خطوة لها وقت، وإذا وقفت نعرف وين ونسجلها عشان نصلحها
+  async step(name, p, ms = 15000) {
+    let t; try { return await Promise.race([p, new Promise((_, no) => { t = setTimeout(() => no(new Error('timeout')), ms); })]); }
+    catch (e) { if (!e.step) { e.step = name; } throw e; } finally { clearTimeout(t); }
+  },
   async on(orderToken = null) {
+    try { await PUSH.join(orderToken); try { localStorage.setItem('sq_push', String(Date.now())); } catch { } }
+    catch (e) {
+      if (!/push_(blocked|dismissed)/.test(e.message)) sb.rpc('push_fail', { p_step: e.step || '', p_error: `${e.name || ''}: ${e.message || e}`.slice(0, 200), p_ua: navigator.userAgent.slice(0, 200) + (PUSH.app() ? ' [app]' : '') }).then(() => { }, () => { });
+      throw e;
+    }
+  },
+  // وصف المشكلة بكلام مفهوم
+  say(e) {
+    if (e.message === 'push_blocked') return PUSH.ios() ? 'التنبيهات مرفوضة. الإعدادات › الإشعارات › سوق المشاريع › السماح بالإشعارات' : 'رفضت التنبيهات من المتصفح';
+    if (e.message === 'push_dismissed') return 'ما اخترت "سماح"، اضغط مرة ثانية واختره';
+    const w = { sw: 'تجهيز الموقع على الجوال', key: 'التسجيل عند شركة الجوال', save: 'حفظ جهازك عندنا' }[e.step];
+    return w ? `وقف التفعيل عند: ${w} (${e.message === 'timeout' ? 'ما رد' : String(e.message || e.name).slice(0, 90)})` : errMsg(e);
+  },
+  async join(orderToken) {
     const perm = await Notification.requestPermission();
     if (perm !== 'granted') throw new Error(perm === 'denied' ? 'push_blocked' : 'push_dismissed');
-    const r = await PUSH.reg(); await navigator.serviceWorker.ready;
-    const key = b64u(CFG.VAPID_PUBLIC); let s = await r.pushManager.getSubscription();
+    const r = await PUSH.step('sw', PUSH.reg());
+    if (!r.active) await PUSH.step('sw', navigator.serviceWorker.ready);
+    const key = b64u(CFG.VAPID_PUBLIC); let s = await PUSH.step('key', r.pushManager.getSubscription());
     // اشتراك قديم بمفتاح ثاني: ما توصله التنبيهات، فنجدده
     const old = s?.options?.applicationServerKey && new Uint8Array(s.options.applicationServerKey);
     if (old && (old.length !== key.length || old.some((x, i) => x !== key[i]))) { await s.unsubscribe(); s = null; }
-    s ||= await r.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
+    s ||= await PUSH.step('key', r.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key }), 25000);
     const j = s.toJSON();
-    const { error } = await sb.rpc('save_push', { p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth, p_order_token: orderToken });
-    if (error) throw error;
+    const { error } = await PUSH.step('save', sb.rpc('save_push', { p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth, p_order_token: orderToken }));
+    if (error) throw Object.assign(new Error(error.message), { step: 'save' });
+  },
+  // الجوال ممكن يغيّر رقم الجهاز أو يشيله بروحه: نتأكد مرة في اليوم إنه للحين مسجل عندنا
+  async keep() {
+    try {
+      const at = +localStorage.getItem('sq_push') || 0;
+      if (!CFG.VAPID_PUBLIC || !PUSH.can() || Notification.permission !== 'granted') return;
+      const s = await PUSH.sub(); if (at ? (s && Date.now() - at < 864e5) : !s) return;
+      await PUSH.on();
+    } catch { }
   },
   // نرسل تجربة ونقول وين وقفت بالضبط
   async test() {
@@ -749,7 +832,7 @@ export const PUSH = {
     let c = null;
     for (let i = 0; i < 9; i++) { await new Promise(r => setTimeout(r, 1300)); const r = await sb.rpc('push_check'); if (r.error) return ['info', 'أرسلنا التجربة. إذا ما وصلت خلال دقيقة، شوف الملاحظات تحت.']; c = r.data; if (c.status || (c.error && c.error !== 'net')) break; }
     let b = {}; try { b = JSON.parse(c.body || '{}'); } catch { }
-    if (c.status === 200 && b.sent > 0) return ['ok', `انرسل التنبيه إلى ${b.sent === 1 ? 'جهازك' : b.sent + ' أجهزة'} ✓ إذا ما طلع، شوف إعدادات الجوال تحت.`];
+    if (c.status === 200 && b.sent > 0) return ['ok', `انرسل التنبيه إلى ${b.sent === 1 ? 'جهازك' : b.sent + ' أجهزة'} ✓ وصلك؟`];
     if (c.status === 200 && b.failed > 0) return ['bad', `شركة الجوال رفضت التنبيه${b.why ? ` (${b.why})` : ''}. الأغلب إن مفتاحين التنبيه في Supabase ما هم نفس مفتاح الموقع.`, 1];
     if (c.status === 200) return c.taken ? ['info', 'انرسل مع دفعة ثانية. إذا ما وصل خلال دقيقة، جرّب مرة ثانية.'] : ['bad', 'ما فيه جهاز مسجل على حسابك. أوقف التنبيه وفعّله من جديد.'];
     if (c.status === 401) return ['bad', 'دالة التنبيهات رفضت الطلب (401).', 1];
@@ -758,11 +841,12 @@ export const PUSH = {
     if (!c.kicked) return ['bad', 'قاعدة البيانات ما نادت دالة التنبيهات. الأغلب إن إضافة pg_net مقفلة.', 1];
     return ['info', 'انرسل الطلب وما رجع الرد للحين. إذا ما وصل خلال دقيقة، جرّب مرة ثانية.'];
   },
-  async off() { const s = await PUSH.sub(); if (!s) return; await sb.rpc('drop_push', { p_endpoint: s.endpoint }); await s.unsubscribe(); }
+  async off() { try { localStorage.removeItem('sq_push'); } catch { } const s = await PUSH.sub(); if (!s) return; await sb.rpc('drop_push', { p_endpoint: s.endpoint }); await s.unsubscribe(); }
 };
 // بطاقة التفعيل: للمتجر والمشرف والعميل المسجل
 export async function pushCard(el, { title = 'تنبيه الطلبات على جوالك', why = 'يوصلك إشعار أول ما يجيك طلب، حتى لو الموقع مسكّر', test = true } = {}) {
   if (!el) return;
+  await PUSH.keep();
   const st = await PUSH.state();
   if (st === 'soon') { el.hidden = true; return; }
   const ua = navigator.userAgent, inApp = /FBAN|FBAV|Instagram|Line\/|Snapchat|TikTok|musical_ly|WhatsApp/i.test(ua), v26 = +((ua.match(/Version\/(\d+)/) || [])[1] || 0) >= 26;
@@ -771,8 +855,8 @@ export async function pushCard(el, { title = 'تنبيه الطلبات على �
     <div class="note n-info small" style="line-height:1.9">عندك أيقونة قديمة للموقع وتفتح في Safari؟ احذفها وأضفها من جديد.</div>`;
   const body = {
     on: `<span class="badge b-ok">${ic('check', 12)} مفعّل على هذا الجهاز</span><div class="row wrapx" style="gap:8px;margin-top:8px">${test ? '<button class="btn btn-l btn-sm" id="pTest">جرّب التنبيه</button>' : ''}<button class="btn btn-ghost btn-sm" id="pOff">أوقف التنبيه</button></div><div id="pRes" role="status"></div>`,
-    off: `<p class="small muted" style="margin:0">${why}</p><button class="btn btn-p" id="pOn" style="margin-top:8px">${ic('bell', 16)} فعّل التنبيه</button>`,
-    blocked: `<p class="small" style="margin:0">التنبيهات مقفلة من المتصفح. افتح إعدادات الموقع في المتصفح (القفل جنب الرابط) › الإشعارات › سماح، وبعدها حدّث الصفحة.</p>`,
+    off: `<p class="small muted" style="margin:0">${why}</p><button class="btn btn-p" id="pOn" style="margin-top:8px">${ic('bell', 16)} فعّل التنبيه</button><div id="pRes" role="status"></div>`,
+    blocked: `<p class="small" style="margin:0;line-height:1.9">${PUSH.ios() ? 'التنبيهات مقفلة. افتح <b>الإعدادات › الإشعارات › سوق المشاريع</b> وشغّل السماح بالإشعارات، وارجع افتح الموقع من الأيقونة.' : 'التنبيهات مقفلة من المتصفح. افتح إعدادات الموقع في المتصفح (القفل جنب الرابط) › الإشعارات › سماح، وبعدها حدّث الصفحة.'}</p>`,
     install: `<p class="small muted" style="margin:0">${why}. في الآيفون لازم تضيف الموقع للشاشة الرئيسية أول:</p>${steps}`,
     old: `<p class="small" style="margin:0;line-height:1.8">جوالك يحتاج <b>iOS 16.4 أو أحدث</b> عشان التنبيهات (آيفون 8 وفوق). حدّث النظام إذا تقدر، أو فعّلها من جوال ثاني أو من Chrome في الكمبيوتر.</p>${/الطلبات/.test(title) ? '<p class="small muted" style="margin:0;line-height:1.8">لين ذاك الوقت: إذا تأخرت على طلب 10 دقايق، العميل يرسل لك الطلب على الواتساب.</p>' : ''}`,
     none: `<p class="small muted" style="margin:0">هذا المتصفح ما يدعم التنبيهات. جرّب Chrome في أندرويد، أو Safari في الآيفون بعد ما تضيف الموقع للشاشة الرئيسية.</p>`
@@ -780,10 +864,19 @@ export async function pushCard(el, { title = 'تنبيه الطلبات على �
   el.hidden = false;
   el.innerHTML = `<div class="card pad col push-card" style="gap:6px;${st === 'off' ? 'border:2px solid var(--gold)' : ''}"><b class="h3">${ic('bell', 18)} ${title}</b>${body}</div>`;
   const again = () => pushCard(el, { title, why, test });
-  const on = $('#pOn', el); if (on) on.onclick = async () => { busy(on, true); try { await PUSH.on(); toast('تفعّل التنبيه ✓'); } catch (e) { toast(e.message === 'push_blocked' ? 'رفضت التنبيهات من المتصفح' : e.message === 'push_dismissed' ? 'ما تفعّل، جرّب مرة ثانية' : errMsg(e), true); } again(); };
+  const on = $('#pOn', el); if (on) on.onclick = async () => { busy(on, true); try { await PUSH.on(); toast('تفعّل التنبيه ✓'); } catch (e) { const m = PUSH.say(e); toast(m, true); await again(); const r = $('#pRes', el); if (r) r.innerHTML = `<div class="note n-bad small" style="margin-top:8px;line-height:1.9">${esc(m)}</div>`; return; } again(); };
   const off = $('#pOff', el); if (off) off.onclick = async () => { busy(off, true); await PUSH.off().catch(() => {}); toast('وقف التنبيه على هذا الجهاز'); again(); };
-  const tt = $('#pTest', el); if (tt) tt.onclick = async () => { busy(tt, true); const [k, m, tech] = await PUSH.test().catch(e => ['bad', errMsg(e)]); busy(tt, false);
-    const r = $('#pRes', el); if (r) r.innerHTML = `<div class="note n-${k} small col" style="gap:4px;margin-top:8px;line-height:1.9"><b>${m}</b>${tech ? '<span>هذا من إعداد الموقع مو من جوالك. صوّر الرسالة وأرسلها للدعم.</span>' : PUSH.ios() ? '<span>الإعدادات › الإشعارات › سوق المشاريع: فعّل "السماح بالإشعارات" وشاشة القفل. وتأكد إن "عدم الإزعاج" مطفي.</span>' : '<span>تأكد إن إشعارات المتصفح مسموحة في إعدادات الجوال، و"عدم الإزعاج" مطفي.</span>'}</div>`; };
+  const tt = $('#pTest', el); if (tt) tt.onclick = async () => {
+    busy(tt, true); const [k, m, tech] = await PUSH.test().catch(e => ['bad', PUSH.say(e)]); busy(tt, false);
+    const r = $('#pRes', el); if (!r) return;
+    const help = PUSH.ios() ? `<ol style="margin:4px 0 0;padding-inline-start:20px;line-height:2"><li>الإعدادات › الإشعارات › <b>سوق المشاريع</b>: شغّل "السماح بالإشعارات" وشاشة القفل والأصوات، وخل التسليم <b>فوري</b> مو "ملخص مجدول"</li><li>تأكد إن "عدم الإزعاج" أو أي "تركيز" مطفي</li><li>اضغط <b>سجّل جهازي من جديد</b> وجرّب والموقع مسكّر</li><li>للحين؟ احذف أيقونة الموقع، وأضفها من Safari مرة ثانية، وأعد تشغيل الجوال</li></ol>`
+      : 'تأكد إن إشعارات المتصفح مسموحة في إعدادات الجوال، و"عدم الإزعاج" مطفي.';
+    r.innerHTML = `<div class="note n-${k} small col" style="gap:6px;margin-top:8px;line-height:1.9"><b>${esc(m)}</b>${tech ? '<span>هذا من إعداد الموقع مو من جوالك. صوّر الرسالة وأرسلها للدعم.</span>' : k === 'ok' ? '<div class="row wrapx" style="gap:8px"><button class="btn btn-l btn-sm" data-pok>وصلني ✓</button><button class="btn btn-ghost btn-sm" data-pno>ما وصلني</button></div>' : ''}<div data-phelp ${k === 'ok' || tech ? 'hidden' : ''}>${help}<button class="btn btn-l btn-sm" data-pre style="margin-top:6px">سجّل جهازي من جديد</button></div></div>`;
+    const q = s => r.querySelector(s);
+    if (q('[data-pok]')) q('[data-pok]').onclick = () => { r.innerHTML = ''; toast('ممتاز، التنبيهات شغالة ✓'); };
+    if (q('[data-pno]')) q('[data-pno]').onclick = () => { q('[data-phelp]').hidden = false; sb.rpc('push_fail', { p_step: 'show', p_error: 'انرسل وما طلع على الجوال', p_ua: navigator.userAgent.slice(0, 200) + (PUSH.app() ? ' [app]' : '') }).then(() => { }, () => { }); };
+    if (q('[data-pre]')) q('[data-pre]').onclick = async e => { busy(e.target, true); try { await PUSH.off().catch(() => { }); await PUSH.on(); toast('انسجل جهازك من جديد ✓ جرّب التنبيه'); await again(); } catch (x) { busy(e.target, false); toast(PUSH.say(x), true); } };
+  };
 }
 // صوت قصير للطلب الجديد (اللوحة مفتوحة)
 export function ding() {
@@ -831,15 +924,21 @@ export function deliveryDates(s, region, prep = 0, max = 6) {
   }
   return out;
 }
+// متجر ما حدد أسعار التوصيل: العميل يستلم من الفرع، أو التوصيل على حسابه (نفس حسبة قاعدة البيانات)
+export const dlvUnset = s => !!s && !s.delivery_fees && s.fee_amount == null && (s.delivers || !s.pickup);
+export const canPickup = s => !!s && (s.pickup || dlvUnset(s));
+export const canDeliver = s => !!s && (s.delivers || dlvUnset(s));
+export const feeText = fee => fee == null ? 'على العميل' : fee > 0 ? money(fee) : 'مجاني';
+export const dlvHead = s => { const p = canPickup(s), d = canDeliver(s); return [d ? 'truck' : 'store', d && p ? 'الاستلام والتوصيل' : d ? 'التوصيل' : 'الاستلام']; };
 // الاستلام والتوصيل في سياسة المتجر
 export function deliveryHtml(s) {
   const out = [];
-  if (s.pickup) out.push(`<div class="dlv-h">${ic('store', 14)} استلام من الفرع${s.pickup_note ? `<span class="dlv-who">${esc(s.pickup_note)}</span>` : ''}</div>`);
-  if (s.delivers) {
+  if (canPickup(s)) out.push(`<div class="dlv-h">${ic('store', 14)} استلام من الفرع${s.pickup_note ? `<span class="dlv-who">${esc(s.pickup_note)}</span>` : ''}</div>`);
+  if (canDeliver(s)) {
     const g = deliveryGroups(s);
     const row = (fee, name, sub) => `<div class="dlv-r"><b class="num">${fee}</b><span>${name}${sub ? `<small>${sub}</small>` : ''}</span></div>`;
     const rows = g.length ? g.map(x => row(x.fee ? money(x.fee) : 'مجاني', esc(regionsText(x.regions)), esc(planText(x.plan)))).join('')
-      : s.fee_amount != null ? row(s.fee_amount > 0 ? money(s.fee_amount) : 'مجاني', 'كل المناطق اللي نوصل لها') : row('حسب الاتفاق', 'نحدد سعر التوصيل معك');
+      : s.fee_amount != null ? row(s.fee_amount > 0 ? money(s.fee_amount) : 'مجاني', 'كل المناطق اللي نوصل لها') : row('على العميل', 'تتفق مع المتجر على السعر، أو ترسل سائق من عندك');
     const lead = g.some(x => x.plan?.m === 'self') && s.delivery_lead ? `اطلب قبل يوم التوصيل ${({ 1: 'بيوم واحد', 2: 'بيومين' })[s.delivery_lead] || `بـ ${s.delivery_lead} أيام`}${s.delivery_cut ? ' لين ' + timeAr(s.delivery_cut) : ''}` : '';
     out.push(`<div class="dlv-h">${ic('truck', 14)} توصيل</div><div class="dlv-t">${rows}</div>${s.free_over ? `<div class="dlv-x">${ic('gift', 14)} التوصيل مجاني للطلبات فوق ${money(s.free_over)}</div>` : ''}${lead ? `<div class="dlv-x">${ic('clock', 14)} ${lead}</div>` : ''}${s.delivery_note ? `<div class="dlv-x">${ic('edit', 14)} ${esc(s.delivery_note)}</div>` : ''}`);
   }

@@ -1,7 +1,7 @@
-import { myRole, sb, $, $$, esc, ic, qs, money, n, ago, dateAr, whenAr, dayAr, toast, sheet, confirmBox, share, copy, busy, errMsg, waLink, waShare, normPhone, localPhone, thumb, initial, loadCats, brand, logout as doLogout, EMIRATES, MODES, ORDER_STATUS, OPEN_STATUSES, FULFILL, LEVELS, ALLERGENS, FOOD_CATS, CASE_KINDS, kindOf, EX, exFor, optGroups, missingInfo, storeUrl, trackUrl, levelBadge, stars, SUPPORT_WHATSAPP, setTitle, CONFIGURED, countAr, viewRouter, pushCard, ding, REGIONS, ABU, regionName, emirateOf, DAYS_AR, FIN_CATS, FIN_METHODS, RET_STATUS, returnText, deliveryGroups, deliveryHtml, regionsText, slotText, PAY, payNames, SOON, partnersOpen, parseNum, localDay } from '../core.js?v=41';
-import { uploadImage, removeImage, compress } from '../image.js?v=41';
-import { pickMap, gmaps } from '../map.js?v=41';
-import { supportList, newTicket } from '../support.js?v=41';
+import { myRole, sb, $, $$, esc, ic, qs, money, n, ago, dateAr, whenAr, dayAr, toast, sheet, confirmBox, share, copy, busy, errMsg, waLink, waShare, normPhone, localPhone, thumb, initial, loadCats, brand, logout as doLogout, EMIRATES, MODES, ORDER_STATUS, OPEN_STATUSES, FULFILL, LEVELS, ALLERGENS, FOOD_CATS, CASE_KINDS, kindOf, EX, exFor, optGroups, missingInfo, storeUrl, trackUrl, levelBadge, stars, SUPPORT_WHATSAPP, setTitle, CONFIGURED, countAr, viewRouter, pushCard, ding, REGIONS, ABU, regionName, emirateOf, DAYS_AR, FIN_CATS, FIN_METHODS, RET_STATUS, returnText, deliveryGroups, deliveryHtml, regionsText, slotText, PAY, payNames, SOON, partnersOpen, parseNum, localDay, feeText } from '../core.js?v=43';
+import { uploadImage, removeImage, compress } from '../image.js?v=43';
+import { pickMap, gmaps } from '../map.js?v=43';
+import { supportList, newTicket } from '../support.js?v=43';
 
 const app = $('#app');
 let U, S, LOC, CATS = [], COUNTS = {};
@@ -16,7 +16,7 @@ const allow = v => !NEED[v] || NEED[v].some(has);
 const navOf = v => SETUP.some(x => x[0] === v) || v === 'license' || v === 'ops' ? 'setup' : v;
 const BOTTOM = ['home', 'orders', 'products', 'finance'];
 // الأجزاء الثقيلة تتحمل وقت الحاجة بس
-const extra = async () => { const m = await import('./dash-extra.js?v=41'); m.init({ get S() { return S; }, get sup() { return SUPPORT; }, supBlock, has, errSheet, voucherSheet, saveStore, refresh: () => { if (CUR() === 'finance') vFinance(); else if (CUR() === 'home') vHome(); }, reload: loadStore }); return m; };
+const extra = async () => { const m = await import('./dash-extra.js?v=43'); m.init({ get S() { return S; }, get sup() { return SUPPORT; }, supBlock, has, errSheet, voucherSheet, saveStore, refresh: () => { if (CUR() === 'finance') vFinance(); else if (CUR() === 'home') vHome(); }, reload: loadStore }); return m; };
 const isPaid = () => true; // الباقات مؤجلة: كل الميزات مجانية
 const logout = () => doLogout();
 
@@ -87,8 +87,7 @@ function frame() {
   }
   document.body.insertAdjacentHTML('afterbegin', `<header class="hdr"><div class="wrap"><div class="hdr-in">
 ${brand('لوحة المتجر')}
-<span class="grow row" style="gap:8px;min-width:0;justify-content:flex-end"><span style="width:34px;height:34px;border-radius:50%;background:var(--cream);overflow:hidden;flex:none;display:flex;align-items:center;justify-content:center;color:var(--g);font-weight:800" id="hLogo"></span><b class="clamp1 md-up" id="hName" style="font-size:15px"></b></span>
-<span class="badge" id="hMode" style="background:rgba(255,255,255,.12);color:#fff"></span>
+<span class="grow row" style="gap:8px;min-width:0;justify-content:flex-end"><b class="clamp1 md-up" id="hName" style="font-size:15px"></b><a class="hst" id="hSt" href="#status"><span id="hLogo"></span><i></i></a></span>
 <a class="acct" href="${storeUrl(S.slug)}" target="_blank" rel="noopener" id="viewStore">${ic('eye', 16)}<span class="md-up" style="display:inline">متجري</span></a>
 </div></div></header>`);
   hdr();
@@ -115,7 +114,10 @@ function hdr() {
   $('#hName').textContent = S.name;
   $('#hLogo').innerHTML = S.logo_url ? `<img src="${esc(S.logo_url)}" alt="" style="width:100%;height:100%;object-fit:cover">` : initial(S.name);
   $('#viewStore').href = storeUrl(S.slug);
-  $('#hMode').textContent = MODES[S.mode][0].split(' (')[0];
+  // نقطة على شعار المتجر: أخضر يستقبل، برتقالي مشغول، أحمر متوقف
+  const off = S.status !== 'active' || S.mode === 'closed', l = S.status !== 'active' ? 'متجرك مخفي عن العملاء' : off ? 'متوقف مؤقتاً' : MODES[S.mode][0], a = $('#hSt');
+  a.dataset.m = off ? 'closed' : S.mode; a.title = l; a.setAttribute('aria-label', `حالة المتجر: ${l}. اضغط تغيرها`);
+  if (!allow('status')) a.removeAttribute('href');
 }
 // تعديلات ما انحفظت في صفحات الإعدادات
 let DIRTY = false, LAST = '';
@@ -169,6 +171,7 @@ async function vHome() {
   const nx = LEVEL_NEXT[S.level];
   $('#view').innerHTML = `
 <div id="pushBox" hidden style="margin-bottom:14px"></div>
+${!S.whatsapp ? `<a class="note n-bad row" href="#store" style="margin-bottom:14px;gap:10px;text-decoration:none">${ic('wa', 20)}<span class="grow"><b>أضف رقم الواتساب</b><br>بدونه العميل ما يقدر ينبهك على طلبه ولا يسألك.</span>${ic('fwd', 16)}</a>` : ''}
 ${front.length && S.status === 'active' ? `<div class="note n-warn" style="margin-bottom:14px"><b>متجرك ما يطلع في الصفحة الرئيسية للحين.</b> ناقص: ${front.join('، ')}. رابطك والسوق يشتغلون عادي، وأول ما تكمّل يطلع بروحه.</div>` : ''}
 ${w ? `<div class="note n-ok" style="margin-bottom:14px">${w === 'claim' ? `مبروك! استلمت متجر <b>${esc(qs('n') || S.name)}</b>. راجع بياناته ومنتجاته، وكمّل إعدادات التوصيل.` : 'مبروك! متجرك جاهز. كمّل الخطوات تحت عشان يطلع بأحسن شكل للعملاء.'}</div>` : ''}
 ${S.status === 'expired' ? `<div class="note n-bad" style="margin-bottom:14px">متجرك مخفي من السوق لأن فترة التجربة خلصت بدون رخصة معتمدة. <a href="#license"><b>ارفع رخصتك</b></a> ويرجع يظهر بعد الاعتماد.</div>`
@@ -180,7 +183,7 @@ ${st.orders_new && has('orders') ? `<a class="lvlcard" href="#orders" style="mar
 ${st.cases_open && has('reviews') ? `<a class="lvlcard" href="#reviews" style="margin-bottom:14px;background:var(--badb);border-color:#F0C4C4;color:var(--bad)">${ic('flag', 22)}<span class="grow"><b>فيه ${countAr(st.cases_open, 'مشكلة')} على طلبات تنتظر ردك</b><span class="small" style="display:block">عندك 48 ساعة ترد قبل ما يقدر العميل يحولها للإدارة</span></span>${ic('fwd', 18)}</a>` : ''}
 <a class="lvlcard" href="#reviews" style="margin-bottom:14px" ${has('reviews') ? '' : 'hidden'}>${ic('trophy', 22)}<span class="grow"><b>مستواك: ${LEVELS[S.level][0]} · ${countAr(S.points, 'نقطة')}</b><span class="small" style="display:block">${nx ? `للمستوى "${nx[0]}": ${nx[1]}` : 'أعلى مستوى. متجرك يطلع أول في السوق.'}</span></span>${ic('fwd', 18)}</a>
 <div class="g sm-2 md-4" style="gap:10px;margin-bottom:18px">
-  ${has('sell') || has('finance') ? `<button class="btn btn-p" id="niH">${ic('plus', 18)} فاتورة جديدة</button>` : ''}
+  ${has('sell') || has('finance') ? `<button class="btn btn-p" id="niH">${ic(SUPPORT ? 'lock' : 'plus', 18)} فاتورة بدون طلب</button>` : ''}
   ${has('products') ? `<a class="btn btn-l" href="#products" data-new>${ic('plus', 18)} منتج جديد</a>` : ''}
   <button class="btn btn-l" id="shareS">${ic('share', 18)} شارك متجرك</button>
   ${has('orders') || has('store') ? `<button class="btn btn-l" id="modeBtn">${ic('clock', 18)} ${S.mode === 'closed' ? 'افتح الطلبات' : 'أوقف الطلبات'}</button>` : ''}
@@ -268,7 +271,7 @@ ${B('confirm', ic('check', 18) + ' أكّد الطلب', 'btn-p btn-block')}<div
 ${OPEN_STATUSES.includes(o.status) && o.status !== 'new' ? `<div class="progress6" aria-label="مرحلة الطلب">${steps.map((s, i) => `<i class="${i <= at ? 'on' : ''}"></i>`).join('')}</div>` : ''}
 ${custLine(o)}
 <div class="col" style="gap:2px">${o.items.map(i => `<div class="kv"><span>${esc(i.name)}&nbsp;×&nbsp;${i.qty}${i.opt ? ` <span class="badge b-new">${esc(i.opt)}</span>` : ''}</span><span class="num">${i.price != null ? money(i.price * i.qty) : 'حسب الاتفاق'}</span></div>`).join('')}
-${o.fulfillment === 'delivery' ? `<div class="kv"><span>التوصيل</span><span class="num">${o.delivery_fee == null ? 'حسب الاتفاق' : o.delivery_fee > 0 ? money(o.delivery_fee) : 'مجاني'}</span></div>` : ''}
+${o.fulfillment === 'delivery' ? `<div class="kv"><span>التوصيل</span><span class="num">${feeText(o.delivery_fee)}</span></div>` : ''}
 <div class="kv tot"><span>الإجمالي</span><span class="num">${money(total)}</span></div>${o.proposal_status === 'accepted' ? '<span class="tiny muted">بعد التعديل اللي وافق عليه العميل</span>' : ''}</div>
 <div class="row wrapx" style="gap:6px"><span class="badge b-new">${ic(o.fulfillment === 'pickup' ? 'store' : 'truck', 12)} ${FULFILL[o.fulfillment]}</span>${o.fulfillment !== 'pickup' && (o.customer_area || o.customer_emirate) ? `<span class="badge b-new">${ic('pin', 12)} ${esc([o.customer_emirate && regionName(o.customer_emirate), o.customer_area].filter(Boolean).join('، '))}</span>` : ''}${o.delivery_date ? `<span class="badge b-gold">${ic('truck', 12)} ${o.status === 'new' ? 'اختار' : 'توصيل'}: ${dayAr(o.delivery_date)}${slotText(o.delivery_info) ? ' · ' + slotText(o.delivery_info) : ''}</span>` : ''}${o.delivery_info?.m === 'co' ? `<span class="badge b-gold">${ic('truck', 12)} ${esc(o.delivery_info.co || 'شركة توصيل')}</span>` : ''}${o.tracking_no ? `<span class="badge b-ok">شحنة: <span dir="ltr">${esc(o.tracking_no)}</span></span>` : ''}${o.opens_at && new Date(o.opens_at) > new Date(o.created_at) && o.status === 'new' ? `<span class="badge b-warn">${ic('clock', 12)} انطلب والمتجر مسكّر</span>` : ''}${o.preferred_time ? `<span class="badge b-gold">${ic('clock', 12)} يفضل: ${esc(o.preferred_time)}</span>` : ''}${o.earliest_date ? `<span class="badge b-gold">أقرب موعد: ${dayAr(o.earliest_date)}</span>` : ''}${o.due_at ? `<span class="badge b-ok">${ic('clock', 12)} الموعد: ${whenAr(o.due_at)}</span>` : ''}</div>
 ${o.items.some(i => (i.allergens || []).length) ? `<div class="row wrapx" style="gap:6px"><span class="small">مسببات حساسية:</span>${[...new Set(o.items.flatMap(i => i.allergens || []))].map(a => `<span class="alg">${ALLERGENS[a] || esc(a)}</span>`).join('')}</div>` : ''}
@@ -780,7 +783,7 @@ async function vDelivery() {
 <div class="card pad col" style="gap:12px">
   <label class="switch"><input type="checkbox" id="dv" ${S.delivers ? 'checked' : ''}><span class="tr"></span><b class="h3">توصيل</b></label>
   <div class="col" id="dvBox" style="gap:12px" ${S.delivers ? '' : 'hidden'}>
-    <p class="small muted" style="margin:0;line-height:1.8">اختر المناطق وسعرها وأيامها. المناطق اللي لها نفس السعر حطها في بند واحد، وإذا يختلف السعر أو اليوم أضف بند ثاني.</p>
+    <p class="small muted" style="margin:0;line-height:1.8">ما تبي تحدد سعر؟ خل المناطق فاضية، والتوصيل يكون <b>على العميل</b>: يتفق معك على السعر أو يرسل سائق من عنده. وإلا اختر المناطق وسعرها وأيامها. المناطق اللي لها نفس السعر حطها في بند واحد، وإذا يختلف السعر أو اليوم أضف بند ثاني.</p>
     <div class="col" id="zones" style="gap:12px"></div>
     <button type="button" class="btn btn-l" id="addZ">${ic('plus', 16)} أضف بند لمناطق بسعر أو يوم ثاني</button>
     <div class="g sm-2" style="gap:10px" id="leadBox"><div class="field"><label class="label" for="ld">لازم العميل يطلب قبل يوم التوصيل بـ</label><select class="select" id="ld">${[['0', 'يقدر يطلب في نفس اليوم'], ['1', 'يوم'], ['2', 'يومين'], ['3', '3 أيام']].map(([v, l]) => `<option value="${v}" ${+v === (S.delivery_lead || 0) ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
@@ -807,14 +810,13 @@ async function vDelivery() {
       fees[rg] = z.free ? 0 : numIn(z.fee) ?? 0;
       plan[rg] = z.m === 'co' ? { m: 'co', co: z.co.trim(), a: +z.a, b: Math.max(+z.a, +z.b) } : { m: 'self', d: [...z.d].sort(), ...(z.f && z.t ? { f: z.f, t: z.t } : {}) };
     }));
-    const delivers = $('#dv').checked;
-    return { pickup: $('#pk').checked, pickup_note: $('#pkn').value.trim() || null, courier_ok: false, delivers, delivery_fees: delivers ? fees : null, delivery_plan: delivers ? plan : null, fee_amount: null, delivery_fee: null,
+    const delivers = $('#dv').checked, some = delivers && Object.keys(fees).length > 0;
+    return { pickup: $('#pk').checked, pickup_note: $('#pkn').value.trim() || null, courier_ok: false, delivers, delivery_fees: some ? fees : null, delivery_plan: some ? plan : null, fee_amount: null, delivery_fee: null,
       delivery_emirates: delivers ? [...new Set(Object.keys(fees).map(emirateOf))] : [], free_over: delivers ? numIn($('#fo').value) : null, delivery_note: delivers ? $('#dn').value.trim() || null : null,
       delivery_lead: +$('#ld').value, delivery_cut: $('#lc').value || null };
   };
   const prev = () => {
     const d = read(); $('#leadBox').hidden = !Z.some(z => z.m === 'self');
-    if (!Object.keys(d.delivery_fees || {}).length) d.delivers = false;
     $('#dlvPrev').innerHTML = d.delivers || d.pickup ? deliveryHtml(d).html : 'شغّل الاستلام أو اختر منطقة للتوصيل';
   };
   const draw = () => {
@@ -865,9 +867,8 @@ ${z.m === 'self' ? `<div class="field"><span class="label">أيام التوصي
     if ($('#dv').checked) {
       if (Z.some(z => z.regions.length)) Z = Z.filter(z => z.regions.length);
       draw();
-      for (const [i, z] of Z.entries()) {
+      if (Z.some(z => z.regions.length)) for (const [i, z] of Z.entries()) {
         const el = $(`[data-zone="${i}"]`), v = numIn(z.fee), nm = regionsText(z.regions);
-        if (!z.regions.length) return fail('اختر منطقة وحدة على الأقل للتوصيل', el);
         if (!z.free && (v == null || isNaN(v) || v <= 0)) return fail(`اكتب سعر التوصيل لـ ${nm}، أو علّم "مجاني"`, el);
         if (z.m === 'self' && !z.d.length) return fail(`اختر يوم توصيل واحد على الأقل لـ ${nm}`, el);
         if (z.m === 'self' && (!!z.f !== !!z.t || (z.f && z.f >= z.t))) return fail(`وقت التوصيل لـ ${nm}: لازم وقت البداية قبل النهاية`, el);
@@ -876,6 +877,7 @@ ${z.m === 'self' ? `<div class="field"><span class="label">أيام التوصي
       }
     }
     const row = read();
+    if (row.delivers && !row.delivery_fees && !await confirmBox('ما اخترت مناطق، فالتوصيل بيكون على العميل: يتفق معك على السعر، أو يرسل سائق من عنده. تحفظ كذا؟', 'احفظ')) return;
     if (row.free_over != null && (isNaN(row.free_over) || row.free_over < 0)) return fail('مبلغ التوصيل المجاني لازم يكون رقم', $('#fo'));
     if (!await saveStore(ev.submitter, row, '')) return;
     if (lat != null) {
@@ -976,7 +978,7 @@ let finTab = 'sum', finMonth = 0, entKind = '';
 const monthRange = k => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - k); const a = new Date(d), b = new Date(d); b.setMonth(b.getMonth() + 1); const f = x => `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; return [f(a), f(b), a.toLocaleDateString('ar-AE', { month: 'long', year: 'numeric' })]; };
 const sumOf = (rows, f = () => true) => rows.filter(f).reduce((a, r) => a + Number(r.amount || 0), 0);
 async function vFinance() {
-  const X = await extra(), nb = `<button class="btn btn-p" id="niF">${ic('plus', 18)} فاتورة جديدة</button>`;
+  const X = await extra(), nb = `<button class="btn btn-p" id="niF">${ic(SUPPORT ? 'lock' : 'plus', 18)} فاتورة بدون طلب</button>`;
   if (!has('finance')) { // بايع: يصدر ويشوف فواتيره بس
     $('#view').innerHTML = `${H('البيع والفواتير', 'الفواتير اللي أصدرتها أنت', nb)}<div id="finBody"><div class="sk" style="height:160px"></div></div>`;
     $('#niF').onclick = () => X.newInvoice(); return X.finInv($('#finBody'));
@@ -991,11 +993,11 @@ async function vFinance() {
   if (CUR() !== 'finance') return;
   const pend = (errsI || []).length + (errsE || []).length + (window.__cntErr || 0), pendAmt = (errsI || []).reduce((a, r) => a + Number(r.error_amount ?? r.total ?? 0), 0) + sumOf(errsE || []);
   $('#view').innerHTML = `${H('المالية', 'فواتيرك وسنداتك ومرتجعاتك في مكان واحد', nb)}
-${SUPPORT ? `<div class="note n-info small" style="margin-bottom:14px">${ic('eye', 14)} وضع الدعم: تشوف المالية بس. الفواتير والسندات والمطابقة يسويها التاجر من حسابه.</div>` : ''}${pend ? `<div class="note n-warn" style="margin-bottom:14px"><b>${ic('alert', 16)} عندك ${countAr(pend, 'معاملة')} تنتظر المحاسب</b><br>المبلغ المعني: <b class="num">${money(pendAmt)}</b>. جهّزه لزيارة المحاسب الأسبوعية. إذا ما فيه أخطاء، ما فيه زيارة.<div style="margin-top:8px"><button class="btn btn-l btn-sm" id="needAcc">${ic('help', 16)} أحتاج محاسب الحين</button></div></div>` : ''}
+${SUPPORT ? `<div class="note n-info small" style="margin-bottom:14px">${ic('eye', 14)} وضع الدعم: تشوف المالية بس. الفواتير والسندات والمطابقة يسويها التاجر من حسابه.</div>` : ''}${pend ? `<div class="note n-warn" style="margin-bottom:14px"><b>${ic('alert', 16)} عندك ${countAr(pend, 'معاملة')} تنتظر الإدارة</b><br>المبلغ المعني: <b class="num">${money(pendAmt)}</b>. جهّزه لزيارة المحاسب الأسبوعية. إذا ما فيه أخطاء، ما فيه زيارة.<div style="margin-top:8px"><button class="btn btn-l btn-sm" id="needAcc">${ic('help', 16)} أحتاج محاسب الحين</button></div></div>` : ''}
 <div class="tabs" role="tablist" style="max-width:520px;margin-bottom:14px">${T.map(([k, l]) => `<button role="tab" data-ft="${k}" aria-selected="${k === finTab}">${l}${k === 'ret' && rq ? ` (${rq})` : ''}</button>`).join('')}</div>
 <div id="finBody"><div class="sk" style="height:160px"></div></div>`;
   $$('[data-ft]').forEach(b => b.onclick = () => { finTab = b.dataset.ft; vFinance(); });
-  const na = $('#needAcc'); if (na) na.onclick = async () => { busy(na, true); const { error } = await sb.rpc('open_ticket', { p_subject: 'طلب محاسب', p_body: `عندي ${pend} معاملات فيها خطأ بمبلغ ${pendAmt} درهم، وأحتاج محاسب`, p_kind: 'store' }); busy(na, false); toast(error ? errMsg(error) : 'وصل طلبك للمحاسب، وبيتواصل معك', !!error); };
+  const na = $('#needAcc'); if (na) na.onclick = async () => { busy(na, true); const { error } = await sb.rpc('open_ticket', { p_subject: 'مراجعة معاملة', p_body: `عندي ${pend} معاملات فيها خطأ بمبلغ ${pendAmt} درهم، وأحتاج محاسب`, p_kind: 'store' }); busy(na, false); toast(error ? errMsg(error) : 'وصل طلبك للمحاسب، وبيتواصل معك', !!error); };
   $('#niF').onclick = () => X.newInvoice();
   ({ sum: finSum, inv: () => X.finInv($('#finBody')), ent: finEnt, ret: finRet })[finTab]();
 }
@@ -1036,7 +1038,7 @@ async function finVat(a, b, label) {
   }
   el.innerHTML = `<div class="card pad col" style="gap:10px"><div class="row between wrapx" style="gap:6px"><b class="h3">الفاتورة الضريبية</b><span class="badge ${VAT_ST[st][1]}">${VAT_ST[st][0]}</span></div>
 ${st === 'none' ? `<p class="small muted" style="margin:0;line-height:1.8">إذا متجرك <b>مسجّل في ضريبة القيمة المضافة</b>، فعّلها عشان فواتيرك تطلع "فاتورة ضريبية مبسطة" فيها رقمك الضريبي وضريبة 5%. إذا مو مسجّل (أغلب المشاريع المنزلية)، خلها مثل ما هي، وفاتورتك "غير ضريبية" صحيحة.</p>` : ''}
-${st === 'pending' ? `<p class="small muted" style="margin:0;line-height:1.8">رقمك <b class="num">${esc(S.vat_trn)}</b> عند المحاسب يراجعه مع رخصتك. لين يعتمده، فواتيرك تطلع غير ضريبية.</p>` : ''}
+${st === 'pending' ? `<p class="small muted" style="margin:0;line-height:1.8">رقمك <b class="num">${esc(S.vat_trn)}</b> عند الإدارة تراجعه مع رخصتك. لين تعتمده، فواتيرك تطلع غير ضريبية.</p>` : ''}
 ${st === 'rejected' ? `<p class="small" style="margin:0;line-height:1.8">${ic('alert', 14)} المحاسب: ${esc(S.vat_note || 'راجع البيانات')}</p>` : ''}
 ${st === 'ok' ? `<p class="small muted" style="margin:0;line-height:1.8">الرقم الضريبي <b class="num">${esc(S.vat_trn)}</b> · ${esc(S.vat_name || '')}. كل فاتورة من ${dateAr(S.vat_since)} تطلع ضريبية مبسطة، والضريبة محسوبة من السعر الشامل. أنت مسؤول عن الإقرار وتوريد الضريبة.</p>` : ''}
 ${sum}
@@ -1051,7 +1053,7 @@ ${sum}
 }
 function vatSheet() {
   const s = sheet('تفعيل الفاتورة الضريبية', `<form class="col" style="gap:12px" id="vtf" novalidate>
-<div class="note n-gold small" style="line-height:1.8">فعّلها بس إذا متجرك مسجّل فعلاً في الهيئة الاتحادية للضرائب. المحاسب يراجع الرقم مع رخصتك قبل التفعيل، والرخصة لازم تكون معتمدة.</div>
+<div class="note n-gold small" style="line-height:1.8">فعّلها بس إذا متجرك مسجّل فعلاً في الهيئة الاتحادية للضرائب. الإدارة تراجع الرقم مع رخصتك قبل التفعيل، والرخصة لازم تكون معتمدة.</div>
 <div class="field"><label class="label" for="vt">الرقم الضريبي (TRN)</label><input class="input" id="vt" inputmode="numeric" maxlength="20" placeholder="15 رقم يبدأ بـ 100" value="${esc(S.vat_trn || '')}" style="direction:ltr;text-align:right"></div>
 <div class="field"><label class="label" for="vn">الاسم المسجل في شهادة الضريبة</label><input class="input" id="vn" maxlength="120" value="${esc(S.vat_name || S.name || '')}"></div>
 <div class="field"><label class="label" for="vd">العنوان في شهادة الضريبة</label><input class="input" id="vd" maxlength="200" placeholder="مثال: أبوظبي، مدينة خليفة، شارع 12" value="${esc(S.vat_address || '')}"><span class="hint">يطلع في الفاتورة الضريبية.</span></div>
@@ -1097,7 +1099,7 @@ async function finCount() {
 }
 const errSheet = (type, row, label) => {
   if (supBlock()) return;
-  const s = sheet('فيه خطأ في ' + label, `<form class="col" style="gap:12px" id="ef"><p class="small muted" style="margin:0;line-height:1.8">المعاملة بتنقفل عندك وتروح للمحاسب، وما تقدر تعدلها بنفسك. جهّز المبلغ المعني لزيارة المحاسب.</p>
+  const s = sheet('فيه خطأ في ' + label, `<form class="col" style="gap:12px" id="ef"><p class="small muted" style="margin:0;line-height:1.8">المعاملة بتنقفل عندك وتروح للإدارة، وما تقدر تعدلها بنفسك. جهّز المبلغ المعني لين تتواصل معك الإدارة.</p>
 <div class="field"><label class="label" for="er">وش الخطأ؟</label><select class="input" id="er">${['المبلغ غلط', 'الكمية غلط', 'العميل ما دفع أو دفع ناقص', 'العميل رجّع شي', 'مسجلة مرتين', 'غيره'].map(x => `<option>${x}</option>`).join('')}</select></div>
 <div class="field"><label class="label" for="ed">التفاصيل</label><input class="input" id="ed" maxlength="150" placeholder="مثال: المبلغ الصحيح 100 مو 120"></div>
 ${type === 'invoice' ? `<div class="field"><label class="label" for="ea">المبلغ المعني (درهم)</label><input class="input" id="ea" inputmode="decimal" value="${row.total}"></div>` : ''}

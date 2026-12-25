@@ -1,6 +1,6 @@
-import { sb, $, $$, esc, ic, md, copy, money, n, ago, dateAr, toast, sheet, confirmBox, busy, errMsg, waLink, siteUrl, storeUrl, trackUrl, debounce, brand, logout, myRole, stars, EMIRATES, ORDER_STATUS, LEVELS, CASE_KINDS, setTitle, CONFIGURED, countAr, viewRouter, pushCard, deliveryGroups, regionsText, planText } from '../core.js?v=41';
-import { TICKET_KINDS } from '../support.js?v=41';
-import { uploadImage } from '../image.js?v=41';
+import { sb, $, $$, esc, ic, md, copy, money, n, ago, dateAr, toast, sheet, confirmBox, busy, errMsg, waLink, siteUrl, storeUrl, trackUrl, debounce, brand, logout, myRole, stars, EMIRATES, ORDER_STATUS, LEVELS, CASE_KINDS, setTitle, CONFIGURED, countAr, viewRouter, pushCard, deliveryGroups, regionsText, planText, feeText } from '../core.js?v=43';
+import { TICKET_KINDS } from '../support.js?v=43';
+import { uploadImage } from '../image.js?v=43';
 
 const app = $('#app');
 const TABS = [['home', 'نظرة عامة', 'chart'], ['stores', 'المتاجر', 'store'], ['licenses', 'الرخص', 'shield'], ['orders', 'الطلبات', 'orders'], ['cases', 'المشاكل', 'alert'], ['finance', 'المالية', 'wallet'], ['reviews', 'التقييمات', 'star'], ['partners', 'الشركاء', 'users'], ['blog', 'المدونة', 'edit'], ['tickets', 'التذاكر', 'help'], ['reports', 'البلاغات', 'flag'], ['team', 'الموظفين', 'users'], ['log', 'السجل والنسخ', 'lock'], ['deletions', 'حذف الحسابات', 'trash']];
@@ -203,7 +203,7 @@ function orderSheet(o, sm) {
   const total = Number(o.subtotal) + Number(o.delivery_fee || 0);
   const sh = sheet(`الطلب ${o.number}`, `<div class="col" style="gap:10px">
 <div class="row wrapx" style="gap:6px"><span class="badge ${ORDER_STATUS[o.status][1]}">${ORDER_STATUS[o.status][0]}</span>${o.proposal_status ? `<span class="badge b-gold">التعديل: ${({ pending: "ينتظر العميل", accepted: "وافق العميل", rejected: "رفضه العميل" })[o.proposal_status] || ""}</span>` : ''}<a class="btn btn-l btn-sm" href="${trackUrl(o.token)}" target="_blank" rel="noopener">صفحة التتبع</a><button class="btn btn-l btn-sm" id="ost">ملف المتجر: ${esc(sm[o.store_id] || '')}</button></div>
-${box('🧾 الطلب', `${o.items.map(i => KV(`${esc(i.name)}${i.opt ? ` (${esc(i.opt)})` : ''} × ${i.qty}`, i.price != null ? money(i.price * i.qty) : 'حسب الاتفاق')).join('')}${KV('التوصيل', o.fulfillment === 'delivery' ? (o.delivery_fee == null ? 'حسب الاتفاق' : money(o.delivery_fee)) : o.fulfillment === 'pickup' ? 'استلام' : 'مندوب العميل')}${KV('الإجمالي', money(total))}${KV('المنطقة', esc(o.customer_area || ''))}${KV('الموقع', esc(o.customer_location || ''))}${KV('يفضل', esc(o.preferred_time || ''))}${KV('ملاحظة العميل', esc(o.customer_note || ''))}${KV('الموعد', o.due_at ? dateAr(o.due_at) : '')}${KV('سبب الإلغاء/الاعتذار', esc(o.decline_reason || ''))}${KV('وصل', when(o.created_at))}${KV('تأكد', when(o.confirmed_at))}${KV('تسلّم', when(o.delivered_at))}`)}
+${box('🧾 الطلب', `${o.items.map(i => KV(`${esc(i.name)}${i.opt ? ` (${esc(i.opt)})` : ''} × ${i.qty}`, i.price != null ? money(i.price * i.qty) : 'حسب الاتفاق')).join('')}${KV('التوصيل', o.fulfillment === 'delivery' ? feeText(o.delivery_fee) : o.fulfillment === 'pickup' ? 'استلام' : 'مندوب العميل')}${KV('الإجمالي', money(total))}${KV('المنطقة', esc(o.customer_area || ''))}${KV('الموقع', esc(o.customer_location || ''))}${KV('يفضل', esc(o.preferred_time || ''))}${KV('ملاحظة العميل', esc(o.customer_note || ''))}${KV('الموعد', o.due_at ? dateAr(o.due_at) : '')}${KV('سبب الإلغاء/الاعتذار', esc(o.decline_reason || ''))}${KV('وصل', when(o.created_at))}${KV('تأكد', when(o.confirmed_at))}${KV('تسلّم', when(o.delivered_at))}`)}
 <div id="cprof"><div class="card" style="height:90px"></div></div></div>`);
   customerProfile($('#cprof', sh.body), { user: o.customer_user, phone: o.customer_whatsapp });
   $('#ost', sh.body).onclick = async () => { const { data: st } = await sb.from('stores').select('*').eq('id', o.store_id).maybeSingle(); if (st) { sh.close(); storeSheet(st, () => {}); } };
@@ -562,7 +562,7 @@ async function vFinance() {
   $$('[data-rc]').forEach(b => b.onclick = async () => { const note = prompt('القرار (يوصل للعميل)'); if (!note) return; const { error } = await sb.rpc('return_action', { p_id: +b.dataset.rc, p_action: 'close', p_note: note }); if (error) return toast(errMsg(error), true); toast('تم'); vFinance(); });
 }
 
-async function vTeam() { const m = await import('./dash-extra.js?v=41'); await m.staffView('platform', (t, s, a = '') => `<div class="row between wrapx" style="gap:10px;margin-bottom:14px"><div><h1 class="h2">${t}</h1><p class="small muted" style="margin:2px 0 0">${s}</p></div>${a}</div>`, 'فريق سوق المشاريع'); }
+async function vTeam() { const m = await import('./dash-extra.js?v=43'); await m.staffView('platform', (t, s, a = '') => `<div class="row between wrapx" style="gap:10px;margin-bottom:14px"><div><h1 class="h2">${t}</h1><p class="small muted" style="margin:2px 0 0">${s}</p></div>${a}</div>`, 'فريق سوق المشاريع'); }
 const V = { team: vTeam, finance: vFinance, home: vHome, stores: vStores, licenses: vLicenses, orders: vOrders, cases: vCases, reviews: vReviews, partners: vPartners, blog: vBlog, tickets: vTickets, reports: vReports, log: vLog, deletions: vDeletions };
 boot();
 

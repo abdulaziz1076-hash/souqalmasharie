@@ -34,9 +34,10 @@ self.addEventListener('fetch', e => {
 self.addEventListener('push', e => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch (_) { d = { title: e.data && e.data.text() }; }
-  e.waitUntil(self.registration.showNotification(d.title || 'سوق المشاريع', {
-    body: d.body || '', icon: '/assets/img/icon-192.png', badge: '/assets/img/icon-192.png',
-    tag: d.tag, renotify: !!d.tag, dir: 'rtl', lang: 'ar', data: { url: d.url || '/' }
+  const n = d.notification || {};
+  e.waitUntil(self.registration.showNotification(d.title || n.title || 'سوق المشاريع', {
+    body: d.body || n.body || '', icon: '/assets/img/icon-192.png', badge: '/assets/img/icon-192.png',
+    ...(d.tag && !/iphone|ipad|ipod/i.test(self.navigator.userAgent) ? { tag: d.tag, renotify: true } : {}), dir: 'rtl', lang: 'ar', data: { url: d.url || n.navigate || '/' }
   }));
 });
 self.addEventListener('notificationclick', e => {

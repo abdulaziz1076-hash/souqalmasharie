@@ -1,4 +1,4 @@
-import { $, $$, esc, ic, chrome, loadCats, skel, skelCards, prio, pageData, prodCard, storeCard, bindAdds, CAT_ICONS, EMIRATES, qs, toast, sheet, setTitle, fav, myRole, CONFIGURED, countAr } from '../core.js?v=41';
+import { $, $$, esc, ic, chrome, loadCats, skel, skelCards, prio, pageData, prodCard, storeCard, bindAdds, CAT_ICONS, EMIRATES, qs, toast, sheet, setTitle, fav, myRole, CONFIGURED, countAr } from '../core.js?v=43';
 
 const F = { fav: 'المفضلة', today: 'جاهز اليوم', preorder: 'طلب مسبق', offers: 'العروض', licensed: 'مرخص فقط', pickup: 'استلام من الفرع' };
 const st = {
@@ -30,7 +30,7 @@ app.innerHTML = `<div class="wrap mk" style="padding-top:16px">
 </div>
 <div class="sm-only mk-sub"><div class="mk-pills" id="pills"></div><span class="tiny muted" id="count2"></span></div>
 
-${st.q ? `<div class="row small" style="gap:8px;margin-bottom:8px">نتائج البحث عن: <b>${esc(st.q)}</b> <a href="/market" class="small">مسح</a></div>` : ''}
+${st.q ? `<div class="row small" style="gap:8px;margin-bottom:8px" id="qh"><span id="qt">نتائج البحث عن: <b>${esc(st.q)}</b></span> <a href="/market" class="small">مسح</a></div>` : ''}
 <p class="small muted" id="count" style="margin:0 0 10px" aria-live="polite"></p>
 <div class="g sm-2 md-3 lg-5" id="grid">${skelCards(8)}</div>
 <div style="text-align:center;padding:18px 0"><button class="btn btn-l" id="more" hidden>اعرض أكثر</button></div>
@@ -99,12 +99,22 @@ function count() {
   const w = st.view === 'stores' ? 'متجر' : 'منتج';
   $('#count').textContent = $('#count2').textContent = ITEMS.length ? (st.done ? countAr(ITEMS.length, w) : `أكثر من ${countAr(ITEMS.length, w)}`) : '';
 }
+// ما فيه نتائج: نقول ليش، ونعطيه طريق ثاني بدل صفحة فاضية
+function empty() {
+  const flt = st.cat || st.em.length || st.f.length, other = st.view === 'stores' ? 'المنتجات' : 'المتاجر';
+  $('#grid').innerHTML = `<div class="card empty" style="grid-column:1/-1"><b>${st.q ? `ما لقينا "${esc(st.q)}"${flt ? ' مع هذي الفلاتر' : ''}` : flt ? 'ما لقينا نتائج' : 'السوق في بدايته، المتاجر الأولى قريب.'}</b>${st.q ? 'جرّب كلمة أقصر أو اسم ثاني للمنتج، أو اختر قسم:' : flt ? 'شيل الفلاتر أو اختر قسم ثاني:' : ''}
+${st.q || flt ? `<div class="row wrapx" style="gap:8px;justify-content:center;margin-top:12px">${flt ? '<button class="btn btn-p btn-sm" id="eF" type="button">شيل الفلاتر</button>' : ''}<button class="btn btn-l btn-sm" id="eV" type="button">دوّر في ${other}</button><a class="btn btn-l btn-sm" href="/market">كل السوق</a></div>
+<div class="row wrapx" style="gap:6px;justify-content:center;margin-top:12px">${CATS.filter(c => c.slug !== st.cat).slice(0, 8).map(c => `<a class="chip" href="/market?cat=${esc(c.slug)}">${esc(c.name)}</a>`).join('')}</div>` : ''}</div>`;
+  if ($('#eF')) $('#eF').onclick = () => { st.cat = ''; st.em = []; st.f = []; reset(); };
+  if ($('#eV')) $('#eV').onclick = () => $(`[data-v="${st.view === 'stores' ? 'products' : 'stores'}"]`).click();
+}
 function show(list, first) {
   ITEMS = ITEMS.concat(list);
+  if (first && st.q) $('#qt').innerHTML = list[0]?.near ? `ما لقينا "<b>${esc(st.q)}</b>" بالضبط، وهذي أقرب نتائج:` : `نتائج البحث عن: <b>${esc(st.q)}</b>`;
   const html = list.map((x, i) => st.view === 'stores' ? storeCard(x) : prodCard(x, { eager: first ? prio(i) : 0 })).join('');
   if (first) $('#grid').innerHTML = '';
   $('#grid').insertAdjacentHTML('beforeend', html);
-  if (first && !list.length) $('#grid').innerHTML = `<div class="card empty" style="grid-column:1/-1"><b>ما لقينا نتائج</b>${st.q || st.cat || st.em.length || st.f.length ? 'جرّب كلمة ثانية أو شيل الفلاتر.<div style="margin-top:12px"><a class="btn btn-l" href="/market">شيل الفلاتر</a></div>' : 'السوق في بدايته، المتاجر الأولى قريب.'}</div>`;
+  if (first && !list.length) empty();
   if (st.view === 'products') bindAdds($('#grid'), ITEMS);
 }
 
@@ -146,6 +156,6 @@ new IntersectionObserver(es => es.forEach(e => e.isIntersecting && !st.done && I
   CATS = await loadCats();
   $('#cats').innerHTML = `<a class="cat" href="#" data-cat=""><i>${ic('grid', 24)}</i>الكل</a>` + CATS.map(c => `<a class="cat" href="#" data-cat="${c.slug}"><i>${ic(CAT_ICONS[c.slug] || 'grid', 24)}</i>${esc(c.name)}</a>`).join('');
   $$('#cats .cat').forEach(a => a.onclick = e => { e.preventDefault(); st.cat = a.dataset.cat; reset(); });
-  syncUi();
+  syncUi(); if (st.done && !ITEMS.length && !st.f.includes('fav')) empty();
   const on = $('#cats .cat.on'); on && on.scrollIntoView({ block: 'nearest', inline: 'center' });
 })();

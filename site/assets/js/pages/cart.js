@@ -1,5 +1,5 @@
-import { sb, $, $$, esc, ic, chrome, money, moneyT, cart, toast, sheet, errMsg, busy, waLink, normPhone, localPhone, thumb, initial, siteUrl, track, MODES, FULFILL, ALLERGENS, myOrders, me, myRole, licBadge, CONFIGURED, exFor, kindOf, ABU, EMIRATES, regionName, emirateOf, feeFor, openInfo, deliveryDates, etaText, slotText, dayAr, payNames, payChips } from '../core.js?v=41';
-import { gmaps } from '../map.js?v=41';
+import { sb, $, $$, esc, ic, chrome, money, moneyT, cart, toast, sheet, errMsg, busy, waLink, normPhone, localPhone, thumb, initial, siteUrl, track, MODES, FULFILL, ALLERGENS, myOrders, me, myRole, licBadge, CONFIGURED, exFor, kindOf, ABU, EMIRATES, regionName, emirateOf, feeFor, openInfo, deliveryDates, etaText, slotText, dayAr, payNames, payChips, canPickup, canDeliver, dlvUnset, feeText } from '../core.js?v=43';
+import { gmaps } from '../map.js?v=43';
 
 chrome({ tab: 'cart', search: false });
 const app = $('#app');
@@ -23,14 +23,14 @@ async function load() {
   draw();
 }
 
-const fulfillOpts = s => [['pickup', s.pickup], ['delivery', s.delivers]].filter(x => x[1]).map(x => x[0]);
+const fulfillOpts = s => [['pickup', canPickup(s)], ['delivery', canDeliver(s)]].filter(x => x[1]).map(x => x[0]);
 function feeOf(s, total, f) {
   if (f !== 'delivery') return 0;
   return feeFor(s, ME.region, total);
 }
 // نص خيار التوصيل
 function delivText(s, total) {
-  if (!s.delivery_fees) return s.fee_amount != null ? (feeOf(s, total, 'delivery') ? money(feeOf(s, total, 'delivery')) : 'مجاني') : 'السعر حسب الاتفاق';
+  if (!s.delivery_fees) return s.fee_amount != null ? feeText(feeOf(s, total, 'delivery')) : 'التوصيل على العميل: تتفق مع المتجر على السعر، أو ترسل سائق من عندك';
   if (!ME.region) return 'اختر إمارتك ويطلع لك السعر والأيام المتاحة';
   const fee = feeOf(s, total, 'delivery');
   return fee == null ? `ما نوصل لـ ${regionName(ME.region)}` : `${regionName(ME.region)}: ${fee ? money(fee) : 'مجاني'}`;
@@ -47,7 +47,7 @@ function delivBox(sid, s, list, noArea) {
   return `<div class="col" style="gap:12px;border:1px solid var(--line);border-radius:14px;padding:12px;background:var(--cream)">
 <div class="g ${emirateOf(ME.region) === 'أبوظبي' ? 'sm-2' : ''}" style="gap:10px"><div class="field"><label class="label" for="cem${x}">الإمارة <span style="color:var(--bad)">*</span></label><select class="select" id="cem${x}" data-em><option value="">اختر إمارتك</option>${EMIRATES.map(e => `<option ${e === emirateOf(ME.region) ? 'selected' : ''}>${e}</option>`).join('')}</select></div>
 ${emirateOf(ME.region) === 'أبوظبي' ? `<div class="field"><label class="label" for="csub${x}">وين في أبوظبي؟</label><select class="input" id="csub${x}" data-sub>${ABU.map(r => `<option value="${r}" ${r === ME.region ? 'selected' : ''}>${regionName(r)}</option>`).join('')}</select></div>` : ''}</div>
-${noArea && ME.region ? `<div class="note n-warn small">${ic('truck', 14)} المتجر ما يوصل لـ ${esc(regionName(ME.region))}${s.pickup ? '. اختر "استلام من الفرع"' : ''}.</div>` : ''}
+${noArea && ME.region ? `<div class="note n-warn small">${ic('truck', 14)} المتجر ما يوصل لـ ${esc(regionName(ME.region))}${canPickup(s) ? '. اختر "استلام من الفرع"' : ''}.</div>` : ''}
 ${days.length ? `<fieldset style="border:0;padding:0;margin:0"><legend class="label">اختر يوم التوصيل <span style="color:var(--bad)">*</span></legend><div class="days">${days.map(d => `<label><input type="radio" name="d${sid}" value="${d.iso}" ${DATES[sid] === d.iso ? 'checked' : ''}><b>${d.day}</b><span>${d.date}</span></label>`).join('')}</div>${slotText(plan) ? `<span class="hint" style="display:block;margin-top:6px">${ic('clock', 13)} الوقت: ${slotText(plan)}</span>` : ''}</fieldset>` : ''}
 ${plan?.m === 'co' ? `<div class="small">${ic('truck', 14)} يوصلك ${esc(etaText(plan))} عن طريق ${esc(plan.co || 'شركة توصيل')}، من بعد تجهيز الطلب.</div>` : ''}
 </div>`;
@@ -73,16 +73,17 @@ function draw() {
 ${hasFood ? `<div class="note n-warn small row" style="gap:10px;align-items:flex-start;margin-bottom:14px">${ic('alert', 18)}<span>في سلتك أكل. راجع المكونات والحساسية في صفحة كل منتج قبل ما ترسل، واكتب أي حساسية في الملاحظات.</span></div>` : ''}
 <div class="g side-l" style="gap:16px">
 <div class="col" style="gap:14px" id="groups">${Object.entries(groups).map(([sid, list]) => group(+sid, list)).join('')}</div>
-<aside class="col" style="gap:12px;position:sticky;top:84px">
+<aside class="col" style="gap:14px">
   <div class="card pad col" style="gap:12px">
   <h2 class="h3">بياناتك</h2>
   <div class="field"><label class="label" for="cname">الاسم <span style="color:var(--bad)">*</span></label><input class="input" id="cname" value="${esc(ME.name)}" autocomplete="name" maxlength="60" required></div>
   <div class="field"><label class="label" for="cwa">رقم الجوال (واتساب) <span style="color:var(--bad)">*</span></label><input class="input" id="cwa" value="${esc(ME.phone)}" inputmode="tel" autocomplete="tel" placeholder="05xxxxxxxx" dir="ltr" style="text-align:right" required><span class="hint">المتجر يتواصل معك عليه، وبه تتابع طلبك بدون حساب.</span></div>
-  ${anyDel ? `<div class="field"><label class="label" for="carea">عنوان التوصيل <span class="small muted">(الحي والشارع)</span></label><input class="input" id="carea" value="${esc(ME.area)}" maxlength="80" placeholder="مثلاً: خليفة أ، شارع 12، فيلا 8"></div>
-  <div class="field"><span class="label">موقعك على الخريطة <span class="small muted">(اختياري)</span></span><div id="locBox">${locView()}</div></div>` : ''}
+  ${anyDel ? `<div class="field"><label class="label" for="carea">عنوان التوصيل <span style="color:var(--bad)">*</span> <span class="small muted">(الحي والشارع)</span></label><input class="input" id="carea" value="${esc(ME.area)}" maxlength="80" placeholder="مثلاً: خليفة أ، شارع 12، فيلا 8"></div>
+  <div class="field"><span class="label">موقعك على الخريطة <span class="small muted">(يغني عن العنوان)</span></span><div id="locBox">${locView()}</div></div>` : ''}
   ${anyWhen ? `<div class="field"><label class="label" for="cwhen">الوقت اللي يناسبك <span class="small muted">(اختياري)</span></label><input class="input" id="cwhen" maxlength="80" placeholder="مثلاً: بكرة بعد العصر"><span class="hint">المتجر يأكد الموعد أو يقترح غيره.</span></div>` : ''}
   <p class="tiny muted" style="margin:0">${ic('lock', 12)} بياناتك توصل للمتجر اللي طلبت منه بس، وتنحفظ في جهازك عشان ما تكتبها كل مرة.</p>
   </div>
+  ${Object.entries(groups).map(([sid, list]) => sendCard(+sid, list)).join('')}
 </aside></div></div>`;
   bind();
 }
@@ -92,7 +93,7 @@ function locView() {
     : `<button class="btn btn-l btn-block" id="locBtn" type="button">${ic('locate', 18)} أرسل موقعي الحالي</button>`;
 }
 
-function group(sid, list) {
+function calc(sid, list) {
   const s = STORES[sid];
   const name = s?.name || list[0].store_name;
   const total = list.reduce((a, i) => a + (i.price || 0) * i.qty, 0);
@@ -104,7 +105,11 @@ function group(sid, list) {
   const f = choiceOf(sid, s);
   const fee = s && f ? feeOf(s, total, f) : 0;
   const noArea = f === 'delivery' && s?.delivery_fees && (!ME.region || fee == null);
-  const oi = s ? openInfo(s.hours) : null;
+  return { s, name, total, unpriced, gone, closed, below, opts, f, fee, noArea };
+}
+
+function group(sid, list) {
+  const { s, name, total, gone, opts, f, fee } = calc(sid, list);
   const prep = prepOf(list);
   const algs = [...new Set(list.flatMap(i => LIVE[i.id]?.allergens || []))];
   const note = sessionStorage.getItem('sq_note_' + sid) || '';
@@ -126,17 +131,25 @@ ${opts.length ? `<fieldset style="border:0;padding:0;margin:0" class="col"><lege
     return `<label class="choice"><input type="radio" name="f${sid}" value="${k}" ${k === f ? 'checked' : ''}><span class="grow col" style="gap:2px"><b style="font-size:14px">${FULFILL[k]}</b><span class="small muted">${esc(d)}</span></span></label>`;
   }).join('')}</div></fieldset>${f === 'delivery' ? delivBox(sid, s, list, s.delivery_fees && ME.region && fee == null) : ''}` : s ? '<div class="note n-warn small">المتجر ما حدد طريقة الاستلام بعد. اسأله على واتساب.</div>' : ''}
 <div class="field"><label class="label" for="n${sid}">ملاحظات للمتجر</label><textarea class="textarea" id="n${sid}" maxlength="300" style="min-height:70px" placeholder="${esc(exFor(list.map(i => LIVE[i.id]?.category).find(Boolean) || s?.category).cart)}">${esc(note)}</textarea></div>
-<div class="col" style="gap:4px;border-top:1px solid #EFEBE4;padding-top:10px">
+</div></section>`;
+}
+
+function sendCard(sid, list) {
+  const { s, name, total, unpriced, gone, closed, below, opts, f, fee, noArea } = calc(sid, list), oi = s ? openInfo(s.hours) : null;
+  return `<section class="card pad col" style="gap:12px" id="o${sid}" aria-label="إرسال طلب ${esc(name)}"><h2 class="h3">${Object.keys(STORES).length > 1 ? `طلب ${esc(name)}` : 'الإجمالي'}</h2>
+<div class="col" style="gap:4px">
   <div class="kv"><span>المنتجات</span><span class="num">${!total && unpriced ? 'حسب الاتفاق' : money(total) + (unpriced ? ' + أصناف حسب الاتفاق' : '')}</span></div>
-  ${f === 'delivery' ? `<div class="kv"><span>التوصيل</span><span class="num">${noArea ? '—' : fee == null ? 'حسب الاتفاق' : fee ? money(fee) : 'مجاني'}</span></div>` : ''}
+  ${f === 'delivery' ? `<div class="kv"><span>التوصيل</span><span class="num">${noArea ? '—' : feeText(fee)}</span></div>` : ''}
   <div class="kv tot"><span>الإجمالي</span><span class="num">${!total && unpriced ? 'يحدده المتجر' : money(total + (fee || 0)) + (fee == null && f === 'delivery' && !noArea ? ' + التوصيل' : '')}</span></div>
 </div>
 ${oi && !oi.open && !closed ? `<div class="note n-gold small">${ic('clock', 14)} المتجر ${esc(oi.label)}. تقدر ترسل طلبك الحين، والمتجر يرد لما يفتح، ومهلة الـ 24 ساعة تبدأ من وقت الفتح.</div>` : ''}
 ${below ? `<div class="note n-warn small">أقل طلب عند هذا المتجر ${money(s.min_order)}</div>` : ''}
 ${closed ? `<div class="note n-bad small">${s ? 'المتجر مغلق مؤقتاً وما يستقبل طلبات.' : 'المتجر غير متاح حالياً.'}</div>`
       : `${payNames(s).length ? `<div class="note n-info small col" style="gap:6px"><b>طرق الدفع عند المتجر</b>${payChips(s)}<span>${s.pay_note ? esc(s.pay_note) + '. ' : ''}تدفع للمتجر مباشرة بعد ما يأكد طلبك.</span></div>` : `<div class="note n-info small">المتجر ما حدد طرق الدفع للحين. اسأله على الواتساب قبل ما تدفع.</div>`}<label class="check small"><input type="checkbox" data-agree="${sid}"><span>قريت <a href="/store/${encodeURIComponent(s.slug)}?to=policy" target="_blank" rel="noopener">سياسة المتجر</a>، وفاهم إن الدفع مع المتجر مباشرة والسعر ينقفل وقت الطلب.</span></label>
-<button class="btn btn-p btn-block" data-send="${sid}" ${gone.length || below || !opts.length || (noArea && ME.region) ? 'disabled' : ''} style="min-height:54px;font-size:16px">أرسل الطلب لـ ${esc(name)}</button>`}
-</div></section>`;
+${s.owner_id ? '' : `<div class="note n-gold small">${ic('wa', 14)} هذا المتجر يستقبل طلباته على الواتساب. نجهز لك رسالة الطلب كاملة، وأنت تضغط إرسال.</div>`}
+${!s.owner_id && !s.whatsapp ? '<div class="note n-warn small">المتجر ما فعّل استقبال الطلبات للحين. احفظه في المفضلة وارجع له قريب.</div>' : `<button class="btn ${s.owner_id ? 'btn-p' : 'btn-wa'} btn-block" data-send="${sid}" ${gone.length || below || !opts.length || (noArea && ME.region) ? 'disabled' : ''} style="min-height:54px;font-size:16px">${s.owner_id ? `أرسل الطلب لـ ${esc(name)}` : `${ic('wa', 20)} أرسل الطلب على الواتساب`}</button>`}
+${gone.length ? '<span class="tiny err" style="text-align:center">فيه منتج غير متوفر. احذفه أو قلل الكمية عشان ترسل.</span>' : ''}`}
+</section>`;
 }
 
 function bind() {
@@ -166,37 +179,58 @@ function bindLoc() {
   };
 }
 
+// رسالة الطلب الكاملة للواتساب
+function waText(s, lines, { f, note, when, date, number = '', subtotal, fee, priced }) {
+  return [`السلام عليكم ${s.name}،`, number ? 'وصلكم طلب جديد من سوق المشاريع' : 'أبي أطلب من متجركم في سوق المشاريع:', !!number && `رقم الطلب: ${number}`, '',
+    ...lines.map(l => `• ${l.qty} × ${l.name}${l.opt ? ` (${l.opt})` : ''}${l.price != null ? ` - ${moneyT(l.price)}` : ''}`), '',
+    `مجموع المنتجات: ${!subtotal && !priced ? 'حسب الاتفاق' : moneyT(subtotal) + (priced ? '' : ' + أصناف حسب الاتفاق')}`,
+    `الاستلام: ${FULFILL[f]}`, f === 'delivery' && `رسوم التوصيل: ${fee == null ? 'على العميل، نتفق عليها' : fee > 0 ? moneyT(fee) : 'مجاني'}`,
+    !!payNames(s).length && `طرق الدفع المتوفرة عندكم: ${payNames(s).join('، ')}`, `الاسم: ${ME.name}`, !number && `الجوال: ${localPhone(normPhone(ME.phone))}`,
+    f === 'delivery' && `العنوان: ${[regionName(ME.region || ''), ME.area].filter(Boolean).join('، ')}`, !!date && `يوم التوصيل: ${dayAr(date)}`, !!when && `الوقت المفضل: ${when}`, !!note && `ملاحظات: ${note}`,
+    f === 'delivery' && !!ME.loc && `موقعي: ${ME.loc}`, '', number ? `أكدوا الطلب وحددوا الموعد من لوحة المتجر:\n${siteUrl()}dashboard/orders` : 'متوفر؟ ومتى يجهز؟'].filter(x => x === '' || x).join('\n');
+}
+// متجر ما استلمه صاحبه للحين: الطلب يروح له على الواتساب مباشرة، وما نسجله عندنا لأن ما فيه أحد يشوفه
+function viaWa(s, sid, list, f, x) {
+  const sub = list.reduce((a, i) => a + (i.price || 0) * i.qty, 0);
+  const url = waLink(s.whatsapp, waText(s, list, { ...x, f, subtotal: sub, fee: f === 'delivery' ? feeOf(s, sub, f) : 0, priced: !list.some(i => i.price == null) }));
+  track(sid, 'contact'); window.open(url, '_blank', 'noopener');
+  const sh = sheet('كمّل من الواتساب', `<div class="col" style="gap:14px;text-align:center"><p class="lead" style="margin:0">فتحنا لك الواتساب ورسالة الطلب جاهزة. <b>اضغط إرسال</b> والمتجر يرد عليك هناك.</p>
+<a class="btn btn-wa btn-block" href="${esc(url)}" target="_blank" rel="noopener">${ic('wa')} ما انفتح؟ افتحه من هني</a><button class="btn btn-p btn-block" id="waOk" type="button">أرسلته، فضّي السلة</button></div>`);
+  $('#waOk', sh.body).onclick = () => { cart.clearStore(sid); sessionStorage.removeItem('sq_note_' + sid); sh.close(); load(); };
+}
+
 async function send(sid, btn) {
   const phone = normPhone(ME.phone);
   if (ME.name.length < 2) { toast('اكتب اسمك', true); $('#cname').focus(); return; }
   if (!(/^9715\d{8}$/.test(phone) || (/^\d{11,15}$/.test(phone) && !phone.startsWith('971')))) { toast('اكتب رقم جوالك صح، مثال 0501234567', true); $('#cwa').focus(); return; }
-  if (!$(`[data-agree="${sid}"]`).checked) { toast('أكد إنك قريت سياسة المتجر', true); $(`[data-agree="${sid}"]`).focus(); return; }
   const s = STORES[sid];
-  const list = cart.all().filter(i => i.store_id === sid);
   const f = $(`input[name=f${sid}]:checked`)?.value;
+  if (f === 'delivery' && !ME.region) { toast('اختر إمارتك عشان التوصيل', true); $(`#s${sid} [data-em]`).focus(); return; }
+  if (f === 'delivery' && ME.area.trim().length < 3 && !ME.loc) { toast('اكتب عنوان التوصيل أو أرسل موقعك', true); $('#carea').focus(); return; }
+  if (!$(`[data-agree="${sid}"]`).checked) { toast('أكد إنك قريت سياسة المتجر', true); $(`[data-agree="${sid}"]`).focus(); return; }
+  const list = cart.all().filter(i => i.store_id === sid);
   const note = $('#n' + sid).value.trim();
-  if (f === 'delivery' && s?.delivery_fees && !ME.region) { toast('اختر إمارتك عشان نحسب التوصيل', true); $(`#s${sid} [data-em]`).focus(); return; }
   const plan = f === 'delivery' ? planOf(s) : null, date = plan?.m === 'self' ? DATES[sid] : null;
   if (plan?.m === 'self' && !date && $(`#s${sid} .days`)) { toast('اختر يوم التوصيل', true); $(`#s${sid} .days`).scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
   const when = f === 'pickup' || !plan ? ME.when : '';
+  if (!s.owner_id) return viaWa(s, sid, list, f, { note, when, date });
   busy(btn, true, 'نرسل طلبك…');
   const { data, error } = await sb.rpc('place_order', {
     p_store: sid, p_items: list.map(i => ({ id: i.id, qty: i.qty, opt: i.opt, opts: i.opts || null })), p_phone: phone, p_name: ME.name,
     p_area: f === 'delivery' ? ME.area || null : null, p_fulfillment: f, p_preferred: when || null, p_note: note || null, p_location: f === 'delivery' ? ME.loc || null : null, p_emirate: f === 'delivery' ? ME.region || null : null, ...(date ? { p_date: date } : {})
   });
   busy(btn, false);
-  if (error) { toast(errMsg(error), true); if (/product_unavailable|out_of_stock|bad_delivery_date|no_delivery_area/.test(error.message)) load(); return; }
+  if (error) { toast(errMsg(error), true); if (/product_unavailable|out_of_stock|bad_delivery_date|no_delivery_area|store_unclaimed/.test(error.message)) load(); return; }
   track(sid, 'order');
   myOrders.add({ token: data.token, number: data.number, store_name: data.store_name });
   cart.clearStore(sid); sessionStorage.removeItem('sq_note_' + sid);
-  const lines = data.lines.map(l => `• ${l.qty} × ${l.name}${l.opt ? ` (${l.opt})` : ''}${l.price != null ? ` - ${moneyT(l.price)}` : ''}`).join('\n');
-  const msg = `السلام عليكم ${data.store_name}،\nوصلكم طلب جديد من سوق المشاريع\nرقم الطلب: ${data.number}\n\n${lines}\n\nالمجموع: ${moneyT(data.subtotal)}${data.priced ? '' : ' + أصناف حسب الاتفاق'}\nالاستلام: ${FULFILL[data.fulfillment]}${payNames(s).length ? `\nطرق الدفع المتوفرة عندكم: ${payNames(s).join('، ')}` : ''}\nالاسم: ${ME.name}${f === 'delivery' && (ME.region || ME.area) ? `\nالمنطقة: ${[regionName(ME.region || ''), ME.area].filter(Boolean).join('، ')}` : ''}${date ? `\nيوم التوصيل: ${dayAr(date)}` : ''}${when ? `\nالوقت المفضل: ${when}` : ''}${note ? `\nملاحظات: ${note}` : ''}${ME.loc && f === 'delivery' ? `\nموقعي: ${ME.loc}` : ''}\n\nأكدوا الطلب وحددوا الموعد من لوحة المتجر:\n${siteUrl()}dashboard.html#orders`;
+  const msg = waText(s, data.lines, { f, note, when, date, number: data.number, subtotal: data.subtotal, fee: data.fee, priced: data.priced });
   const sh = sheet('وصل طلبك', `<div class="col" style="gap:14px;text-align:center">
 <span style="margin:auto;width:64px;height:64px;border-radius:50%;background:var(--okb);color:var(--ok);display:flex;align-items:center;justify-content:center">${ic('check', 32)}</span>
 <div><div class="muted small">رقم طلبك</div><b style="font-size:26px;color:var(--g)" class="num">${esc(data.number)}</b></div>
 <p class="lead" style="margin:0">الطلب وصل لـ <b>${esc(data.store_name)}</b>. الخطوة الجاية: المتجر يأكد ويحدد الموعد، وتشوف كل تحديث في صفحة طلبك.</p>
-<a class="btn btn-p btn-block" href="/track?t=${encodeURIComponent(data.token)}" style="min-height:54px">${ic('orders', 18)} تابع طلبك</a>
-${data.store_whatsapp ? `<a class="btn btn-wa btn-block" href="${esc(waLink(data.store_whatsapp, msg))}" target="_blank" rel="noopener">${ic('wa')} نبّه المتجر على واتساب</a><span class="tiny muted">اختياري: يوصله تنبيه أسرع على جواله.</span>` : ''}
+${data.store_whatsapp ? `<a class="btn btn-wa btn-block" href="${esc(waLink(data.store_whatsapp, msg))}" target="_blank" rel="noopener" style="min-height:54px">${ic('wa')} نبّه المتجر على الواتساب</a><span class="tiny muted" style="margin-top:-6px">ننصحك فيها: أسرع طريق يشوف طلبك.</span>` : ''}
+<a class="btn ${data.store_whatsapp ? 'btn-l' : 'btn-p'} btn-block" href="/track?t=${encodeURIComponent(data.token)}" style="min-height:50px">${ic('orders', 18)} تابع طلبك</a>
 <span class="tiny muted">احفظ رابط المتابعة. تلقاه بعدين في "طلباتي" على هذا الجهاز، أو برقم الطلب وجوالك.</span></div>`, { onClose: () => load() });
 }
 

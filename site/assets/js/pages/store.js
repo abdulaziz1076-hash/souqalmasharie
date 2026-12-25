@@ -1,5 +1,5 @@
-import { sb, $, $$, esc, ic, chrome, money, img, initial, tint, cart, toast, sheet, share, track, waLink, qs, catName, loadCats, MODES, visitor, errMsg, busy, storeUrl, setTitle, prodCard, bindAdds, favBtn, bindFavs, licBadge, levelBadge, stars, productUrl, CONFIGURED, countAr, pathParam, openInfo, DAYS_AR, timeAr, returnText, payText, payNames, deliveryHtml, pageData, skelCards } from '../core.js?v=41';
-import { showMap, gmaps } from '../map.js?v=41';
+import { sb, $, $$, esc, ic, chrome, money, img, initial, tint, cart, toast, sheet, share, track, waLink, qs, catName, loadCats, MODES, visitor, errMsg, busy, storeUrl, setTitle, prodCard, bindAdds, favBtn, bindFavs, licBadge, levelBadge, stars, productUrl, CONFIGURED, countAr, pathParam, openInfo, DAYS_AR, timeAr, returnText, payText, payNames, deliveryHtml, pageData, skelCards, dlvHead, matchAr } from '../core.js?v=43';
+import { showMap, gmaps } from '../map.js?v=43';
 
 chrome({ active: 'market', tab: 'market', search: false });
 const app = $('#app');
@@ -77,7 +77,7 @@ function render() {
   </section>
   <aside class="col" style="gap:14px">
     <div class="card pad col" style="gap:8px" id="policy"><h2 class="h3">سياسة المتجر</h2>
-      ${[[S.delivers ? 'truck' : 'store', S.delivers && S.pickup ? 'الاستلام والتوصيل' : S.delivers ? 'التوصيل' : 'الاستلام', deliveryHtml(S)],
+      ${[[...dlvHead(S), deliveryHtml(S)],
          ['wallet', 'طرق الدفع', payText(S)],
          ['ban', 'الإلغاء', S.policy_cancel || 'تقدر تلغي قبل ما يأكد المتجر. بعد التأكيد بالاتفاق معه.'],
          ['box', 'الإرجاع', returnText(S)],
@@ -107,8 +107,7 @@ function render() {
 }
 
 function drawProducts() {
-  const t = term.toLowerCase();
-  const list = PRODUCTS.filter(p => (!section || p.section === section) && (!t || p.name.toLowerCase().includes(t)));
+  const list = PRODUCTS.filter(p => (!section || p.section === section) && (!term || matchAr(term, p.name, p.section)));
   $('#prods').innerHTML = list.length ? list.map((p, i) => prodCard(p, { showStore: false, eager: i < 2 ? 2 : i < 6 ? 1 : 0 })).join('')
     : `<div class="card empty" style="grid-column:1/-1"><b>${PRODUCTS.length ? 'ما فيه نتائج' : 'المنتجات قريباً'}</b>${PRODUCTS.length ? 'جرّب كلمة ثانية' : 'تقدر تسأل المتجر عن المتوفر.'}</div>`;
   bindAdds($('#prods'), list);
