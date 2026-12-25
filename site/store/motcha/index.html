@@ -25,17 +25,17 @@
 <script>{const U='https://xyepcwptfihnztgghimx.supabase.co/rest/v1/rpc/',K='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inh5ZXBjd3B0Zmlobnp0Z2doaW14Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzY0ODA2OTcsImV4cCI6MjA5MjA1NjY5N30.SZvZjWpih1JiUlv24xLhNwjTvzo9RNsrTiI9fchWldE',P=window.__pre={},th=u=>/^assets\/legacy\/.*-sq\.webp$/.test(u)?u:u.replace(/(\.\w+)(\?.*)?$/,'_t$1'),pic=u=>{const i=new Image;i.fetchPriority='high';i.src=u},im=l=>(l||[]).slice(0,4).forEach(x=>x.img&&pic(th(x.img))),go=(f,a,cb)=>{const q=new URLSearchParams(a),k=f+'?'+q;q.set('apikey',K);P[k]=fetch(U+f+'?'+q,{priority:'high'}).then(r=>r.ok?r.json():null).then(d=>{try{d&&cb(d)}catch{}return d}).catch(()=>null)};const m=location.pathname.match(/^\/store\/([^/]+)/);if(m)go('store_page',{p_slug:decodeURIComponent(m[1])},d=>{const c=d.s.cover_url;if(c){const i=new Image;i.fetchPriority='high';i.sizes='100vw';i.srcset=th(c)+' 480w, '+c+' 1200w'}im((d.products||[]).slice(0,2))})}</script>
 <link rel="preload" href="/assets/fonts/almarai-arabic-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/fonts/almarai-arabic-800.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/css/app.css?v=41">
-<link rel="modulepreload" href="/assets/js/core.js?v=41">
-<link rel="modulepreload" href="/assets/vendor/supabase.js?v=41">
-<link rel="modulepreload" href="/assets/js/config.js?v=41">
-<link rel="modulepreload" href="/assets/js/map.js?v=41">
+<link rel="stylesheet" href="/assets/css/app.css?v=42">
+<link rel="modulepreload" href="/assets/js/core.js?v=43">
+<link rel="modulepreload" href="/assets/vendor/supabase.js?v=43">
+<link rel="modulepreload" href="/assets/js/config.js?v=43">
+<link rel="modulepreload" href="/assets/js/map.js?v=43">
 <script type="speculationrules">{"prefetch":[{"where":{"href_matches":"/*"},"eagerness":"moderate"}]}</script>
 </head>
 <body>
 <a href="#app" class="sr">تخطَّ إلى المحتوى</a>
 <main id="app" tabindex="-1"></main>
 <noscript><div class="wrap" style="padding:24px">الموقع يحتاج تفعيل JavaScript في المتصفح.</div></noscript>
-<script type="module" src="/assets/js/pages/store.js?v=41"></script>
+<script type="module" src="/assets/js/pages/store.js?v=42"></script>
 </body>
 </html>
