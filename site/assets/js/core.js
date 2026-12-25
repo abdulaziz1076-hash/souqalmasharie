@@ -1,6 +1,6 @@
 // سوق المشاريع — الأساسيات المشتركة لكل الصفحات (النسخة 2.1)
-import { createClient } from '../vendor/supabase.js?v=43';
-import * as CFG from './config.js?v=43';
+import { createClient } from '../vendor/supabase.js?v=45';
+import * as CFG from './config.js?v=45';
 const { SUPABASE_URL, SUPABASE_ANON_KEY, SUPPORT_WHATSAPP, SUPPORT_EMAIL, SITE_URL, ADSENSE_CLIENT, GOOGLE_LOGIN } = CFG;
 // أي شي ثانوي (إحصائيات، إعلانات، تخزين) ينتظر لين تخلص الصفحة، عشان ما يبطّئ أول فتحة
 export const later = (fn, ms = 1500) => { const go = () => setTimeout(() => (window.requestIdleCallback || setTimeout)(fn), ms); document.readyState === 'complete' ? go() : addEventListener('load', go, { once: true }); };
@@ -843,6 +843,9 @@ export const PUSH = {
   },
   async off() { try { localStorage.removeItem('sq_push'); } catch { } const s = await PUSH.sub(); if (!s) return; await sb.rpc('drop_push', { p_endpoint: s.endpoint }); await s.unsubscribe(); }
 };
+// الموقع مفتوح من داخل تطبيق (انستقرام، سناب…): Google يمنع الدخول من هني، فنقول له يفتح المتصفح
+export const IN_APP = /FBAN|FBAV|Instagram|Line\/|Snapchat|TikTok|musical_ly|BytedanceWebview|; wv\)/i.test(navigator.userAgent);
+export const inAppNote = () => IN_APP ? `<div class="note n-warn small" style="line-height:1.9">أنت فاتح الموقع من داخل تطبيق، والدخول بـ Google ما يشتغل من هني. اضغط <b>⋯</b> فوق واختر <b>فتح في المتصفح</b>، أو كمّل بالإيميل تحت.<button type="button" class="btn btn-l btn-sm" style="margin-top:8px" onclick="navigator.clipboard.writeText(location.href).then(()=>{this.textContent='انتسخ ✓ الصقه في Safari أو Chrome'},()=>{})">انسخ رابط الصفحة</button></div>` : '';
 // بطاقة التفعيل: للمتجر والمشرف والعميل المسجل
 export async function pushCard(el, { title = 'تنبيه الطلبات على جوالك', why = 'يوصلك إشعار أول ما يجيك طلب، حتى لو الموقع مسكّر', test = true } = {}) {
   if (!el) return;

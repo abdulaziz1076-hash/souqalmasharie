@@ -1,5 +1,5 @@
 // انتظار تأكيد الإيميل: الصفحة اللي أرسلت العميل لبريده تتحدث بروحها أول ما يأكد. مشتركة بين حساب العميل وفتح المتجر
-import { sb, $, esc, ic, siteUrl, errMsg, busy, toast } from './core.js?v=43';
+import { sb, $, esc, ic, siteUrl, errMsg, busy, toast } from './core.js?v=45';
 
 const K = 'sq_wait';
 // لو الجوال سكّر الصفحة وهو في البريد، نرجع له نفس الشاشة (بدون كلمة المرور، ما نحفظها أبداً)

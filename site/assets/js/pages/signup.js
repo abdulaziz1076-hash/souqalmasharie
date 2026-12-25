@@ -1,5 +1,5 @@
-import { sb, $, esc, ic, qs, errMsg, busy, loadCats, EMIRATES, normPhone, siteUrl, toast, brand, CONFIGURED, countAr, GOOGLE_LOGIN, GOOGLE_ICON, localPhone } from '../core.js?v=43';
-import { confirmWait, waiting, stopWaiting } from '../confirm-wait.js?v=43';
+import { sb, $, esc, ic, qs, errMsg, busy, loadCats, EMIRATES, normPhone, siteUrl, toast, brand, CONFIGURED, countAr, GOOGLE_LOGIN, GOOGLE_ICON, localPhone, IN_APP, inAppNote } from '../core.js?v=45';
+import { confirmWait, waiting, stopWaiting } from '../confirm-wait.js?v=45';
 
 // صفحة بدون هيدر كامل: تركيز على التسجيل
 document.body.insertAdjacentHTML('afterbegin', `<header class="hdr"><div class="wrap"><div class="hdr-in">${brand('افتح متجرك')}<span class="grow"></span><a class="acct" href="/login?next=${encodeURIComponent('/signup' + location.search)}">${ic('user', 18)}<span>عندي حساب</span></a></div></div></header>`);
@@ -71,7 +71,7 @@ function stepAccount() {
   shell(claim ? 0 : 1, `<div><h1 class="h2">${claim ? 'استلم متجرك' : 'سوّ حسابك'}</h1><p class="small muted" style="margin:4px 0 0">${claim ? 'سوّ حساب بإيميلك عشان نربط متجرك فيه. إذا عندك حساب، <a href="/login?next=' + encodeURIComponent('/signup?claim=' + claim) + '">سجل دخول</a>.' : 'بهذا الإيميل وكلمة المرور تدخل لوحة متجرك.'}</p></div>
   <form id="f" class="col" novalidate>
     <div class="field"><label class="label" for="em">الإيميل</label><input class="input" id="em" type="email" autocomplete="email" dir="ltr" style="text-align:right" required></div>
-    <div class="field"><label class="label" for="pw">كلمة المرور</label><div style="position:relative"><input class="input" id="pw" type="password" autocomplete="new-password" minlength="8" required style="padding-left:52px"><button type="button" class="ibtn" id="eye" aria-label="إظهار كلمة المرور" style="position:absolute;left:2px;top:2px;border:0;background:transparent">${ic('eye', 18)}</button></div><span class="hint">8 أحرف أو أكثر.</span></div>
+    <div class="field"><label class="label" for="pw">كلمة المرور</label><div style="position:relative"><input class="input" id="pw" type="password" autocomplete="new-password" minlength="8" required style="padding-left:52px"><button type="button" class="ibtn" id="eye" aria-label="إظهار كلمة المرور" style="position:absolute;left:2px;top:2px;border:0;background:transparent">${ic('eye', 18)}</button></div><span class="hint">8 أحرف أو أكثر. وبعدها نرسل لك رسالة تأكد منها إيميلك.</span></div>
     <div class="err" id="er" role="alert"></div>
     <button class="btn btn-p">${claim ? 'سجل واستلم متجرك' : 'افتح متجري'}</button>
     ${claim ? '' : '<button type="button" class="link small" id="back" style="align-self:center">رجوع لتعديل بيانات المشروع</button>'}
@@ -126,8 +126,8 @@ async function claimLoggedIn(session) {
   $('#lo').onclick = async () => { await sb.auth.signOut(); location.reload(); };
 }
 function claimForm() {
-  shell(0, `<div><h1 class="h2">استلم متجرك</h1><p class="small muted" style="margin:4px 0 0;line-height:1.8">جهزنا متجرك بمنتجاته. اكتب إيميلك واختر كلمة مرور، وتدخل لوحة متجرك على طول.</p></div>${storeBox()}
-  ${GOOGLE_LOGIN ? `<button class="btn btn-o" id="gg" type="button" style="border-color:var(--line2)">${GOOGLE_ICON} استلم متجرك بحساب Google</button><div class="row small muted" style="gap:10px"><span class="grow" style="height:1px;background:var(--line2)"></span>أو<span class="grow" style="height:1px;background:var(--line2)"></span></div>` : ''}
+  shell(0, `<div><h1 class="h2">استلم متجرك</h1><p class="small muted" style="margin:4px 0 0;line-height:1.8">جهزنا متجرك بمنتجاته. بحساب Google تدخل على طول. وبالإيميل: تختار كلمة مرور، ونرسل لك رسالة تأكد منها إيميلك، وبعدها يفتح متجرك.</p></div>${storeBox()}
+  ${GOOGLE_LOGIN && IN_APP ? inAppNote() : GOOGLE_LOGIN ? `<button class="btn btn-o" id="gg" type="button" style="border-color:var(--line2)">${GOOGLE_ICON} استلم متجرك بحساب Google</button><div class="row small muted" style="gap:10px"><span class="grow" style="height:1px;background:var(--line2)"></span>أو<span class="grow" style="height:1px;background:var(--line2)"></span></div>` : ''}
   <form id="f" class="col" novalidate>
     <div class="field"><label class="label" for="em">إيميلك</label><input class="input" id="em" type="email" autocomplete="email" dir="ltr" style="text-align:right" required></div>
     <div class="field"><label class="label" for="pw">كلمة مرور جديدة <span class="tiny muted" style="font-weight:400">(8 أحرف أو أكثر)</span></label><div style="position:relative"><input class="input" id="pw" type="password" autocomplete="new-password" minlength="8" required style="padding-left:52px"><button type="button" class="ibtn" id="eye" aria-label="إظهار كلمة المرور" style="position:absolute;left:2px;top:2px;border:0;background:transparent">${ic('eye', 18)}</button></div></div>

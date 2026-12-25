@@ -1,5 +1,5 @@
-import { sb, $, $$, esc, ic, qs, errMsg, busy, siteUrl, toast, brand, myRole, homeFor, me, normPhone, GOOGLE_LOGIN, GOOGLE_ICON, CONFIGURED, RECOVERY, SUPPORT_WHATSAPP } from '../core.js?v=43';
-import { confirmWait, waiting, stopWaiting } from '../confirm-wait.js?v=43';
+import { sb, $, $$, esc, ic, qs, errMsg, busy, siteUrl, toast, brand, myRole, homeFor, me, normPhone, GOOGLE_LOGIN, GOOGLE_ICON, CONFIGURED, RECOVERY, SUPPORT_WHATSAPP, IN_APP, inAppNote } from '../core.js?v=45';
+import { confirmWait, waiting, stopWaiting } from '../confirm-wait.js?v=45';
 
 document.body.insertAdjacentHTML('afterbegin', `<header class="hdr"><div class="wrap"><div class="hdr-in">${brand('الدخول')}<span class="grow"></span><a class="acct" href="/">${ic('home', 18)}<span>الرئيسية</span></a></div></div></header>`);
 const app = $('#app');
@@ -26,14 +26,15 @@ function form() {
   const su = mode === 'signup';
   shell(`<div class="tabs" role="tablist"><button role="tab" data-m="login" aria-selected="${!su}">دخول</button><button role="tab" data-m="signup" aria-selected="${su}">حساب جديد</button></div>
   <div><h1 class="h2">${su ? 'سوّ حسابك' : 'أهلاً فيك'}</h1><p class="small muted" style="margin:4px 0 0">${su ? 'عشان طلباتك ومفضلتك تكون معك في أي جهاز.' : 'دخول واحد للعملاء وأصحاب المتاجر والإدارة، ونوديك لمكانك.'}</p></div>
-  ${GOOGLE_LOGIN ? `<button class="btn btn-o" id="gg" type="button" style="border-color:var(--line2)">${GOOGLE_ICON} ${su ? 'سجّل' : 'ادخل'} بحساب Google</button><div class="row small muted" style="gap:10px"><span class="grow hr"></span>أو بالإيميل<span class="grow hr"></span></div>` : ''}
+  ${GOOGLE_LOGIN && IN_APP ? inAppNote() : GOOGLE_LOGIN ? `<button class="btn btn-o" id="gg" type="button" style="border-color:var(--line2)">${GOOGLE_ICON} ${su ? 'سجّل' : 'ادخل'} بحساب Google</button>${su ? '<span class="tiny muted" style="text-align:center;margin-top:-8px">أسرع: بدون كلمة مرور ولا رسالة تأكيد.</span>' : ''}<div class="row small muted" style="gap:10px"><span class="grow hr"></span>أو بالإيميل<span class="grow hr"></span></div>` : ''}
   <form id="f" class="col" novalidate>
     ${su ? `<div class="field"><label class="label" for="nm">اسمك</label><input class="input" id="nm" autocomplete="name" maxlength="60" value="${esc(me.get().name)}" required></div>` : ''}
     <div class="field"><label class="label" for="em">الإيميل</label><input class="input" id="em" type="email" autocomplete="email" dir="ltr" style="text-align:right" required></div>
-    <div class="field"><label class="label" for="pw">كلمة المرور</label><div style="position:relative"><input class="input" id="pw" type="password" autocomplete="${su ? 'new-password' : 'current-password'}" ${su ? 'minlength="8"' : ''} required style="padding-left:52px"><button type="button" class="ibtn" id="eye" aria-label="إظهار كلمة المرور" style="position:absolute;left:2px;top:2px;border:0;background:transparent">${ic('eye', 18)}</button></div>${su ? '<span class="hint">8 أحرف أو أكثر.</span>' : ''}</div>
+    <div class="field"><label class="label" for="pw">كلمة المرور</label><div style="position:relative"><input class="input" id="pw" type="password" autocomplete="${su ? 'new-password' : 'current-password'}" ${su ? 'minlength="8"' : ''} required style="padding-left:52px"><button type="button" class="ibtn" id="eye" aria-label="إظهار كلمة المرور" style="position:absolute;left:2px;top:2px;border:0;background:transparent">${ic('eye', 18)}</button></div>${su ? '<span class="hint">8 أحرف أو أكثر. وبعدها نرسل لك رسالة تأكد منها إيميلك.</span>' : ''}</div>
     <div class="err" id="er" role="alert"></div>
     <button class="btn btn-p">${su ? 'سوّ الحساب' : 'دخول'}</button>
-    ${su ? '<span class="tiny muted" style="text-align:center">بالتسجيل توافق على <a href="/terms">الشروط</a> و<a href="/privacy">سياسة الخصوصية</a>.</span>' : '<button type="button" class="link small" id="fg" style="align-self:center">نسيت كلمة المرور؟</button>'}
+    ${su ? '' : '<button type="button" class="link small" id="fg" style="align-self:center">نسيت كلمة المرور؟</button>'}
+    <span class="tiny muted" style="text-align:center">بالتسجيل، بـ Google أو بالإيميل، توافق على <a href="/terms">الشروط</a> و<a href="/privacy">سياسة الخصوصية</a>.</span>
   </form>`);
   $$('[data-m]').forEach(b => b.onclick = () => { mode = b.dataset.m; form(); });
   ($('#nm') || $('#em')).focus();
@@ -55,7 +56,7 @@ function form() {
       const { data, error } = await sb.auth.signUp({ email, password, options: { data: { name }, emailRedirectTo: siteUrl() + 'confirmed' + (next ? '?next=' + encodeURIComponent(next) : '') } });
       busy(b, false);
       if (error) return $('#er').textContent = errMsg(error);
-      if (data.user && Array.isArray(data.user.identities) && !data.user.identities.length) { mode = 'login'; form(); $('#em').value = email; $('#pw').focus(); return $('#er').textContent = 'هذا الإيميل عنده حساب من قبل. اكتب كلمة المرور وادخل، أو اضغط "نسيت كلمة المرور؟"'; }
+      if (data.user && Array.isArray(data.user.identities) && !data.user.identities.length) { mode = 'login'; form(); $('#em').value = email; $('#pw').focus(); return $('#er').textContent = 'هذا الإيميل عنده حساب من قبل، فما نرسل له رسالة تأكيد. إذا سجلت بـ Google اضغط "ادخل بحساب Google". وإذا لا، اكتب كلمة المرور أو اضغط "نسيت كلمة المرور؟"'; }
       if (!data.session) return checkEmail(email, password);
       return go();
     }
@@ -64,7 +65,7 @@ function form() {
     busy(b, false);
     if (error && /not confirmed/i.test(error.message)) return confirmCode(email, password);
     if (error) {
-      $('#er').innerHTML = esc(errMsg(error)) + (/invalid/i.test(error.message) ? `<span class="tiny" style="display:block;margin-top:6px;color:var(--ink2)">عندك متجر من النسخة القديمة للموقع؟ الحسابات القديمة ما انتقلت. <a href="https://wa.me/${SUPPORT_WHATSAPP}?text=${encodeURIComponent('السلام عليكم، عندي متجر في النسخة القديمة وأبي أستلمه')}" target="_blank" rel="noopener">كلمنا واتساب</a> ونرسل لك رابط تستلم فيه متجرك.</span>` : '');
+      $('#er').innerHTML = esc(errMsg(error)) + (/invalid/i.test(error.message) ? `${GOOGLE_LOGIN ? '<span class="tiny" style="display:block;margin-top:6px;color:var(--ink2)">سجلت أول مرة بحساب Google؟ اضغط "ادخل بحساب Google" فوق، ما تحتاج كلمة مرور.</span>' : ''}<span class="tiny" style="display:block;margin-top:6px;color:var(--ink2)">عندك متجر من النسخة القديمة للموقع؟ الحسابات القديمة ما انتقلت. <a href="https://wa.me/${SUPPORT_WHATSAPP}?text=${encodeURIComponent('السلام عليكم، عندي متجر في النسخة القديمة وأبي أستلمه')}" target="_blank" rel="noopener">كلمنا واتساب</a> ونرسل لك رابط تستلم فيه متجرك.</span>` : '');
       return;
     }
     busy(b, true, 'ندخلك…');

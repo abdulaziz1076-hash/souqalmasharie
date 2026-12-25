@@ -1,4 +1,4 @@
-import { sb, $, $$, esc, ic, chrome, ago, n, skel, setTitle, CONFIGURED } from '../core.js?v=43';
+import { sb, $, $$, esc, ic, chrome, ago, n, skel, setTitle, CONFIGURED } from '../core.js?v=45';
 
 chrome({ active: 'blog', tab: 'acct', search: false, ad: true });
 setTitle('المدونة');

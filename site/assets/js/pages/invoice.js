@@ -1,4 +1,4 @@
-import { sb, $, $$, esc, ic, qs, money, errMsg, setTitle, localPhone, storeUrl, share, CONFIGURED, payNames } from '../core.js?v=43';
+import { sb, $, $$, esc, ic, qs, money, errMsg, setTitle, localPhone, storeUrl, share, CONFIGURED, payNames } from '../core.js?v=45';
 // الفاتورة: 4 مقاسات (رول 58 و 80 ملم، A5، A4) بهوية المتجر. تنفتح من رابط الطلب أو رابط الفاتورة اليدوية
 const app = $('#app');
 const token = qs('t'), demo = qs('demo');
