@@ -1,7 +1,7 @@
-import { myRole, sb, $, $$, esc, ic, qs, money, n, ago, dateAr, whenAr, dayAr, toast, sheet, confirmBox, share, copy, busy, errMsg, waLink, waShare, normPhone, localPhone, thumb, initial, loadCats, brand, logout as doLogout, EMIRATES, MODES, ORDER_STATUS, OPEN_STATUSES, FULFILL, LEVELS, ALLERGENS, FOOD_CATS, CASE_KINDS, kindOf, EX, exFor, optGroups, missingInfo, storeUrl, trackUrl, levelBadge, stars, SUPPORT_WHATSAPP, setTitle, CONFIGURED, countAr, viewRouter, pushCard, ding, REGIONS, ABU, regionName, emirateOf, DAYS_AR, FIN_CATS, FIN_METHODS, RET_STATUS, returnText, deliveryGroups, deliveryHtml, regionsText, slotText, PAY, payNames, SOON, partnersOpen, parseNum, localDay, feeText, priceHtml, pricedGroup, refsSheet } from '../core.js?v=47';
-import { uploadImage, removeImage, compress } from '../image.js?v=47';
-import { pickMap, gmaps } from '../map.js?v=47';
-import { supportList, newTicket } from '../support.js?v=47';
+import { myRole, sb, $, $$, esc, ic, qs, money, n, ago, dateAr, whenAr, dayAr, toast, sheet, confirmBox, share, copy, busy, errMsg, waLink, waShare, normPhone, localPhone, thumb, initial, loadCats, brand, logout as doLogout, EMIRATES, MODES, ORDER_STATUS, OPEN_STATUSES, FULFILL, LEVELS, ALLERGENS, FOOD_CATS, CASE_KINDS, kindOf, EX, exFor, optGroups, missingInfo, storeUrl, trackUrl, levelBadge, stars, SUPPORT_WHATSAPP, setTitle, CONFIGURED, countAr, viewRouter, pushCard, ding, REGIONS, ABU, regionName, emirateOf, DAYS_AR, FIN_CATS, FIN_METHODS, RET_STATUS, returnText, deliveryGroups, deliveryHtml, regionsText, slotText, PAY, payNames, SOON, partnersOpen, parseNum, localDay, feeText, priceHtml, pricedGroup, refsSheet } from '../core.js?v=48';
+import { uploadImage, removeImage, compress } from '../image.js?v=48';
+import { pickMap, gmaps } from '../map.js?v=48';
+import { supportList, newTicket } from '../support.js?v=48';
 
 const app = $('#app');
 let U, S, LOC, CATS = [], COUNTS = {};
@@ -16,7 +16,7 @@ const allow = v => !NEED[v] || NEED[v].some(has);
 const navOf = v => SETUP.some(x => x[0] === v) || v === 'license' || v === 'ops' ? 'setup' : v;
 const BOTTOM = ['home', 'orders', 'products', 'finance'];
 // الأجزاء الثقيلة تتحمل وقت الحاجة بس
-const extra = async () => { const m = await import('./dash-extra.js?v=47'); m.init({ get S() { return S; }, get sup() { return SUPPORT; }, supBlock, has, errSheet, voucherSheet, saveStore, refresh: () => { if (CUR() === 'finance') vFinance(); else if (CUR() === 'home') vHome(); }, reload: loadStore }); return m; };
+const extra = async () => { const m = await import('./dash-extra.js?v=48'); m.init({ get S() { return S; }, get sup() { return SUPPORT; }, supBlock, has, errSheet, voucherSheet, saveStore, refresh: () => { if (CUR() === 'finance') vFinance(); else if (CUR() === 'home') vHome(); }, reload: loadStore }); return m; };
 const isPaid = () => true; // الباقات مؤجلة: كل الميزات مجانية
 const logout = () => doLogout();
 
@@ -224,7 +224,7 @@ ${st.top_products.length ? `<div class="card pad" style="margin-top:14px"><b cla
 }
 
 // ---------- الطلبات: رحلة الطلب ----------
-let ordTab = 'new', ordDay = '', COURIERS = null;
+let ordTab = 'new', ordDay = '', COURIERS = null, SHIPCO = null, SHIPS = {}, SX = null;
 const ORD_TABS = [['new', 'جديدة', ['new']], ['active', 'جارية', ['confirmed', 'preparing', 'ready', 'out']], ['done', 'منتهية', ['delivered', 'cancelled', 'declined', 'no_show', 'expired']]];
 async function vOrders() {
   const tabDef = ORD_TABS.find(t => t[0] === ordTab);
@@ -234,6 +234,9 @@ async function vOrders() {
   ]);
   if (error) throw error;
   window.__orders = data;
+  // شركات التوصيل اللي لها لوحة، وشحنات هذي الطلبات. إذا ما فيه شركات، ما يطلع شي
+  if (!SHIPCO) { const { data: c } = await sb.from('partners').select('id,name,whatsapp,takes').in('kind', ['delivery', 'courier']); SHIPCO = c || []; if (SHIPCO.length) SX = await extra(); }
+  SHIPS = {}; if (SHIPCO.length && data.length) { const { data: hs } = await sb.from('shipments').select('*').in('order_id', data.map(o => o.id)).order('sent_at'); (hs || []).forEach(h => SHIPS[h.order_id] = h); }
   // فلتر يوم التوصيل: يرتب المشوار حسب المنطقة
   const days = {}; if (ordTab !== 'done') data.forEach(o => { if (o.delivery_date) days[o.delivery_date] = (days[o.delivery_date] || 0) + 1; });
   if (!days[ordDay]) ordDay = '';
@@ -250,6 +253,7 @@ ${ordDay ? `<div class="note n-info small" style="margin-bottom:12px">${Object.e
   $('#blk').onclick = blocksSheet;
   $('#xls').onclick = exportOrders;
   $$('[data-act]').forEach(b => b.onclick = () => orderAction(window.__orders.find(o => o.id === b.dataset.o), b.dataset.act, b));
+  $$('[data-shx]').forEach(b => b.onclick = async () => { if (!await confirmBox('تلغي طلب التوصيل؟ الطلب نفسه يبقى، وتقدر تختار شركة ثانية.', 'ألغِه', true)) return; const { error } = await sb.rpc('ship_cancel', { p_id: b.dataset.shx }); toast(error ? errMsg(error) : 'انلغى طلب التوصيل', !!error); vOrders(); });
 }
 function custLine(o) {
   return `<div class="row wrapx" style="gap:6px;align-items:center"><b>${esc(o.customer_name || 'عميل')}</b>${o.customer_level !== 'new' ? levelBadge(o.customer_level) : '<span class="badge b-new">عميل جديد</span>'}${o.customer_noshows ? `<span class="badge b-bad">${countAr(o.customer_noshows, 'طلب')} ما انستلم</span>` : ''}<a class="small" href="${waLink(o.customer_whatsapp)}" target="_blank" rel="noopener" dir="ltr">${esc(localPhone(o.customer_whatsapp))}</a></div>`;
@@ -272,6 +276,11 @@ ${B('confirm', ic('check', 18) + ' أكّد الطلب', 'btn-p btn-block')}<div
   else if (o.status === 'ready') acts = o.fulfillment === 'pickup' ? `${B('delivered', ic('check', 18) + ' استلم العميل', 'btn-p btn-block')}<div class="g sm-2" style="gap:8px">${B('notify', ic('wa', 16) + ' أرسل الموقع', 'btn-wa')}${B('no_show', 'ما استلم', 'btn-bad')}</div>`
     : `<div class="g sm-2" style="gap:8px">${B('out', o.delivery_info?.m === 'co' ? 'سلمته للشركة' : 'طلع للتوصيل', 'btn-p')}${B('courier', ic('wa', 16) + ' أرسل للموصّل', 'btn-l')}</div><div class="g sm-2" style="gap:8px">${B('delivered', 'تم التسليم')}${B('no_show', 'ما استلم', 'btn-bad')}</div>`;
   else if (o.status === 'out') acts = `${B('delivered', ic('check', 18) + ' تم التسليم', 'btn-p btn-block')}${B('no_show', 'العميل ما استلم', 'btn-bad btn-block')}`;
+  const h = SHIPS[o.id], live = h && ['sent', 'accepted', 'picked', 'failed'].includes(h.status), opn = OPEN_STATUSES.includes(o.status);
+  if (h?.status === 'accepted' && o.status === 'ready') acts = B('out', ic('check', 18) + ' سلمته للشركة', 'btn-p btn-block');
+  if (live && ['picked', 'failed'].includes(h.status)) acts = `<div class="note n-info small">${h.status === 'picked' ? 'الطلب مع الشركة، ويتقفل بروحه لما السايق يسلّمه.' : 'الشركة بتحاول مرة ثانية أو ترجعه لك.'}</div>${h.status === 'failed' || Date.now() - new Date(h.picked_at) > 432e5 ? `<div class="g sm-2" style="gap:8px">${B('delivered', 'تم التسليم')}${B('no_show', 'ما استلم', 'btn-bad')}</div>` : ''}`;
+  if (h?.status === 'sent' && o.status === 'ready') acts = `<div class="g sm-2" style="gap:8px">${B('out', 'بوصله بنفسي')}${B('no_show', 'ما استلم', 'btn-bad')}</div>`;
+  const shipB = !live && !pend && o.fulfillment === 'delivery' && ['confirmed', 'preparing', 'ready', 'out'].includes(o.status) && SHIPCO?.some(c => c.takes) ? B('shipto', ic('truck', 18) + (h ? ' أرسله لشركة توصيل من جديد' : ' أرسل لشركة توصيل'), 'btn-l btn-block') : '';
   return `<article class="card ocard">
 <div class="oh"><b class="num" style="font-size:16px">${esc(o.number)}</b><span class="badge ${cls}">${lbl}</span>${o.edited_at && o.status === 'new' ? '<span class="badge b-warn">العميل عدّل الطلب</span>' : ''}${pend ? '<span class="badge b-gold">تعديل ينتظر العميل</span>' : o.proposal_status === 'rejected' && OPEN_STATUSES.includes(o.status) ? '<span class="badge b-warn">رفض التعديل</span>' : ''}<span class="grow"></span><span class="small muted">${ago(o.created_at)}</span></div>
 <div class="ob">
@@ -285,8 +294,9 @@ ${o.items.some(i => (i.allergens || []).length) ? `<div class="row wrapx" style=
 ${o.customer_note ? `<div class="note n-info small" style="white-space:pre-line">${ic('edit', 13)} ${esc(o.customer_note)}</div>` : ''}
 ${(o.refs || []).length ? `<button class="btn btn-l btn-block" data-act="refs" data-o="${o.id}">${ic('image', 18)} صور من العميل (${o.refs.length})</button>` : ''}
 ${o.decline_reason && !OPEN_STATUSES.includes(o.status) ? `<div class="note n-bad small">${esc(o.decline_reason)}</div>` : ''}
-${rej}${acts}
-<div class="row wrapx" style="gap:12px">${/^https:\/\//.test(o.customer_location || '') ? `<a class="small" href="${esc(o.customer_location)}" target="_blank" rel="noopener">${ic('pin', 14)} موقع العميل</a>` : ''}<button class="link small" data-act="notify" data-o="${o.id}">${ic('wa', 14)} كلّم العميل</button><button class="link small" data-act="link" data-o="${o.id}">${ic('link', 14)} رابط الطلب</button>${o.status === 'out' && o.fulfillment !== 'pickup' ? `<button class="link small" data-act="ship" data-o="${o.id}">${ic('truck', 14)} ${o.tracking_no ? 'عدّل رقم الشحنة' : 'أضف رقم الشحنة'}</button>` : ''}<button class="link small" data-act="block" data-o="${o.id}" style="color:var(--mute)">${ic('ban', 14)} احظر الرقم</button></div>
+${h && SX && (opn || ['delivered', 'returned'].includes(h.status)) ? SX.shipStrip(h, SHIPCO.find(c => c.id === h.partner_id)) : ''}
+${rej}${acts}${shipB}
+<div class="row wrapx" style="gap:12px">${/^https:\/\//.test(o.customer_location || '') ? `<a class="small" href="${esc(o.customer_location)}" target="_blank" rel="noopener">${ic('pin', 14)} موقع العميل</a>` : ''}<button class="link small" data-act="notify" data-o="${o.id}">${ic('wa', 14)} كلّم العميل</button><button class="link small" data-act="link" data-o="${o.id}">${ic('link', 14)} رابط الطلب</button>${o.status === 'out' && o.fulfillment !== 'pickup' && !live ? `<button class="link small" data-act="ship" data-o="${o.id}">${ic('truck', 14)} ${o.tracking_no ? 'عدّل رقم الشحنة' : 'أضف رقم الشحنة'}</button>` : ''}<button class="link small" data-act="block" data-o="${o.id}" style="color:var(--mute)">${ic('ban', 14)} احظر الرقم</button></div>
 </div></article>`;
 }
 const toLocal = d => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
@@ -334,6 +344,10 @@ async function orderAction(o, act, btn) {
   if (act === 'link') return copy(trackUrl(o.token), 'نسخنا رابط الطلب');
   if (act === 'notify') return open(waLink(o.customer_whatsapp, custMsg(o, o.proposal_status === 'pending' ? 'propose' : o.status === 'ready' ? 'ready' : '')), '_blank', 'noopener');
   if (act === 'courier') return courierSheet(o);
+  if (act === 'shipto') { busy(btn, true); await SX.shipTo(o, () => vOrders(), () => courierSheet(o)); return busy(btn, false); }
+  const sh = SHIPS[o.id];
+  if (act === 'out' && sh?.status === 'accepted') { if (!await confirmBox('سلمت الطلب لشركة التوصيل؟ العميل يوصله تنبيه إنه في الطريق.', 'نعم')) return; busy(btn, true); const r = await run(o, 'out'); busy(btn, false); if (r) { toast('انسجل'); vOrders(); } return; }
+  if (sh?.status === 'sent' && ['out', 'delivered', 'no_show'].includes(act) && !await confirmBox('طلب التوصيل عند الشركة وما ردت للحين. إذا كملت بنفسك ينلغي عندهم.', 'كمّل')) return;
   if (act === 'ship' || (act === 'out' && o.delivery_info?.m === 'co')) return shipSheet(o, act === 'out');
   if (act === 'block') {
     if (!await confirmBox(`تحظر الرقم ${localPhone(o.customer_whatsapp)} من الطلب من متجرك؟ تقدر تفك الحظر بعدين.`, 'احظر', true)) return;
@@ -1072,10 +1086,10 @@ async function finSum() {
 <div class="g sm-2 lg-4" style="gap:12px;margin-bottom:14px">${k('الدخل', inc, 'سندات القبض')}${k('المصاريف', exp, 'سندات الصرف')}${k('صافي الفلوس', inc - exp, inc - exp < 0 ? 'مصاريفك أكثر من دخلك' : 'اللي دخل ناقص اللي طلع', inc - exp < 0 ? 'err' : '')}${k('المرتجعات', ret, '')}</div>
 ${inc - exp < 0 && exp ? `<div class="note n-warn small" style="margin-bottom:14px">${ic('alert', 14)} مصاريف ${label} أكثر من دخله. راجع سندات الصرف، وإذا فيه شي غلط علّمه "فيه خطأ".</div>` : ''}
 <div class="card pad col" style="gap:10px"><b class="h3">وين راحت المصاريف</b>${cats.length ? cats.map(([c, v]) => `<div class="col" style="gap:4px"><div class="row between small"><span>${esc(c)}</span><b class="num">${money(v)}</b></div><div class="bar"><span style="width:${Math.round(v / mx * 100)}%"></span></div></div>`).join('') : '<span class="small muted">ما فيه مصاريف مسجلة هالفترة. سجّلها من "السندات" عشان تعرف ربحك الحقيقي.</span>'}</div>
-<div id="recvBox" style="margin-top:14px"></div><div id="chBox" style="margin-top:14px"></div><div id="cntBox" style="margin-top:14px"></div><div id="vatBox" style="margin-top:14px"></div>
+<div id="shipM"></div><div id="recvBox" style="margin-top:14px"></div><div id="chBox" style="margin-top:14px"></div><div id="cntBox" style="margin-top:14px"></div><div id="vatBox" style="margin-top:14px"></div>
 <p class="tiny muted" style="margin-top:10px">"صافي الفلوس" هو اللي دخل ناقص اللي طلع، مو ربح محاسبي دقيق لأنه ما يحسب قيمة المخزون. ${countAr((I || []).length, 'فاتورة')} هالفترة. الفاتورة ما تنحسب دخل لين تستلم مبلغها.</p>`;
   $$('[data-fm]').forEach(b => b.onclick = () => { finMonth = +b.dataset.fm; finSum(); });
-  extra().then(m => { m.recvBox($('#recvBox')); m.channelBox($('#chBox'), a, b, label); }); finCount(); finVat(a, b, label);
+  extra().then(m => { m.shipMoney($('#shipM')); m.recvBox($('#recvBox')); m.channelBox($('#chBox'), a, b, label); }); finCount(); finVat(a, b, label);
 }
 // الفاتورة الضريبية: التاجر المسجل في الضريبة يدخل رقمه، والمحاسب يراجعه مع الرخصة
 const VAT_ST = { none: ['غير مفعّلة', 'b-new'], pending: ['تنتظر المراجعة', 'b-warn'], ok: ['مفعّلة', 'b-ok'], rejected: ['تحتاج تعديل', 'b-bad'] };

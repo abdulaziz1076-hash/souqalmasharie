@@ -1,5 +1,5 @@
-import { sb, $, $$, esc, ic, chrome, qs, money, toast, sheet, errMsg, busy, waLink, normPhone, myOrders, me, ORDER_STATUS, FULFILL, CASE_KINDS, whenAr, dayAr, ago, stars, trackUrl, copy, confirmBox, setTitle, CONFIGURED, PUSH, RET_STATUS, myRole, planText, slotText, returnText, payNames, payChips, feeText, refsSheet } from '../core.js?v=47';
-import { gmaps } from '../map.js?v=47';
+import { sb, $, $$, esc, ic, chrome, qs, money, toast, sheet, errMsg, busy, waLink, normPhone, myOrders, me, ORDER_STATUS, FULFILL, CASE_KINDS, whenAr, dayAr, ago, stars, trackUrl, copy, confirmBox, setTitle, CONFIGURED, PUSH, RET_STATUS, myRole, planText, slotText, returnText, payNames, payChips, feeText, refsSheet } from '../core.js?v=48';
+import { gmaps } from '../map.js?v=48';
 
 chrome({ tab: 'orders', search: false });
 const app = $('#app');
@@ -109,7 +109,7 @@ ${O.nudge && O.store.whatsapp ? `<div class="card pad col" style="gap:8px;border
 ${!bad && O.status !== 'delivered' ? '<div id="pushT"></div>' : ''}
 
 <div class="card pad">${stages()}</div>
-${O.fulfillment === 'delivery' && !bad && O.status !== 'delivered' && (O.delivery_date || O.delivery_info?.m === 'co' || O.tracking_no) ? `<div class="card pad col" style="gap:6px"><b class="h3">${ic('truck', 18)} التوصيل</b>${O.delivery_date ? `<span>${O.status === 'new' ? 'اليوم اللي اخترته' : 'يوم التوصيل'}: <b>${dayAr(O.delivery_date)}</b>${slotText(O.delivery_info) ? ` · ${slotText(O.delivery_info)}` : ''}</span>` : ''}${O.delivery_info?.m === 'co' ? `<span>${esc(O.delivery_info.a ? planText(O.delivery_info) : 'عن طريق ' + O.delivery_info.co)}</span>` : ''}${O.tracking_no ? `<span class="row wrapx" style="gap:8px">رقم الشحنة: <b class="num" dir="ltr">${esc(O.tracking_no)}</b><button class="btn btn-l btn-sm" id="cpTr">${ic('copy', 14)} نسخ</button></span>` : ''}</div>` : ''}
+${O.fulfillment === 'delivery' && !bad && O.status !== 'delivered' && (O.delivery_date || O.delivery_info?.m === 'co' || O.tracking_no || O.ship) ? `<div class="card pad col" style="gap:6px"><b class="h3">${ic('truck', 18)} التوصيل</b>${O.delivery_date ? `<span>${O.status === 'new' ? 'اليوم اللي اخترته' : 'يوم التوصيل'}: <b>${dayAr(O.delivery_date)}</b>${slotText(O.delivery_info) ? ` · ${slotText(O.delivery_info)}` : ''}</span>` : ''}${O.delivery_info?.m === 'co' ? `<span>${esc(O.delivery_info.a ? planText(O.delivery_info) : 'عن طريق ' + O.delivery_info.co)}</span>` : ''}${O.tracking_no ? `<span class="row wrapx" style="gap:8px">رقم الشحنة: <b class="num" dir="ltr">${esc(O.tracking_no)}</b><button class="btn btn-l btn-sm" id="cpTr">${ic('copy', 14)} نسخ</button></span>` : ''}${O.ship?.phone ? `<span class="row wrapx" style="gap:8px"><span>السايق: <b>${esc(O.ship.driver || O.ship.co)}</b></span><a class="btn btn-l btn-sm" href="tel:+${esc(O.ship.phone)}">${ic('phone', 14)} اتصل فيه</a></span>` : ''}</div>` : ''}
 
 ${O.pickup_location ? `<div class="card pad col" style="gap:8px"><b class="h3">${ic('pin', 18)} موقع الاستلام</b>${O.pickup_location.note ? `<span class="small muted">${esc(O.pickup_location.note)}</span>` : ''}<a class="btn btn-o btn-sm" href="${gmaps(O.pickup_location.lat, O.pickup_location.lng)}" target="_blank" rel="noopener">افتح في الخرائط</a></div>` : ''}
 

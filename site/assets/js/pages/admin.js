@@ -1,6 +1,6 @@
-import { sb, $, $$, esc, ic, md, copy, money, n, ago, dateAr, toast, sheet, confirmBox, busy, errMsg, waLink, siteUrl, storeUrl, trackUrl, debounce, brand, logout, myRole, stars, EMIRATES, ORDER_STATUS, LEVELS, CASE_KINDS, setTitle, CONFIGURED, countAr, viewRouter, pushCard, deliveryGroups, regionsText, planText, feeText, refsSheet } from '../core.js?v=47';
-import { TICKET_KINDS } from '../support.js?v=47';
-import { uploadImage } from '../image.js?v=47';
+import { sb, $, $$, esc, ic, md, copy, money, n, ago, dateAr, toast, sheet, confirmBox, busy, errMsg, waLink, siteUrl, storeUrl, trackUrl, debounce, brand, logout, myRole, stars, EMIRATES, ORDER_STATUS, LEVELS, CASE_KINDS, setTitle, CONFIGURED, countAr, viewRouter, pushCard, deliveryGroups, regionsText, planText, feeText, refsSheet, SHIP_ST, partnerUrl } from '../core.js?v=48';
+import { TICKET_KINDS } from '../support.js?v=48';
+import { uploadImage } from '../image.js?v=48';
 
 const app = $('#app');
 const TABS = [['home', 'نظرة عامة', 'chart'], ['stores', 'المتاجر', 'store'], ['licenses', 'الرخص', 'shield'], ['orders', 'الطلبات', 'orders'], ['cases', 'المشاكل', 'alert'], ['finance', 'المالية', 'wallet'], ['reviews', 'التقييمات', 'star'], ['partners', 'الشركاء', 'users'], ['blog', 'المدونة', 'edit'], ['tickets', 'التذاكر', 'help'], ['reports', 'البلاغات', 'flag'], ['team', 'الموظفين', 'users'], ['log', 'السجل والنسخ', 'lock'], ['deletions', 'حذف الحسابات', 'trash']];
@@ -215,7 +215,12 @@ function orderSheet(o, sm) {
   const sh = sheet(`الطلب ${o.number}`, `<div class="col" style="gap:10px">
 <div class="row wrapx" style="gap:6px"><span class="badge ${ORDER_STATUS[o.status][1]}">${ORDER_STATUS[o.status][0]}</span>${o.proposal_status ? `<span class="badge b-gold">التعديل: ${({ pending: "ينتظر العميل", accepted: o.proposal?.by === "store" ? "وافق على الواتساب (سجلها المتجر)" : "وافق العميل", rejected: "رفضه العميل" })[o.proposal_status] || ""}</span>` : ''}<a class="btn btn-l btn-sm" href="${trackUrl(o.token)}" target="_blank" rel="noopener">صفحة التتبع</a><button class="btn btn-l btn-sm" id="ost">ملف المتجر: ${esc(sm[o.store_id] || '')}</button></div>
 ${box('🧾 الطلب', `${o.items.map(i => KV(`${esc(i.name)}${i.opt ? ` (${esc(i.opt)})` : ''} × ${i.qty}`, i.price != null ? money(i.price * i.qty) : 'حسب الاتفاق')).join('')}${KV('التوصيل', o.fulfillment === 'delivery' ? feeText(o.delivery_fee) : o.fulfillment === 'pickup' ? 'استلام' : 'مندوب العميل')}${KV('الإجمالي', money(total))}${KV('المنطقة', esc(o.customer_area || ''))}${KV('الموقع', esc(o.customer_location || ''))}${KV('يفضل', esc(o.preferred_time || ''))}${KV('ملاحظة العميل', esc(o.customer_note || ''))}${(o.refs || []).length ? KV('صور العميل', `<button class="link small" id="oRefs">شوفها (${o.refs.length})</button>`) : ''}${KV('الموعد', o.due_at ? dateAr(o.due_at) : '')}${KV('سبب الإلغاء/الاعتذار', esc(o.decline_reason || ''))}${KV('وصل', when(o.created_at))}${KV('تأكد', when(o.confirmed_at))}${KV('تسلّم', when(o.delivered_at))}`)}
-<div id="cprof"><div class="card" style="height:90px"></div></div></div>`);
+<div id="oShip"></div><div id="cprof"><div class="card" style="height:90px"></div></div></div>`);
+  if (o.fulfillment === 'delivery') (async () => {
+    const { data: hs } = await sb.from('shipments').select('*').eq('order_id', o.id).order('sent_at', { ascending: false }); if (!hs?.length) return;
+    const { data: ps } = await sb.from('partners').select('id,name').in('id', [...new Set(hs.map(h => h.partner_id))]);
+    $('#oShip', sh.body).innerHTML = box('🚚 شركة التوصيل', hs.map(h => KV(`${esc((ps || []).find(x => x.id === h.partner_id)?.name || '')} · ${SHIP_ST[h.status][0]}`, `أجرتها ${money(h.price)} · ${h.collected != null ? 'حصّل ' + money(h.collected) : 'يحصّل ' + money(h.collect)}${h.driver_name ? ' · ' + esc(h.driver_name) : ''}${h.reason ? '<br>' + esc(h.reason) : ''}`)).join(''));
+  })();
   const rf = $('#oRefs', sh.body); if (rf) rf.onclick = () => refsSheet(o.refs);
   customerProfile($('#cprof', sh.body), { user: o.customer_user, phone: o.customer_whatsapp });
   $('#ost', sh.body).onclick = async () => { const { data: st } = await sb.from('stores').select('*').eq('id', o.store_id).maybeSingle(); if (st) { sh.close(); storeSheet(st, () => {}); } };
@@ -415,6 +420,15 @@ ${p.details ? `<p class="small muted" style="margin:0;white-space:pre-line">${es
   $$('[data-ed]').forEach(b => b.onclick = () => partnerSheet(list.find(x => x.id == b.dataset.ed)));
   $('#addPt').onclick = () => partnerSheet(null);
 }
+// لوحة الشريك: رابط ينربط بحسابه مرة وحدة
+async function partnerAcc(p, el) {
+  const { data: d, error } = await sb.rpc('admin_partner_link', { p_id: p.id }); if (error || !el.isConnected) return;
+  const url = d.code && partnerUrl(d.code), R = Object.entries(p.rates || {});
+  el.innerHTML = `<div class="card pad col" style="gap:8px;margin-top:14px"><b class="h3">${ic('truck', 18)} لوحة الشركة</b>${d.email ? `<span class="small">مربوطة بـ <b dir="ltr">${esc(d.email)}</b></span><span class="small muted">${p.takes ? 'تستقبل طلبات الحين' : 'موقفة الاستقبال'} · ${R.length ? R.map(([k, v]) => `${esc(k)} ${v}`).join('، ') : 'ما كتبت أسعارها'}</span><button type="button" class="btn btn-bad btn-sm" id="paU" style="align-self:flex-start">فك الربط</button>`
+    : `<span class="small muted">أرسل لهم الرابط. يفتحونه ويدخلون بحسابهم، وتنربط لهم اللوحة: الطلبات والأسعار والحساب مع المتاجر. يشتغل مرة وحدة.</span><div class="row wrapx" style="gap:8px">${p.whatsapp ? `<a class="btn btn-wa btn-sm" href="${waLink(p.whatsapp, `السلام عليكم، هذي لوحة ${p.name} في سوق المشاريع. افتحوا الرابط وادخلوا بحسابكم، واكتبوا أسعاركم عشان المتاجر ترسل لكم:\n${url}`)}" target="_blank" rel="noopener">${ic('wa', 15)} أرسل الرابط</a>` : ''}<button type="button" class="btn btn-l btn-sm" id="paC">${ic('copy', 15)} انسخ الرابط</button></div>`}</div>`;
+  const c = $('#paC', el); if (c) c.onclick = () => copy(url, 'نسخنا الرابط');
+  const u = $('#paU', el); if (u) u.onclick = async () => { if (!await confirmBox(`تفك ربط ${p.name}؟ ما يقدرون يدخلون لوحتهم، وتوقف طلبات المتاجر لهم. السجل والحسابات تبقى.`, 'فك الربط', true)) return; const { error } = await sb.rpc('admin_partner_unlink', { p_id: p.id }); toast(error ? errMsg(error) : 'انفك الربط', !!error); if (!error) partnerAcc({ ...p, takes: false }, el); };
+}
 function partnerSheet(p) {
   let logo = p?.logo_url || '';
   const s = sheet(p ? p.name : 'شريك جديد', `<form class="col" id="ptf" novalidate>
@@ -430,7 +444,8 @@ function partnerSheet(p) {
 <div class="field"><label class="label" for="pig">انستقرام</label><input class="input" id="pig" dir="ltr" value="${esc(p?.instagram || '')}"></div></div>
 <label class="switch"><input type="checkbox" id="pac" ${!p || p.is_active ? 'checked' : ''}><span class="tr"></span><span>ظاهر في الدليل</span></label>
 <label class="switch"><input type="checkbox" id="pft" ${p?.is_featured ? 'checked' : ''}><span class="tr"></span><span>شريك مميز (يطلع أول)</span></label>
-<div class="err" id="pe" role="alert"></div><button class="btn btn-p">احفظ</button></form>`);
+<div class="err" id="pe" role="alert"></div><button class="btn btn-p">احفظ</button></form><div id="ptA"></div>`);
+  if (p && ['delivery', 'courier'].includes(p.kind)) partnerAcc(p, $('#ptA', s.body));
   $('#lgf', s.body).onchange = async e => { const f = e.target.files[0]; if (!f) return; try { logo = await uploadImage('partners', f, { folder: 'l', max: 400, thumb: 0, square: true }); $('#lg', s.body).innerHTML = `<img src="${esc(logo)}" alt="" style="width:100%;height:100%;object-fit:cover">`; } catch (er) { toast(errMsg(er), true); } };
   $('#ptf', s.body).onsubmit = async e => {
     e.preventDefault();
@@ -586,7 +601,7 @@ async function vFinance() {
   $$('[data-rc]').forEach(b => b.onclick = async () => { const note = prompt('القرار (يوصل للعميل)'); if (!note) return; const { error } = await sb.rpc('return_action', { p_id: +b.dataset.rc, p_action: 'close', p_note: note }); if (error) return toast(errMsg(error), true); toast('تم'); vFinance(); });
 }
 
-async function vTeam() { const m = await import('./dash-extra.js?v=47'); await m.staffView('platform', (t, s, a = '') => `<div class="row between wrapx" style="gap:10px;margin-bottom:14px"><div><h1 class="h2">${t}</h1><p class="small muted" style="margin:2px 0 0">${s}</p></div>${a}</div>`, 'فريق سوق المشاريع'); }
+async function vTeam() { const m = await import('./dash-extra.js?v=48'); await m.staffView('platform', (t, s, a = '') => `<div class="row between wrapx" style="gap:10px;margin-bottom:14px"><div><h1 class="h2">${t}</h1><p class="small muted" style="margin:2px 0 0">${s}</p></div>${a}</div>`, 'فريق سوق المشاريع'); }
 const V = { team: vTeam, finance: vFinance, home: vHome, stores: vStores, licenses: vLicenses, orders: vOrders, cases: vCases, reviews: vReviews, partners: vPartners, blog: vBlog, tickets: vTickets, reports: vReports, log: vLog, deletions: vDeletions };
 boot();
 

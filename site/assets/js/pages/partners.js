@@ -1,4 +1,4 @@
-import { sb, $, $$, esc, ic, chrome, qs, EMIRATES, errMsg, busy, toast, waLink, skel, setTitle, sheet, CONFIGURED, countAr, myRole, partnersOpen, SOON } from '../core.js?v=47';
+import { sb, $, $$, esc, ic, chrome, qs, EMIRATES, errMsg, busy, toast, waLink, skel, setTitle, sheet, CONFIGURED, countAr, myRole, partnersOpen, SOON } from '../core.js?v=48';
 
 chrome({ active: 'partners', tab: 'acct', search: false, ad: true });
 setTitle('الشركاء');
@@ -28,7 +28,7 @@ ${R ? `  <div class="scroll-x" id="tabs" role="tablist">${TABS.map(([k, l]) => `
   <section id="join" class="g lg-2" style="gap:16px;align-items:start;scroll-margin-top:90px;margin-top:10px">
     <div class="card pad col" style="gap:12px"><h2 class="h3">انضم كشريك</h2>
       <p style="margin:0;line-height:1.9;color:var(--ink2)">المتاجر عندنا تحتاج توصيل يومي، ومواد تغليف ومواد خام، ودعم يكبر مشاريعهم. سجل بياناتك، ونراجعها ونضيفك في الدليل، والمتاجر تتواصل معك مباشرة.</p>
-      <ul style="list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px">${['ظهور في دليل الشركاء لكل المتاجر', 'المتجر يرسل لك موقع الاستلام من لوحته بضغطة', 'طلبات عروض أسعار مباشرة على واتساب'].map(x => `<li class="row" style="gap:8px;align-items:flex-start"><span style="color:var(--ok);margin-top:3px">${ic('check', 16)}</span>${x}</li>`).join('')}</ul></div>
+      <ul style="list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px">${['ظهور في دليل الشركاء لكل المتاجر', 'لوحة لشركات التوصيل: تكتب أسعارك، وتوصلك الطلبات، وترسل للسايق رابط جاهز', 'طلبات عروض أسعار مباشرة على واتساب'].map(x => `<li class="row" style="gap:8px;align-items:flex-start"><span style="color:var(--ok);margin-top:3px">${ic('check', 16)}</span>${x}</li>`).join('')}</ul></div>
     <form class="card pad col" id="pf" novalidate style="gap:12px">
       <fieldset style="border:0;margin:0;padding:0"><legend class="label">أنت</legend><div class="g sm-2" style="gap:8px">${Object.entries(KINDS).map(([k, v]) => `<label class="choice"><input type="radio" name="jk" value="${k}" ${k === joinKind ? 'checked' : ''}><span class="row" style="gap:6px">${ic(v.i, 18, 'style="color:var(--g)"')}<b style="font-size:13.5px">${v.t}</b></span></label>`).join('')}</div></fieldset>
       <div class="field"><label class="label" for="org">الاسم (الشركة أو الجهة أو اسمك)</label><input class="input" id="org" maxlength="120" required></div>

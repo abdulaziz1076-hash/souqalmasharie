@@ -5,6 +5,8 @@ Disallow: /cart
 Disallow: /track
 Disallow: /orders
 Disallow: /account
+Disallow: /driver
+Disallow: /partner$
 Disallow: /login
 Disallow: /signup
 Disallow: /confirmed

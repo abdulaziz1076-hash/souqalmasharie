@@ -1,6 +1,6 @@
 // سوق المشاريع — الأساسيات المشتركة لكل الصفحات (النسخة 2.1)
-import { createClient } from '../vendor/supabase.js?v=47';
-import * as CFG from './config.js?v=47';
+import { createClient } from '../vendor/supabase.js?v=48';
+import * as CFG from './config.js?v=48';
 const { SUPABASE_URL, SUPABASE_ANON_KEY, SUPPORT_WHATSAPP, SUPPORT_EMAIL, SITE_URL, ADSENSE_CLIENT, GOOGLE_LOGIN } = CFG;
 // أي شي ثانوي (إحصائيات، إعلانات، تخزين) ينتظر لين تخلص الصفحة، عشان ما يبطّئ أول فتحة
 export const later = (fn, ms = 1500) => { const go = () => setTimeout(() => (window.requestIdleCallback || setTimeout)(fn), ms); document.readyState === 'complete' ? go() : addEventListener('load', go, { once: true }); };
@@ -110,6 +110,9 @@ export const ORDER_STATUS = {
   out: ['في الطريق', 'b-ok'], delivered: ['تم التسليم', 'b-ok'], cancelled: ['ملغي', 'b-bad'], declined: ['اعتذر المتجر', 'b-bad'],
   no_show: ['ما استلم', 'b-bad'], expired: ['انتهى بدون رد', 'b-bad']
 };
+// الشحنة عند شركة التوصيل
+export const SHIP_ST = { sent: ['ينتظر رد الشركة', 'b-gold'], accepted: ['مقبول', 'b-new'], picked: ['في الطريق', 'b-ok'], failed: ['ما تسلّم للحين', 'b-warn'], delivered: ['تم التسليم', 'b-ok'], returned: ['رجع للمتجر', 'b-bad'], rejected: ['اعتذرت الشركة', 'b-bad'], cancelled: ['ملغي', 'b-bad'] };
+export const partnerUrl = c => siteUrl() + 'account?partner=' + c;
 export const OPEN_STATUSES = ['new', 'confirmed', 'preparing', 'ready', 'out'];
 export const FULFILL = { delivery: 'توصيل', pickup: 'استلام من الفرع', courier: 'توصيل من طرف العميل' };
 export const PLANS = { free: 'المجانية', founder: 'المؤسس', pro: 'الاحترافية', premium: 'المميزة' };
@@ -223,6 +226,9 @@ const ERR = {
   too_many_noshows: 'رقمك عليه أكثر من طلب ما انستلم، فالطلب متوقف مؤقتاً. تواصل مع الدعم',
   below_min: 'طلبك أقل من الحد الأدنى للمتجر', order_not_found: 'ما لقينا الطلب. تأكد من الرقم والجوال',
   cannot_cancel: 'ما تقدر تلغي بعد ما أكد المتجر. تواصل معه', no_proposal: 'ما فيه تعديل ينتظر الرد',
+  with_courier: 'الطلب مع شركة التوصيل، وهي اللي تقفله عند التسليم. إذا ما قفلته بعد 12 ساعة تقدر تقفله أنت', ship_exists: 'الطلب مرسل لشركة توصيل من قبل', partner_off: 'هذي الشركة ما تستقبل طلبات الحين. اختر غيرها',
+  price_changed: 'الشركة غيّرت سعرها الحين. افتح القائمة من جديد', ship_late: 'الشركة استلمت الطلب، ما ينلغي من هني. كلمهم', partner_busy: 'عنده شحنات مفتوحة. لازم تتقفل أول', driver_required: 'اكتب اسم السايق وجواله صح',
+  link_gone: 'الرابط وقف. كلم شركة التوصيل', rates_required: 'اكتبوا سعر منطقة وحدة على الأقل', nothing_due: 'ما فيه مبلغ مفتوح مع هذا المتجر', net_changed: 'انضاف طلب جديد وتغير المبلغ. حدّث الصفحة وراجعه', bad_amount: 'المبلغ مب صحيح',
   one_priced_option: 'السعر يتحدد من خيار واحد بس (مثل الحجم)', bad_option_price: 'اكتب سعر لكل اختيار، رقم أكبر من صفر',
   day_full: 'اكتملت طلبات اليوم عند هذا المتجر. جرّب بكرة، وسلتك محفوظة', date_full: 'اكتملت طلبات هذا اليوم. اختر يوم ثاني', stores_day_cap_ok: 'حد الطلبات لازم يكون بين 1 و500',
   refs_off: 'هذا المتجر ما يستقبل صور مع الطلب', bad_ref: 'ما قدرنا نرفق الصورة. شيلها وأضفها مرة ثانية',
@@ -354,7 +360,7 @@ export async function myRole(force = false) {
   sessionStorage.setItem('sq_role', JSON.stringify({ uid: s.user.id, at: Date.now(), r: ROLE }));
   return ROLE;
 }
-export const homeFor = r => !r ? '/login' : r.invites?.length && !r.store && !r.admin ? '/account' : r.admin ? '/admin' : r.store ? '/dashboard' : '/account';
+export const homeFor = r => !r ? '/login' : r.invites?.length && !r.store && !r.admin && !r.partner ? '/account' : r.admin ? '/admin' : r.store ? '/dashboard' : r.partner ? '/partner' : '/account';
 export async function logout(to = '/') { await sb.auth.signOut(); sessionStorage.removeItem('sq_role'); location.replace(to); }
 
 // ---------- السلة ----------
@@ -649,7 +655,7 @@ ${brand()}
   myRole().then(r => {
     if (!r) return;
     $$('[data-auth]').forEach(e => e.hidden = false);
-    $$('[data-acct]').forEach(e => { e.href = homeFor(r); e.querySelector('span').textContent = r.admin ? 'الإدارة' : r.store ? 'لوحة متجري' : 'حسابي'; });
+    $$('[data-acct]').forEach(e => { e.href = homeFor(r); e.querySelector('span').textContent = r.admin ? 'الإدارة' : r.store ? 'لوحة متجري' : r.partner ? 'لوحة الشريك' : 'حسابي'; });
     fav.sync(r.uid);
   }).catch(() => {});
   window.addEventListener('storage', updateCounts);

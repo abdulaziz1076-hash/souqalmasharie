@@ -1,5 +1,5 @@
 // أجزاء اللوحة اللي ما تتحمل إلا وقت الحاجة: الفواتير، حركة المخزون، الموظفين، شكل الفاتورة، والإعدادات
-import { sb, $, $$, esc, ic, n, money, ago, dateAr, toast, sheet, confirmBox, busy, errMsg, waLink, normPhone, copy, siteUrl, countAr, FIN_METHODS, DH, parseNum, optGroups, pricedGroup } from '../core.js?v=47';
+import { sb, $, $$, esc, ic, n, money, ago, dateAr, toast, sheet, confirmBox, busy, errMsg, waLink, normPhone, copy, siteUrl, countAr, FIN_METHODS, DH, parseNum, optGroups, pricedGroup, SHIP_ST } from '../core.js?v=48';
 
 let X; // سياق اللوحة: المتجر والصلاحيات وأدوات العرض
 export const init = ctx => { X = ctx; };
@@ -13,11 +13,13 @@ export const PERMS = {
   store: [['orders', 'الطلبات', 'يأكد ويجهز ويسلم، ويشوف بيانات العميل', 'orders'], ['products', 'المنتجات والمخزون', 'يضيف ويعدل ويسجل حركة الكمية', 'box'], ['sell', 'البيع وإصدار الفواتير', 'يصدر فاتورة ويستلم مبلغها، ويشوف فواتيره بس', 'wallet'],
     ['finance', 'المالية كاملة', 'الدخل والمصاريف والسندات والإلغاء والمرتجعات', 'chart'], ['reviews', 'التقييمات والمشاكل والدعم', 'يرد على العملاء وعلى الدعم الفني', 'star'], ['store', 'إعدادات المتجر', 'بيانات المتجر والتوصيل والسياسات والمواعيد', 'settings']],
   platform: [['support', 'الدعم والبلاغات', 'التذاكر والبلاغات والتقييمات والتعليقات', 'help'], ['stores', 'المتاجر والرخص', 'مراجعة الرخص، إيقاف متجر وتشغيله، ورابط التسليم', 'store'], ['orders', 'الطلبات والمشاكل', 'يشوف الطلبات ويقرر في المشاكل المحولة', 'orders'],
-    ['finance', 'المالية والمحاسبة', 'مراجعة الأخطاء والرقم الضريبي والمرتجعات', 'wallet'], ['content', 'المدونة والشركاء', 'المواضيع وطلبات الشراكة ودليل الشركاء', 'edit']]
+    ['finance', 'المالية والمحاسبة', 'مراجعة الأخطاء والرقم الضريبي والمرتجعات', 'wallet'], ['content', 'المدونة والشركاء', 'المواضيع وطلبات الشراكة ودليل الشركاء', 'edit']],
+  partner: [['ship', 'التوصيل', 'يقبل الطلبات ويحدد السايق ويسجل التسليم، ويشوف بيانات العميل', 'truck'], ['rates', 'الأسعار والاستقبال', 'يغير أسعار المناطق ويوقف الاستقبال', 'wallet'], ['money', 'الحساب مع المتاجر', 'يشوف المبالغ ويسجل التحويل', 'chart']]
 };
 const PRESETS = {
   store: [['بائع', ['sell']], ['مجهز طلبات', ['orders']], ['محاسب', ['finance', 'sell']], ['مدير', ['orders', 'products', 'sell', 'finance', 'reviews', 'store']]],
-  platform: [['دعم فني', ['support']], ['مراجع رخص', ['stores']], ['محاسب', ['finance']], ['محتوى', ['content']]]
+  platform: [['دعم فني', ['support']], ['مراجع رخص', ['stores']], ['محاسب', ['finance']], ['محتوى', ['content']]],
+  partner: [['منسق توصيل', ['ship']], ['محاسب', ['money']], ['مدير', ['ship', 'rates', 'money']]]
 };
 const SST = { invited: ['ينتظر القبول', 'b-warn'], active: ['شغال', 'b-ok'], stopped: ['موقوف', 'b-bad'] };
 const pName = (sc, k) => PERMS[sc].find(p => p[0] === k)?.[1] || k;
@@ -57,7 +59,7 @@ function staffSheet(scope, f, done) {
 ${f ? '' : `<div class="field"><label class="label" for="se">إيميله</label><input class="input" id="se" type="email" inputmode="email" dir="ltr" maxlength="120" placeholder="name@email.com"><span class="hint">يدخل بحسابه هو وبكلمة مروره. لا تعطي أحد كلمة مرورك.</span></div>`}
 <div class="field"><span class="label">وظيفته</span><div class="row wrapx" style="gap:6px">${PRESETS[scope].map(([l], i) => `<button type="button" class="chip" data-pr="${i}">${l}</button>`).join('')}</div></div>
 <fieldset style="border:0;margin:0;padding:0"><legend class="label">وش يقدر يسوي؟</legend><div class="col" style="gap:8px">${PERMS[scope].map(([k, l, d, i]) => `<label class="choice" style="align-items:center"><input type="checkbox" name="pm" value="${k}" ${f?.perms.includes(k) ? 'checked' : ''}><span style="color:var(--g)">${ic(i, 20)}</span><span class="grow col" style="gap:2px"><b style="font-size:14px">${l}</b><span class="tiny muted">${d}</span></span></label>`).join('')}</div></fieldset>
-<div class="note n-info small">${scope === 'store' ? 'لك أنت بس: إضافة الموظفين، الرخصة، الرقم الضريبي، رقم واتساب المتجر، وحذف المتجر.' : 'لك أنت بس: الموظفين، النسخ الاحتياطي، السجل، حذف الحسابات، وباقات المتاجر.'}</div>
+<div class="note n-info small">${scope === 'store' ? 'لك أنت بس: إضافة الموظفين، الرخصة، الرقم الضريبي، رقم واتساب المتجر، وحذف المتجر.' : scope === 'partner' ? 'السايق ما يحتاج حساب، ترسل له رابط الطلب بس. ولك أنت بس: إضافة الموظفين وبيانات الشركة.' : 'لك أنت بس: الموظفين، النسخ الاحتياطي، السجل، حذف الحسابات، وباقات المتاجر.'}</div>
 <div class="err" id="sterr"></div><button class="btn btn-p btn-block">${f ? 'احفظ الصلاحيات' : 'أضف وجهّز الدعوة'}</button></form>`);
   $$('[data-pr]', s.body).forEach(b => b.onclick = () => { const p = PRESETS[scope][b.dataset.pr][1]; $$('[name=pm]', s.body).forEach(c => c.checked = p.includes(c.value)); });
   $('#stf', s.body).onsubmit = async e => {
@@ -113,6 +115,48 @@ export async function recvBox(el) {
 ${data.slice(0, 30).map(r => `<div class="row between wrapx" style="gap:8px;padding:8px 0;border-top:1px dashed var(--line)"><span class="small" style="min-width:0">فاتورة ${r.number} · ${esc(r.customer_name || 'عميل')}<br><span class="tiny ${r.due_date && r.due_date < t ? '' : 'muted'}" ${r.due_date && r.due_date < t ? 'style="color:var(--bad)"' : ''}>${esc(r.order_number || r.channel || '')} · ${r.due_date ? (r.due_date < t ? 'تأخرت من ' : 'السداد ') + dateAr(r.due_date) : ago(r.issued_at)} · دفع ${money(r.paid)} من ${money(r.total)}</span></span><span class="row" style="gap:6px"><b class="num">${money(r.due)}</b><button class="btn btn-l btn-sm" data-rp="${r.invoice_id}">استلمت</button>${r.customer_whatsapp ? `<a class="btn btn-ghost btn-sm" aria-label="ذكّره على الواتساب" href="${remind(r, r.due)}" target="_blank" rel="noopener">${ic('wa', 15)}</a>` : ''}</span></div>`).join('')}</div>`;
   $$('[data-rp]', el).forEach(b => b.onclick = () => { const r = data.find(x => x.invoice_id == b.dataset.rp); paySheet({ ...r, id: r.invoice_id }); });
 }
+// حساب المتجر مع شركات التوصيل: اللي حصّله السايق ناقص أجرة التوصيل
+export async function shipMoney(el) {
+  if (!el || !X.has('finance')) return;
+  const { data: D, error } = await sb.rpc('store_ship_money', { p_store: X.S.id });
+  if (error || !D || !el.isConnected || !(D.due.length || D.settles.length)) return;
+  const wait = D.settles.filter(t => t.status === 'sent'), old = D.settles.filter(t => t.status !== 'sent'), ST = { ok: ['مؤكد', 'b-ok'], disputed: ['اعترضت عليه', 'b-bad'] };
+  el.innerHTML = `<div class="card pad col" style="gap:10px;margin-top:14px"><b class="h3">${ic('truck', 18)} حسابك مع شركات التوصيل</b>
+${wait.map(t => `<div class="note n-gold col" style="gap:8px"><span><b>${esc(t.name)}</b> ${t.amount >= 0 ? 'تقول إنها حولت لك' : 'تقول إنها استلمت منك'} <b class="num">${money(Math.abs(t.amount))}</b> (${esc(t.method)}) عن ${esc(t.orders || '')}${t.note ? `<br><span class="small">${esc(t.note)}</span>` : ''}</span><div class="row wrapx" style="gap:8px"><button class="btn btn-p btn-sm" data-sok="${t.id}">${t.amount >= 0 ? 'وصلني المبلغ' : 'نعم، دفعته'}</button><button class="btn btn-bad btn-sm" data-sno="${t.id}">مب صحيح</button></div></div>`).join('')}
+${D.due.map(d => `<div class="row between wrapx" style="gap:8px;border-top:1px dashed var(--line);padding-top:8px"><span class="small"><b>${esc(d.name)}</b><br><span class="tiny muted">${countAr(d.n, 'طلب')} من ${dateAr(d.since)}</span></span><span class="row" style="gap:8px"><b class="num" style="color:${d.net >= 0 ? 'var(--g)' : 'var(--bad)'}">${d.net >= 0 ? 'لك' : 'عليك'} ${money(Math.abs(d.net))}</b>${d.whatsapp ? `<a class="btn btn-wa btn-sm" aria-label="كلّم ${esc(d.name)}" href="${waLink(d.whatsapp, `السلام عليكم، من ${X.S.name}. بخصوص حساب التوصيل: ${d.net >= 0 ? 'لي عندكم' : 'لكم عندي'} ${Math.abs(d.net)} درهم عن ${d.n} طلبات.`)}" target="_blank" rel="noopener">${ic('wa', 15)}</a>` : ''}</span></div>`).join('')}
+${old.length ? `<details><summary class="small">التسويات السابقة (${old.length})</summary><div class="col" style="gap:0;margin-top:6px">${old.map(t => `<div class="row between small" style="padding:7px 0;border-top:1px dashed var(--line)"><span>${esc(t.name)} · <span class="num">${money(Math.abs(t.amount))}</span><br><span class="tiny muted">${dateAr(t.at)} · ${esc(t.orders || '')}</span></span><span class="badge ${ST[t.status][1]}">${ST[t.status][0]}</span></div>`).join('')}</div></details>` : ''}
+<span class="tiny muted">المبلغ = اللي حصّله السايق من العميل ناقص أجرة التوصيل. ما يدخل في عدّ الصندوق إلا بعد ما تأكد إنه وصلك.</span></div>`;
+  const rep = async (id, ok, note, b) => { busy(b, true); const { error } = await sb.rpc('settle_reply', { p_id: +id, p_ok: ok, p_note: note }); busy(b, false); if (error) { toast(errMsg(error), true); return false; } toast(ok ? 'تأكد، ودخل في حسابك' : 'وصلهم اعتراضك'); el.innerHTML = ''; shipMoney(el); return true; };
+  $$('[data-sok]', el).forEach(b => b.onclick = async () => { const t = wait.find(x => x.id == b.dataset.sok); if (await confirmBox(`تأكد إن ${money(Math.abs(t.amount))} ${t.amount >= 0 ? 'وصلتك كاملة' : 'دفعتها كاملة'}؟`, 'نعم')) rep(t.id, true, null, b); });
+  $$('[data-sno]', el).forEach(b => b.onclick = () => {
+    const s = sheet('وش الغلط؟', `<form class="col" id="snf" style="gap:12px" novalidate><div class="field"><label class="label" for="snt">اكتب السبب للشركة</label><input class="input" id="snt" maxlength="200" placeholder="مثال: ما وصل المبلغ، أو ناقص 20 درهم"></div><div class="err" id="sne" role="alert"></div><button class="btn btn-p">أرسل</button></form>`);
+    $('#snf', s.body).onsubmit = async e => { e.preventDefault(); const v = $('#snt', s.body).value.trim(); if (v.length < 3) return $('#sne', s.body).textContent = 'اكتب السبب'; if (await rep(b.dataset.sno, false, v, e.submitter)) s.close(); };
+  });
+}
+// إرسال الطلب لشركة توصيل: الأسعار حسب منطقة العميل
+export async function shipTo(o, done, other) {
+  const [{ data: L, error }, { data: prev }] = await Promise.all([sb.rpc('ship_offers', { p_order: o.id }), sb.rpc('order_paid', { p_order: o.id })]);
+  if (error) return toast(errMsg(error), true);
+  const total = Number(o.subtotal || 0) + Number(o.delivery_fee || 0), rest = Math.max(0, r2(total - Number(prev || 0)));
+  if (!L.length) { const s = sheet('شركات التوصيل', `<div class="card empty"><b>ما فيه شركة توصل لهالمنطقة الحين</b>تقدر ترسل التفاصيل لموصّل تعرفه على الواتساب.<div style="margin-top:14px"><button class="btn btn-l" id="stO">أرسل على الواتساب</button></div></div>`); $('#stO', s.body).onclick = () => { s.close(); other(); }; return; }
+  const s = sheet('أرسل لشركة توصيل', `<form class="col" id="stp" style="gap:14px" novalidate><fieldset style="border:0;margin:0;padding:0"><legend class="label">اختر الشركة</legend><div class="col" style="gap:8px">${L.map((p, i) => `<label class="choice" style="align-items:center"><input type="radio" name="sp" value="${p.id}" ${i === 0 ? 'checked' : ''}><span class="grow col" style="gap:2px"><b style="font-size:14.5px">${esc(p.name)}</b><span class="tiny muted">${[p.done ? 'سلّمت ' + countAr(p.done, 'طلب') : 'جديدة عندنا', p.return_fee > 0 ? `الرجوع ${p.return_fee} درهم` : 'الرجوع بدون رسوم', p.note].filter(Boolean).map(esc).join(' · ')}</span></span><b class="num">${money(p.price)}</b></label>`).join('')}</div></fieldset>
+<span class="hint" style="margin-top:-6px">أجرة التوصيل عليك أنت، وتنخصم من المبلغ اللي يحصّله السايق.${Number(o.delivery_fee) ? ` العميل يدفع لك ${o.delivery_fee} درهم توصيل.` : ''}</span>
+<div class="field"><label class="label" for="stc">كم يحصّل السايق من العميل؟ (درهم)</label><input class="input" id="stc" inputmode="decimal" value="${rest}"><span class="hint">${Number(prev) ? `العميل دفع ${prev} من قبل، والباقي ${rest}.` : 'قيمة الطلب مع التوصيل.'} إذا العميل حوّل لك المبلغ، اكتب صفر.</span></div>
+<div class="field"><label class="label" for="stn">ملاحظة للسايق (اختياري)</label><input class="input" id="stn" maxlength="200" placeholder="مثال: كيكة، لا تنقلب"></div>
+<div class="note n-info small">إذا قبلت الشركة، يوصلها اسم العميل وجواله وعنوانه عشان توصل له.</div><div class="err" id="ste" role="alert"></div><button class="btn btn-p">${ic('truck', 18)} أرسل الطلب</button></form>`);
+  $('#stp', s.body).onsubmit = async e => {
+    e.preventDefault(); const v = parseNum($('#stc', s.body).value) ?? 0, p = L.find(x => x.id == $('[name=sp]:checked', s.body)?.value), er = $('#ste', s.body);
+    if (!p) return er.textContent = 'اختر الشركة'; if (!(v >= 0)) return er.textContent = 'اكتب المبلغ رقم';
+    busy(e.submitter, true); const { error } = await sb.rpc('ship_send', { p_order: o.id, p_partner: p.id, p_collect: v, p_price: p.price, p_note: $('#stn', s.body).value.trim() || null }); busy(e.submitter, false);
+    if (error) return er.textContent = errMsg(error); s.close(); toast('انرسل. أول ما ترد الشركة يوصلك تنبيه'); done();
+  };
+}
+export const shipStrip = (h, co) => {
+  const [l, c] = SHIP_ST[h.status];
+  return `<div class="card col" style="padding:10px 12px;gap:6px;box-shadow:none;background:var(--cream)"><div class="row wrapx" style="gap:8px">${ic('truck', 18)}<b class="grow small">${esc(co?.name || 'شركة التوصيل')}</b><span class="badge ${c}">${l}</span></div>
+<span class="tiny muted">أجرتها ${money(h.price)} · ${h.collected != null && h.status === 'delivered' ? 'حصّل السايق ' + money(h.collected) : h.collect > 0 ? 'السايق يحصّل ' + money(h.collect) : 'بدون تحصيل'}${h.driver_name ? ' · السايق ' + esc(h.driver_name) : ''}</span>${h.reason && ['failed', 'returned', 'rejected', 'cancelled'].includes(h.status) ? `<span class="small">${esc(h.reason)}</span>` : ''}
+${['sent', 'accepted', 'picked', 'failed'].includes(h.status) ? `<div class="row wrapx" style="gap:14px">${['sent', 'accepted'].includes(h.status) ? `<button class="link small" data-shx="${h.id}">ألغِ طلب التوصيل</button>` : ''}${co?.whatsapp ? `<a class="small" href="${waLink(co.whatsapp, 'السلام عليكم، بخصوص التوصيل')}" target="_blank" rel="noopener">${ic('wa', 14)} كلّم الشركة</a>` : ''}${h.driver_phone && h.status !== 'sent' ? `<a class="small" href="tel:+${esc(h.driver_phone)}">${ic('phone', 14)} السايق</a>` : ''}</div>` : ''}</div>`;
+};
 export async function channelBox(el, a, b, label) {
   const { data } = await sb.rpc('sales_by_channel', { p_from: a, p_to: b, ...inSup() });
   if (!el || !el.isConnected || !data?.length) return;
