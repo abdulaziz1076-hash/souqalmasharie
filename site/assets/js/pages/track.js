@@ -1,5 +1,5 @@
-import { sb, $, $$, esc, ic, chrome, qs, money, toast, sheet, errMsg, busy, waLink, normPhone, myOrders, me, ORDER_STATUS, FULFILL, CASE_KINDS, whenAr, dayAr, ago, stars, trackUrl, copy, confirmBox, setTitle, CONFIGURED, PUSH, RET_STATUS, myRole, planText, slotText, returnText, payNames, payChips, feeText } from '../core.js?v=46';
-import { gmaps } from '../map.js?v=46';
+import { sb, $, $$, esc, ic, chrome, qs, money, toast, sheet, errMsg, busy, waLink, normPhone, myOrders, me, ORDER_STATUS, FULFILL, CASE_KINDS, whenAr, dayAr, ago, stars, trackUrl, copy, confirmBox, setTitle, CONFIGURED, PUSH, RET_STATUS, myRole, planText, slotText, returnText, payNames, payChips, feeText, refsSheet } from '../core.js?v=47';
+import { gmaps } from '../map.js?v=47';
 
 chrome({ tab: 'orders', search: false });
 const app = $('#app');
@@ -146,6 +146,7 @@ ${O.review ? `<div class="card pad col" style="gap:6px"><b class="h3">تقييم
 ${O.items.map(i => `<div class="kv"><span>${esc(i.name)}${i.opt ? ` (${esc(i.opt)})` : ''} × ${i.qty}</span><span class="num">${i.price != null ? money(i.price * i.qty) : 'حسب الاتفاق'}</span></div>`).join('')}
 <div class="kv"><span>${FULFILL[O.fulfillment]}</span><span class="num">${O.fulfillment === 'delivery' ? feeText(O.fee) : ''}</span></div>
 <div class="kv tot"><span>الإجمالي</span><span class="num">${money(total)}${O.fee == null && O.fulfillment === 'delivery' ? ' + التوصيل' : ''}</span></div>
+${O.refs_n ? `<div class="kv"><span>صور أرفقتها</span><span>${(O.refs || []).length ? `<button class="link small" id="refs">شوفها (${O.refs_n})</button>` : O.refs_n}</span></div>` : ''}
 ${O.proposal_status === 'accepted' ? '<span class="tiny muted">المجموع بعد التعديل اللي وافقت عليه.</span>' : ''}
 <span class="tiny muted row" style="gap:4px">${ic('lock', 12)} السعر مقفول من وقت الطلب ${ago(O.created_at)}.</span>
 ${bad ? '' : `<div class="col" style="gap:6px;border-top:1px solid #EFEBE4;padding-top:10px;margin-top:6px"><b class="small">طرق الدفع عند المتجر</b>${payChips(O.store)}<span class="small muted" style="line-height:1.8">${payNames(O.store).length ? `${O.store.pay_note ? esc(O.store.pay_note) + '. ' : ''}تدفع للمتجر مباشرة، مو في الموقع.` : 'المتجر ما حددها للحين، اسأله قبل ما تدفع.'}</span></div>`}</div>
@@ -154,6 +155,7 @@ ${bad ? '' : `<div class="col" style="gap:6px;border-top:1px solid #EFEBE4;paddi
 </div>`;
 
   const act = async (fn, args, ok) => { const { error } = await sb.rpc(fn, { p_token: ref(), ...args }); if (error) return toast(errMsg(error), true); toast(ok); load(true); };
+  if ($('#refs')) $('#refs').onclick = () => refsSheet(O.refs);
   if ($('#cpTr')) $('#cpTr').onclick = () => copy(O.tracking_no, 'نسخنا رقم الشحنة');
   $('#cpLink').onclick = () => copy(trackUrl(token), 'نسخنا رابط الطلب');
   const rb = $('#retBtn'); if (rb) rb.onclick = async () => {

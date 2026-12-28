@@ -1,4 +1,4 @@
-import { $, ic, chrome } from '../core.js?v=46';
+import { $, ic, chrome } from '../core.js?v=47';
 
 chrome({ active: 'guide', tab: 'acct', search: false, ad: true });
 $('#app').innerHTML = `<div class="wrap col" style="padding-block:18px;gap:16px;max-width:820px">
@@ -8,8 +8,8 @@ $('#app').innerHTML = `<div class="wrap col" style="padding-block:18px;gap:16px;
 <section id="order" class="card pad col" style="gap:12px;scroll-margin-top:90px">
 <h2 class="h3">كيف تطلب من سوق المشاريع؟</h2>
 <div class="steps">
-<div class="step"><div><b>تصفح السوق وأضف للسلة</b><div class="small muted">ابحث باسم المنتج، أو اختر قسم وإمارة. تقدر تطلب من أكثر من متجر، وكل متجر يستلم طلبه لحاله.</div></div></div>
-<div class="step"><div><b>اختر طريقة الاستلام واكتب اسمك وجوالك</b><div class="small muted">استلام من الفرع، أو توصيل: تختار إمارتك وتكتب عنوانك أو ترسل موقعك، ويطلع لك السعر والأيام المتاحة. إذا المتجر ما حدد سعر التوصيل، تتفق معه أو ترسل سائق من عندك. ما تحتاج حساب.</div></div></div>
+<div class="step"><div><b>تصفح السوق وأضف للسلة</b><div class="small muted">ابحث باسم المنتج، أو اختر قسم وإمارة. إذا المنتج له أحجام، اختر الحجم ويطلع لك سعره. تقدر تطلب من أكثر من متجر، وكل متجر يستلم طلبه لحاله.</div></div></div>
+<div class="step"><div><b>اختر طريقة الاستلام واكتب اسمك وجوالك</b><div class="small muted">استلام من الفرع، أو توصيل: تختار إمارتك وتكتب عنوانك أو ترسل موقعك، ويطلع لك السعر والأيام المتاحة. إذا المتجر ما حدد سعر التوصيل، تتفق معه أو ترسل سائق من عندك. وفي متاجر الكيك والتصاميم تقدر ترفق صورة توضح طلبك. ما تحتاج حساب.</div></div></div>
 <div class="step"><div><b>المتجر يأكد ويحدد الموعد</b><div class="small muted">أغلب المشاريع المنزلية تحضّر بالطلب، فالمتجر يأكد أول. إذا ما رد خلال 24 ساعة، الطلب ينلغي تلقائياً.</div></div></div>
 <div class="step"><div><b>تابع طلبك خطوة بخطوة</b><div class="small muted">من رابط الطلب أو "طلباتي": مؤكد، قيد التحضير، جاهز، في الطريق، تم التسليم.</div></div></div>
 <div class="step"><div><b>قيّم، أو افتح مشكلة إذا صار شي</b><div class="small muted">التقييم بس من طلب مكتمل. وعندك 48 ساعة بعد الاستلام تفتح مشكلة، والمتجر يرد، وإذا ما انحلت تحولها للإدارة.</div></div></div>

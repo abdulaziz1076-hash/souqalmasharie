@@ -1,5 +1,5 @@
-import { sb, $, $$, esc, ic, chrome, money, moneyT, cart, toast, sheet, errMsg, busy, waLink, normPhone, localPhone, thumb, initial, siteUrl, track, MODES, FULFILL, ALLERGENS, myOrders, me, myRole, licBadge, CONFIGURED, exFor, kindOf, ABU, EMIRATES, regionName, emirateOf, feeFor, openInfo, deliveryDates, etaText, slotText, dayAr, payNames, payChips, canPickup, canDeliver, dlvUnset, feeText, pubRows } from '../core.js?v=46';
-import { gmaps } from '../map.js?v=46';
+import { sb, $, $$, esc, ic, chrome, money, moneyT, cart, toast, sheet, errMsg, busy, waLink, normPhone, localPhone, thumb, initial, siteUrl, track, MODES, FULFILL, ALLERGENS, myOrders, me, myRole, licBadge, CONFIGURED, exFor, kindOf, ABU, EMIRATES, regionName, emirateOf, feeFor, openInfo, deliveryDates, etaText, slotText, dayAr, payNames, payChips, canPickup, canDeliver, dlvUnset, feeText, pubRows, optPrice, optOk, dayFull } from '../core.js?v=47';
+import { gmaps } from '../map.js?v=47';
 
 chrome({ tab: 'cart', search: false });
 const app = $('#app');
@@ -19,7 +19,7 @@ async function load() {
   STORES = Object.fromEntries((st || []).map(s => [s.id, { ...s, claimed: s.claimed ?? !!s.owner_id }]));
   LIVE = Object.fromEntries((pr || []).map(p => [p.id, p]));
   if (role?.profile) { ME.name ||= role.profile.name || ''; ME.phone ||= localPhone(role.profile.phone); }
-  cart.save(items.map(i => LIVE[i.id] ? { ...i, name: LIVE[i.id].name, price: LIVE[i.id].price, img: (LIVE[i.id].images || [])[0] || '' } : i));
+  cart.save(items.map(i => LIVE[i.id] ? { ...i, name: LIVE[i.id].name, price: optPrice(LIVE[i.id], i.opts), img: (LIVE[i.id].images || [])[0] || '' } : i));
   draw();
 }
 
@@ -88,6 +88,35 @@ ${hasFood ? `<div class="note n-warn small row" style="gap:10px;align-items:flex
   bind();
 }
 
+// صور الطلب: تنضغط وتبقى على جهاز العميل، وتنرفع لما يرسل الطلب
+const REFS = {};
+const refsOf = sid => REFS[sid] ||= (() => { try { return JSON.parse(sessionStorage.getItem('sq_ref_' + sid) || '[]'); } catch { return []; } })();
+const refsSave = sid => { try { if (refsOf(sid).length) sessionStorage.setItem('sq_ref_' + sid, JSON.stringify(refsOf(sid))); else sessionStorage.removeItem('sq_ref_' + sid); } catch { } };
+const refsView = sid => refsOf(sid).map((u, i) => `<div class="t"><img src="${u}" alt="صورة ${i + 1}"><button type="button" data-refx="${i}" aria-label="شيل الصورة ${i + 1}">×</button></div>`).join('') + (refsOf(sid).length < 3 ? `<button type="button" class="t add" data-refa>${ic('image', 22)}<span>أضف صورة</span></button>` : '');
+function bindRefs(sid) {
+  const box = $(`[data-refs="${sid}"]`), inp = $(`[data-reff="${sid}"]`); if (!box) return;
+  const draw1 = () => { box.innerHTML = refsView(sid); bindRefs(sid); };
+  const a = $('[data-refa]', box); if (a) a.onclick = () => inp.click();
+  $$('[data-refx]', box).forEach(b => b.onclick = () => { refsOf(sid).splice(+b.dataset.refx, 1); refsSave(sid); draw1(); });
+  inp.onchange = async e => {
+    const L = [...e.target.files]; e.target.value = ''; if (!L.length) return;
+    if (L.length + refsOf(sid).length > 3) toast('الحد 3 صور لكل طلب', true);
+    if (a) { a.disabled = true; $('span', a).textContent = 'نجهزها…'; }
+    const { compress } = await import('../image.js?v=47');
+    for (const file of L.slice(0, 3 - refsOf(sid).length)) {
+      try { const { full } = await compress(file, { max: 1400, thumb: 0, limit: 450e3 }); refsOf(sid).push(await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(full); })); }
+      catch (er) { toast(errMsg(er), true); }
+    }
+    refsSave(sid); draw1();
+  };
+}
+async function refsUp(sid) {
+  const L = refsOf(sid); if (!L.length) return [];
+  const { data, error } = await sb.rpc('ref_ticket', { p_store: sid, p_n: L.length }); if (error) throw error;
+  await Promise.all(L.map(async (u, i) => { const b = await (await fetch(u)).blob(); const { error: e } = await sb.storage.from('refs').upload(data[i], b, { contentType: b.type, upsert: false }); if (e) throw e; }));
+  return data;
+}
+
 function locView() {
   return ME.loc ? `<div class="row card" style="padding:10px;gap:8px">${ic('pin', 18, 'style="color:var(--ok)"')}<span class="small grow">انضاف موقعك</span><a class="small" href="${esc(ME.loc)}" target="_blank" rel="noopener">عرض</a><button class="link small" id="locX">شيل</button></div>`
     : `<button class="btn btn-l btn-block" id="locBtn" type="button">${ic('locate', 18)} أرسل موقعي الحالي</button>`;
@@ -98,14 +127,16 @@ function calc(sid, list) {
   const name = s?.name || list[0].store_name;
   const total = list.reduce((a, i) => a + (i.price || 0) * i.qty, 0);
   const unpriced = list.some(i => i.price == null);
-  const gone = list.filter(i => !LIVE[i.id] || !LIVE[i.id].is_available || LIVE[i.id].stock === 0 || (LIVE[i.id].stock != null && LIVE[i.id].stock < i.qty));
+  const gone = list.filter(i => !LIVE[i.id] || !LIVE[i.id].is_available || !optOk(LIVE[i.id], i) || LIVE[i.id].stock === 0 || (LIVE[i.id].stock != null && LIVE[i.id].stock < i.qty));
   const closed = !s || s.mode === 'closed' || s.status !== 'active';
   const below = s?.min_order && !unpriced && total < s.min_order;
   const opts = s ? fulfillOpts(s) : [];
   const f = choiceOf(sid, s);
   const fee = s && f ? feeOf(s, total, f) : 0;
   const noArea = f === 'delivery' && s?.delivery_fees && (!ME.region || fee == null);
-  return { s, name, total, unpriced, gone, closed, below, opts, f, fee, noArea };
+  // الحد اليومي: اللي يختار يوم توصيل، الأيام المكتملة ما تطلع له. والباقي على اليوم
+  const full = !!s?.claimed && dayFull(s) && !(f === 'delivery' && planOf(s)?.m === 'self' && deliveryDates(s, ME.region, prepOf(list)).length);
+  return { s, name, total, unpriced, gone, closed, below, opts, f, fee, noArea, full };
 }
 
 function group(sid, list) {
@@ -119,7 +150,7 @@ function group(sid, list) {
     const lp = LIVE[i.id]; const bad = gone.includes(i);
     return `<div class="row pad" style="gap:12px;border-bottom:1px solid #F3EEE6;padding-block:12px">
 <a href="/product/${i.id}" style="width:60px;height:60px;border-radius:10px;overflow:hidden;background:var(--sand);flex:none;display:flex;align-items:center;justify-content:center;font-weight:800;color:#7A6A44;text-decoration:none">${i.img ? `<img src="${esc(thumb(i.img))}" alt="" loading="lazy" style="width:100%;height:100%;object-fit:cover" onerror="this.onerror=null;this.src='${esc(i.img)}'">` : initial(i.name)}</a>
-<div class="grow col" style="gap:3px"><strong class="clamp2" style="font-size:14px">${esc(i.name)}${i.opt ? ` <span class="badge b-new">${esc(i.opt)}</span>` : ''}</strong>
+<div class="grow col" style="gap:3px"><strong class="clamp2" style="font-size:14px">${esc(i.name)}</strong>${i.opt ? `<span class="small" style="color:var(--ink2)">${esc(i.opt)}</span>` : ''}
 <span class="small ${bad ? 'err' : 'muted'}">${bad ? (lp && lp.stock != null && lp.stock > 0 ? `متوفر ${lp.stock} بس` : 'غير متوفر الحين') : i.price != null ? money(i.price) : 'السعر حسب الطلب'}</span></div>
 <div class="qty"><button data-q="${esc(i.key)}" data-d="1" aria-label="زيادة">${ic('plus', 16)}</button><b class="num">${i.qty}</b><button data-q="${esc(i.key)}" data-d="-1" aria-label="${i.qty > 1 ? 'نقص' : 'حذف'}">${ic(i.qty > 1 ? 'minus' : 'trash', 16)}</button></div></div>`;
   }).join('')}</div>
@@ -131,11 +162,12 @@ ${opts.length ? `<fieldset style="border:0;padding:0;margin:0" class="col"><lege
     return `<label class="choice"><input type="radio" name="f${sid}" value="${k}" ${k === f ? 'checked' : ''}><span class="grow col" style="gap:2px"><b style="font-size:14px">${FULFILL[k]}</b><span class="small muted">${esc(d)}</span></span></label>`;
   }).join('')}</div></fieldset>${f === 'delivery' ? delivBox(sid, s, list, s.delivery_fees && ME.region && fee == null) : ''}` : s ? '<div class="note n-warn small">المتجر ما حدد طريقة الاستلام بعد. اسأله على واتساب.</div>' : ''}
 <div class="field"><label class="label" for="n${sid}">ملاحظات للمتجر</label><textarea class="textarea" id="n${sid}" maxlength="300" style="min-height:70px" placeholder="${esc(exFor(list.map(i => LIVE[i.id]?.category).find(Boolean) || s?.category).cart)}">${esc(note)}</textarea></div>
+${s?.claimed && s.ref_ok ? `<div class="field"><span class="label">صورة توضح طلبك <span class="small muted">(اختياري، حتى 3)</span></span><div class="thumbs" data-refs="${sid}">${refsView(sid)}</div><input type="file" accept="image/*" multiple hidden data-reff="${sid}"><span class="hint">مثلاً شكل التصميم اللي تبيه. يشوفها المتجر والإدارة بس، وتنحذف بعد 60 يوم من انتهاء الطلب.</span></div>` : ''}
 </div></section>`;
 }
 
 function sendCard(sid, list) {
-  const { s, name, total, unpriced, gone, closed, below, opts, f, fee, noArea } = calc(sid, list), oi = s ? openInfo(s.hours) : null;
+  const { s, name, total, unpriced, gone, closed, below, opts, f, fee, noArea, full } = calc(sid, list), oi = s ? openInfo(s.hours) : null;
   return `<section class="card pad col" style="gap:12px" id="o${sid}" aria-label="إرسال طلب ${esc(name)}"><h2 class="h3">${Object.keys(STORES).length > 1 ? `طلب ${esc(name)}` : 'الإجمالي'}</h2>
 <div class="col" style="gap:4px">
   <div class="kv"><span>المنتجات</span><span class="num">${!total && unpriced ? 'حسب الاتفاق' : money(total) + (unpriced ? ' + أصناف حسب الاتفاق' : '')}</span></div>
@@ -143,11 +175,12 @@ function sendCard(sid, list) {
   <div class="kv tot"><span>الإجمالي</span><span class="num">${!total && unpriced ? 'يحدده المتجر' : money(total + (fee || 0)) + (fee == null && f === 'delivery' && !noArea ? ' + التوصيل' : '')}</span></div>
 </div>
 ${oi && !oi.open && !closed ? `<div class="note n-gold small">${ic('clock', 14)} المتجر ${esc(oi.label)}. تقدر ترسل طلبك الحين، والمتجر يرد لما يفتح، ومهلة الـ 24 ساعة تبدأ من وقت الفتح.</div>` : ''}
+${full && !closed ? `<div class="note n-warn small">${ic('clock', 14)} <b>اكتملت طلبات اليوم عند هذا المتجر.</b> سلتك محفوظة، وتقدر ترسل طلبك بكرة${f === 'pickup' && s.delivery_plan ? '، أو تختار توصيل في يوم ثاني' : ''}.</div>` : ''}
 ${below ? `<div class="note n-warn small">أقل طلب عند هذا المتجر ${money(s.min_order)}</div>` : ''}
 ${closed ? `<div class="note n-bad small">${s ? 'المتجر مغلق مؤقتاً وما يستقبل طلبات.' : 'المتجر غير متاح حالياً.'}</div>`
       : `${payNames(s).length ? `<div class="note n-info small col" style="gap:6px"><b>طرق الدفع عند المتجر</b>${payChips(s)}<span>${s.pay_note ? esc(s.pay_note) + '. ' : ''}تدفع للمتجر مباشرة بعد ما يأكد طلبك.</span></div>` : `<div class="note n-info small">المتجر ما حدد طرق الدفع للحين. اسأله على الواتساب قبل ما تدفع.</div>`}<label class="check small"><input type="checkbox" data-agree="${sid}"><span>قريت <a href="/store/${encodeURIComponent(s.slug)}?to=policy" target="_blank" rel="noopener">سياسة المتجر</a>، وفاهم إن الدفع مع المتجر مباشرة والسعر ينقفل وقت الطلب.</span></label>
 ${s.claimed ? '' : `<div class="note n-gold small">${ic('wa', 14)} هذا المتجر يستقبل طلباته على الواتساب. نجهز لك رسالة الطلب كاملة، وأنت تضغط إرسال.</div>`}
-${!s.claimed && !s.whatsapp ? '<div class="note n-warn small">المتجر ما فعّل استقبال الطلبات للحين. احفظه في المفضلة وارجع له قريب.</div>' : `<button class="btn ${s.claimed ? 'btn-p' : 'btn-wa'} btn-block" data-send="${sid}" ${gone.length || below || !opts.length || (noArea && ME.region) ? 'disabled' : ''} style="min-height:54px;font-size:16px">${s.claimed ? `أرسل الطلب لـ ${esc(name)}` : `${ic('wa', 20)} أرسل الطلب على الواتساب`}</button>`}
+${!s.claimed && !s.whatsapp ? '<div class="note n-warn small">المتجر ما فعّل استقبال الطلبات للحين. احفظه في المفضلة وارجع له قريب.</div>' : `<button class="btn ${s.claimed ? 'btn-p' : 'btn-wa'} btn-block" data-send="${sid}" ${gone.length || below || full || !opts.length || (noArea && ME.region) ? 'disabled' : ''} style="min-height:54px;font-size:16px">${s.claimed ? `أرسل الطلب لـ ${esc(name)}` : `${ic('wa', 20)} أرسل الطلب على الواتساب`}</button>`}
 ${gone.length ? '<span class="tiny err" style="text-align:center">فيه منتج غير متوفر. احذفه أو قلل الكمية عشان ترسل.</span>' : ''}`}
 </section>`;
 }
@@ -163,6 +196,7 @@ function bind() {
   $$('.days input').forEach(x => x.onchange = () => { DATES[x.name.slice(1)] = x.value; });
   if ($('#cwhen')) { $('#cwhen').value = ME.when; $('#cwhen').oninput = e => ME.when = e.target.value.trim(); }
   bindLoc();
+  $$('[data-refs]').forEach(b => bindRefs(+b.dataset.refs));
   $$('[data-send]').forEach(b => b.onclick = () => send(+b.dataset.send, b));
 
 }
@@ -180,13 +214,13 @@ function bindLoc() {
 }
 
 // رسالة الطلب الكاملة للواتساب
-function waText(s, lines, { f, note, when, date, number = '', subtotal, fee, priced }) {
+function waText(s, lines, { f, note, when, date, refs = 0, number = '', subtotal, fee, priced }) {
   return [`السلام عليكم ${s.name}،`, number ? 'وصلكم طلب جديد من سوق المشاريع' : 'أبي أطلب من متجركم في سوق المشاريع:', !!number && `رقم الطلب: ${number}`, '',
     ...lines.map(l => `• ${l.qty} × ${l.name}${l.opt ? ` (${l.opt})` : ''}${l.price != null ? ` - ${moneyT(l.price)}` : ''}`), '',
     `مجموع المنتجات: ${!subtotal && !priced ? 'حسب الاتفاق' : moneyT(subtotal) + (priced ? '' : ' + أصناف حسب الاتفاق')}`,
     `الاستلام: ${FULFILL[f]}`, f === 'delivery' && `رسوم التوصيل: ${fee == null ? 'على العميل، نتفق عليها' : fee > 0 ? moneyT(fee) : 'مجاني'}`,
     !!payNames(s).length && `طرق الدفع المتوفرة عندكم: ${payNames(s).join('، ')}`, `الاسم: ${ME.name}`, !number && `الجوال: ${localPhone(normPhone(ME.phone))}`,
-    f === 'delivery' && `العنوان: ${[regionName(ME.region || ''), ME.area].filter(Boolean).join('، ')}`, !!date && `يوم التوصيل: ${dayAr(date)}`, !!when && `الوقت المفضل: ${when}`, !!note && `ملاحظات: ${note}`,
+    f === 'delivery' && `العنوان: ${[regionName(ME.region || ''), ME.area].filter(Boolean).join('، ')}`, !!date && `يوم التوصيل: ${dayAr(date)}`, !!when && `الوقت المفضل: ${when}`, !!note && `ملاحظات: ${note}`, refs > 0 && 'مرفق صورة توضح الطلب، تلقاها في لوحة المتجر',
     f === 'delivery' && !!ME.loc && `موقعي: ${ME.loc}`, '', number ? `أكدوا الطلب وحددوا الموعد من لوحة المتجر:\n${siteUrl()}dashboard/orders` : 'متوفر؟ ومتى يجهز؟'].filter(x => x === '' || x).join('\n');
 }
 // متجر ما استلمه صاحبه للحين: الطلب يروح له على الواتساب مباشرة، وما نسجله عندنا لأن ما فيه أحد يشوفه
@@ -215,16 +249,21 @@ async function send(sid, btn) {
   const when = f === 'pickup' || !plan ? ME.when : '';
   if (!s.claimed) return viaWa(s, sid, list, f, { note, when, date });
   busy(btn, true, 'نرسل طلبك…');
+  let refs = [];
+  if (s.ref_ok && refsOf(sid).length) {
+    try { refs = await refsUp(sid); }
+    catch (er) { busy(btn, false); toast(/too_many_tries|refs_off|store_unavailable/.test(er.message) ? errMsg(er) : 'ما قدرنا نرفع الصورة، فما أرسلنا الطلب. جرّب مرة ثانية أو شيل الصورة', true); return; }
+  }
   const { data, error } = await sb.rpc('place_order', {
     p_store: sid, p_items: list.map(i => ({ id: i.id, qty: i.qty, opt: i.opt, opts: i.opts || null })), p_phone: phone, p_name: ME.name,
-    p_area: f === 'delivery' ? ME.area || null : null, p_fulfillment: f, p_preferred: when || null, p_note: note || null, p_location: f === 'delivery' ? ME.loc || null : null, p_emirate: f === 'delivery' ? ME.region || null : null, ...(date ? { p_date: date } : {})
+    p_area: f === 'delivery' ? ME.area || null : null, p_fulfillment: f, p_preferred: when || null, p_note: note || null, p_location: f === 'delivery' ? ME.loc || null : null, p_emirate: f === 'delivery' ? ME.region || null : null, ...(date ? { p_date: date } : {}), ...(refs.length ? { p_refs: refs } : {})
   });
   busy(btn, false);
-  if (error) { toast(errMsg(error), true); if (/product_unavailable|out_of_stock|bad_delivery_date|no_delivery_area|store_unclaimed/.test(error.message)) load(); return; }
+  if (error) { toast(errMsg(error), true); if (/product_unavailable|out_of_stock|bad_delivery_date|no_delivery_area|store_unclaimed|day_full|date_full|option_required/.test(error.message)) load(); return; }
   track(sid, 'order');
   myOrders.add({ token: data.token, key: data.key, number: data.number, store_name: data.store_name });
-  cart.clearStore(sid); sessionStorage.removeItem('sq_note_' + sid);
-  const msg = waText(s, data.lines, { f, note, when, date, number: data.number, subtotal: data.subtotal, fee: data.fee, priced: data.priced });
+  cart.clearStore(sid); sessionStorage.removeItem('sq_note_' + sid); REFS[sid] = []; refsSave(sid);
+  const msg = waText(s, data.lines, { f, note, when, date, refs: refs.length, number: data.number, subtotal: data.subtotal, fee: data.fee, priced: data.priced });
   const sh = sheet('وصل طلبك', `<div class="col" style="gap:14px;text-align:center">
 <span style="margin:auto;width:64px;height:64px;border-radius:50%;background:var(--okb);color:var(--ok);display:flex;align-items:center;justify-content:center">${ic('check', 32)}</span>
 <div><div class="muted small">رقم طلبك</div><b style="font-size:26px;color:var(--g)" class="num">${esc(data.number)}</b></div>

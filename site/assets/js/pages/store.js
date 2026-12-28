@@ -1,5 +1,5 @@
-import { sb, $, $$, esc, ic, chrome, money, img, initial, tint, cart, toast, sheet, share, track, waLink, qs, catName, loadCats, MODES, visitor, errMsg, busy, storeUrl, setTitle, prodCard, bindAdds, favBtn, bindFavs, licBadge, levelBadge, stars, productUrl, CONFIGURED, countAr, pathParam, openInfo, DAYS_AR, timeAr, returnText, payText, payNames, deliveryHtml, pageData, skelCards, dlvHead, matchAr } from '../core.js?v=46';
-import { showMap, gmaps } from '../map.js?v=46';
+import { sb, $, $$, esc, ic, chrome, money, img, initial, tint, cart, toast, sheet, share, track, waLink, qs, catName, loadCats, MODES, visitor, errMsg, busy, storeUrl, setTitle, prodCard, bindAdds, favBtn, bindFavs, licBadge, levelBadge, stars, productUrl, CONFIGURED, countAr, pathParam, openInfo, DAYS_AR, timeAr, returnText, payText, payNames, deliveryHtml, pageData, skelCards, dlvHead, matchAr, dayFull } from '../core.js?v=47';
+import { showMap, gmaps } from '../map.js?v=47';
 
 chrome({ active: 'market', tab: 'market', search: false });
 const app = $('#app');
@@ -54,7 +54,7 @@ function render() {
       <span style="width:78px;height:78px;border-radius:50%;border:4px solid #fff;background:var(--g);color:var(--gold);font-size:30px;font-weight:800;display:flex;align-items:center;justify-content:center;overflow:hidden;flex:none;margin-top:-36px;box-shadow:0 4px 12px rgba(0,0,0,.1)">${S.logo_url ? `<img src="${esc(S.logo_url)}" alt="شعار ${esc(S.name)}" style="width:100%;height:100%;object-fit:cover">` : initial(S.name)}</span>
       <div class="grow col" style="gap:6px">
         <h1 class="h2" style="line-height:1.35">${esc(S.name)}</h1>
-        <div class="row wrapx" style="gap:6px">${licBadge(lic)}${levelBadge(S.level)}${rating ? `<span class="badge b-gold">${ic('star', 12, 'fill="currentColor"')} ${rating} (${S.rating_count})</span>` : ''}${S.is_featured ? '<span class="badge b-feat">مميز</span>' : ''}<span class="badge ${mode[1]}">${mode[0]}</span><span class="small muted">${esc(catName(S.category))}</span></div>
+        <div class="row wrapx" style="gap:6px">${licBadge(lic)}${levelBadge(S.level)}${rating ? `<span class="badge b-gold">${ic('star', 12, 'fill="currentColor"')} ${rating} (${S.rating_count})</span>` : ''}${S.is_featured ? '<span class="badge b-feat">مميز</span>' : ''}${dayFull(S) && S.mode !== 'closed' ? '<span class="badge b-warn">اكتملت طلبات اليوم</span>' : `<span class="badge ${mode[1]}">${mode[0]}</span>`}<span class="small muted">${esc(catName(S.category))}</span></div>
       </div>
     </div>
     ${S.tagline ? `<p class="lead" style="margin:0">${esc(S.tagline)}</p>` : ''}

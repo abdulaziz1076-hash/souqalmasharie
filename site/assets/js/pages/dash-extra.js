@@ -1,5 +1,5 @@
 // أجزاء اللوحة اللي ما تتحمل إلا وقت الحاجة: الفواتير، حركة المخزون، الموظفين، شكل الفاتورة، والإعدادات
-import { sb, $, $$, esc, ic, n, money, ago, dateAr, toast, sheet, confirmBox, busy, errMsg, waLink, normPhone, copy, siteUrl, countAr, FIN_METHODS, DH, parseNum } from '../core.js?v=46';
+import { sb, $, $$, esc, ic, n, money, ago, dateAr, toast, sheet, confirmBox, busy, errMsg, waLink, normPhone, copy, siteUrl, countAr, FIN_METHODS, DH, parseNum, optGroups, pricedGroup } from '../core.js?v=47';
 
 let X; // سياق اللوحة: المتجر والصلاحيات وأدوات العرض
 export const init = ctx => { X = ctx; };
@@ -175,19 +175,21 @@ ${vat ? `<div class="field"><label class="label" for="nv">الرقم الضري�
   const tot = () => r2(sub() - (num(g('#nx').value) || 0) + (num(g('#nf').value) || 0));
   const total = () => { const t = tot(), p = num(g('#nd').value) || 0; g('#ntot').textContent = money(Math.max(0, t)); g('#nok').textContent = st.pay === 'full' ? 'أصدرها واستلمت المبلغ' : st.pay === 'part' ? `أصدرها${p && p < t ? ` (باقي ${money(r2(t - p))})` : ''}` : 'أصدرها غير مدفوعة'; };
   const list = () => {
-    g('#nl').innerHTML = st.items.map((i, k) => `<div class="card" style="padding:10px;box-shadow:none"><div class="row between" style="gap:8px"><b class="small" style="min-width:0">${esc(i.name)}${i.stock != null ? ` <span class="tiny muted">(عندك ${i.stock})</span>` : ''}</b><button type="button" class="ibtn" style="width:34px;height:34px;flex:none" data-del="${k}" aria-label="شيل ${esc(i.name)}">${ic('trash', 16)}</button></div>
+    g('#nl').innerHTML = st.items.map((i, k) => `<div class="card" style="padding:10px;box-shadow:none"><div class="row between" style="gap:8px"><b class="small" style="min-width:0">${esc(i.name)}${i.opt ? ` <span class="badge b-new">${esc(i.opt)}</span>` : ''}${i.stock != null ? ` <span class="tiny muted">(عندك ${i.stock})</span>` : ''}</b><button type="button" class="ibtn" style="width:34px;height:34px;flex:none" data-del="${k}" aria-label="شيل ${esc(i.name)}">${ic('trash', 16)}</button></div>
 <div class="row" style="gap:10px;margin-top:8px"><span class="row" style="gap:0;border:1px solid var(--line2);border-radius:10px"><button type="button" class="link" style="padding:9px 13px" data-q="${k}" data-d="1" aria-label="زيد">${ic('plus', 15)}</button><b class="num" style="min-width:26px;text-align:center">${i.qty}</b><button type="button" class="link" style="padding:9px 13px" data-q="${k}" data-d="-1" aria-label="نقص">${ic('minus', 15)}</button></span><span class="row grow" style="gap:6px;min-width:0"><input class="input" style="min-width:0" inputmode="decimal" data-px="${k}" value="${i.price ?? ''}" placeholder="السعر" aria-label="سعر ${esc(i.name)}"><span class="muted">${DH}</span></span></div></div>`).join('');
     $$('[data-del]', B).forEach(b => b.onclick = () => { st.items.splice(+b.dataset.del, 1); list(); });
     $$('[data-q]', B).forEach(b => b.onclick = () => { const i = st.items[+b.dataset.q]; i.qty = Math.max(1, Math.min(i.stock ?? 1000, i.qty + +b.dataset.d)); list(); });
     $$('[data-px]', B).forEach(b => b.oninput = () => { st.items[+b.dataset.px].price = b.value; total(); });
     total();
   };
-  const add = i => { const e = i.id && st.items.find(x => x.id === i.id); if (e) e.qty = Math.min(e.stock ?? 1000, e.qty + 1); else st.items.push({ qty: 1, ...i }); g('#nq').value = ''; g('#nr').hidden = true; list(); if (i.price == null) setTimeout(() => $$('[data-px]', B).pop()?.focus(), 20); };
+  const add = i => { const e = i.id && st.items.find(x => x.id === i.id && (x.opt || '') === (i.opt || '')); if (e) e.qty = Math.min(e.stock ?? 1000, e.qty + 1); else st.items.push({ qty: 1, ...i }); g('#nq').value = ''; g('#nr').hidden = true; list(); if (i.price == null) setTimeout(() => $$('[data-px]', B).pop()?.focus(), 20); };
   const find = () => {
-    const q = g('#nq').value.trim(), L = P.filter(p => !q || p.name.includes(q)).slice(0, 12);
-    g('#nr').innerHTML = L.map(p => `<button type="button" class="row between" data-ad="${p.id}" ${p.stock === 0 ? 'disabled' : ''} style="width:100%;padding:11px 12px;border:0;border-bottom:1px solid var(--line);background:none;text-align:right;gap:8px;cursor:pointer;${p.stock === 0 ? 'opacity:.5' : ''}"><span class="small" style="min-width:0">${esc(p.name)}</span><span class="tiny muted" style="flex:none">${p.stock === 0 ? 'نفدت' : p.price != null ? money(p.price) : 'بدون سعر'}</span></button>`).join('') + (q.length > 1 ? `<button type="button" data-free style="width:100%;padding:11px 12px;border:0;background:#F2F8F4;color:var(--g);font-weight:800;text-align:right;cursor:pointer">${ic('plus', 14)} أضف "${esc(q)}" كصنف جديد</button>` : '');
+    // المنتج اللي له سعر لكل اختيار: كل اختيار سطر بسعره
+    const all = P.flatMap(p => { const k = pricedGroup(p); if (k < 0) return [p]; const o = optGroups(p)[k]; return o.v.map(v => ({ ...p, opt: `${o.n}: ${v}`, price: Number(o.p[v]) })); });
+    const q = g('#nq').value.trim(), L = all.filter(p => !q || p.name.includes(q)).slice(0, 12);
+    g('#nr').innerHTML = L.map((p, ix) => `<button type="button" class="row between" data-ad="${ix}" ${p.stock === 0 ? 'disabled' : ''} style="width:100%;padding:11px 12px;border:0;border-bottom:1px solid var(--line);background:none;text-align:right;gap:8px;cursor:pointer;${p.stock === 0 ? 'opacity:.5' : ''}"><span class="small" style="min-width:0">${esc(p.name)}${p.opt ? ` <span class="muted">(${esc(p.opt)})</span>` : ''}</span><span class="tiny muted" style="flex:none">${p.stock === 0 ? 'نفدت' : p.price != null ? money(p.price) : 'بدون سعر'}</span></button>`).join('') + (q.length > 1 ? `<button type="button" data-free style="width:100%;padding:11px 12px;border:0;background:#F2F8F4;color:var(--g);font-weight:800;text-align:right;cursor:pointer">${ic('plus', 14)} أضف "${esc(q)}" كصنف جديد</button>` : '');
     g('#nr').hidden = !g('#nr').innerHTML;
-    $$('[data-ad]', B).forEach(b => b.onclick = () => { const p = P.find(x => x.id === b.dataset.ad); add({ id: p.id, name: p.name, price: p.price, stock: p.stock }); });
+    $$('[data-ad]', B).forEach(b => b.onclick = () => { const p = L[+b.dataset.ad]; add({ id: p.id, name: p.name, price: p.price, stock: p.stock, ...(p.opt ? { opt: p.opt } : {}) }); });
     const f = g('[data-free]'); if (f) f.onclick = () => add({ name: q, price: null });
   };
   g('#nq').oninput = find; g('#nq').onfocus = find; g('#nq').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); (g('[data-ad]:not([disabled])') || g('[data-free]'))?.click(); } };
@@ -212,7 +214,7 @@ ${vat ? `<div class="field"><label class="label" for="nv">الرقم الضري�
     const name = g('#nn').value.trim(), ph = g('#nh').value.trim();
     if (st.pay !== 'full' && (name.length < 2 || !ph)) return er('اكتب اسم العميل وجواله، لأن عليه باقي');
     er(''); const b = g('#nok'); busy(b, true);
-    const { data: v, error } = await sb.rpc('create_invoice', { p_items: st.items.map(i => ({ id: i.id || null, name: i.name, qty: i.qty, price: num(i.price) })), p_channel: st.ch, p_pay: st.pay, p_paid: st.pay === 'part' ? paid : null, p_method: g('#nm').value, p_customer: name || null, p_phone: ph ? normPhone(ph) : null,
+    const { data: v, error } = await sb.rpc('create_invoice', { p_items: st.items.map(i => ({ id: i.id || null, name: i.name, qty: i.qty, price: num(i.price), ...(i.opt ? { opt: i.opt } : {}) })), p_channel: st.ch, p_pay: st.pay, p_paid: st.pay === 'part' ? paid : null, p_method: g('#nm').value, p_customer: name || null, p_phone: ph ? normPhone(ph) : null,
       p_discount: num(g('#nx').value) || 0, p_fee: num(g('#nf').value) || 0, p_note: g('#no').value.trim() || null, p_date: g('#nt').value || null, p_due: st.pay === 'full' ? null : g('#nu').value || null, p_trn: vat ? g('#nv').value.trim() || null : null, p_address: vat ? g('#na').value.trim() || null : null, p_key: st.key, p_force: st.force });
     busy(b, false);
     if (error) {

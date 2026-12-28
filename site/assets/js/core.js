@@ -1,6 +1,6 @@
 // سوق المشاريع — الأساسيات المشتركة لكل الصفحات (النسخة 2.1)
-import { createClient } from '../vendor/supabase.js?v=46';
-import * as CFG from './config.js?v=46';
+import { createClient } from '../vendor/supabase.js?v=47';
+import * as CFG from './config.js?v=47';
 const { SUPABASE_URL, SUPABASE_ANON_KEY, SUPPORT_WHATSAPP, SUPPORT_EMAIL, SITE_URL, ADSENSE_CLIENT, GOOGLE_LOGIN } = CFG;
 // أي شي ثانوي (إحصائيات، إعلانات، تخزين) ينتظر لين تخلص الصفحة، عشان ما يبطّئ أول فتحة
 export const later = (fn, ms = 1500) => { const go = () => setTimeout(() => (window.requestIdleCallback || setTimeout)(fn), ms); document.readyState === 'complete' ? go() : addEventListener('load', go, { once: true }); };
@@ -149,6 +149,19 @@ export const EX = {
 export const exFor = cat => EX[kindOf(cat)];
 // خيارات المنتج: مجموعات (الحجم، النكهة…) والعميل يختار وحدة من كل مجموعة
 export const optGroups = p => Array.isArray(p?.option_groups) && p.option_groups.length ? p.option_groups.filter(g => g?.v?.length) : (p?.option_values || []).length ? [{ n: p.option_name || 'النوع', v: p.option_values }] : [];
+// خيار واحد ممكن يحدد السعر (مثل الحجم): g.p = { الاختيار: سعره }
+export const pricedGroup = p => optGroups(p).findIndex(g => g.p);
+export const priceFrom = p => p?.from ?? optGroups(p).some(g => g.p && new Set(Object.values(g.p).map(Number)).size > 1);
+export function optPrice(p, picks) {
+  const i = pricedGroup(p), v = i < 0 ? null : optGroups(p)[i].p[picks?.[i]];
+  return v != null ? Number(v) : p.price;
+}
+export const priceHtml = p => `${priceFrom(p) ? '<span class="small" style="font-weight:400">من</span> ' : ''}${money(p.price)}`;
+// الاختيارات اللي في السلة للحين موجودة عند المتجر؟
+export const optOk = (p, i) => { const g = optGroups(p); return !g.length || !i.opts || (i.opts.length === g.length && g.every((x, k) => x.v.includes(i.opts[k]))); };
+// الحد اليومي للطلبات: اكتمل اليوم؟
+export const dubaiDay = () => new Date(Date.now() + 4 * 3600e3).toISOString().slice(0, 10);
+export const dayFull = s => !!(s && (s.full ?? (s.full_days || []).includes(dubaiDay())));
 export const optLabel = (groups, picks) => groups.map((g, i) => `${g.n}: ${picks[i]}`).join(' · ');
 // شو ناقص في المنتج عشان يقدر العميل يختار ويطلب
 export function missingInfo(p, cat) {
@@ -210,6 +223,9 @@ const ERR = {
   too_many_noshows: 'رقمك عليه أكثر من طلب ما انستلم، فالطلب متوقف مؤقتاً. تواصل مع الدعم',
   below_min: 'طلبك أقل من الحد الأدنى للمتجر', order_not_found: 'ما لقينا الطلب. تأكد من الرقم والجوال',
   cannot_cancel: 'ما تقدر تلغي بعد ما أكد المتجر. تواصل معه', no_proposal: 'ما فيه تعديل ينتظر الرد',
+  one_priced_option: 'السعر يتحدد من خيار واحد بس (مثل الحجم)', bad_option_price: 'اكتب سعر لكل اختيار، رقم أكبر من صفر',
+  day_full: 'اكتملت طلبات اليوم عند هذا المتجر. جرّب بكرة، وسلتك محفوظة', date_full: 'اكتملت طلبات هذا اليوم. اختر يوم ثاني', stores_day_cap_ok: 'حد الطلبات لازم يكون بين 1 و500',
+  refs_off: 'هذا المتجر ما يستقبل صور مع الطلب', bad_ref: 'ما قدرنا نرفق الصورة. شيلها وأضفها مرة ثانية',
   view_only: 'هذا الرابط للمشاهدة بس. افتح الطلب من الجهاز اللي طلبت منه، أو من حسابك', agreed_price: 'اتفقت مع المتجر على سعر لهذا الطلب. كلمه إذا تبي تغير الكمية',
   own_store: 'ما تقدر تقيّم متجرك', review_limit: 'قيّمت هذا المتجر اليوم. جرّب بكرة', too_many_open: 'عندك 3 طلبات عند هذا المتجر تنتظر رده. انتظر رده أو ألغ واحد منها',
   too_many_orders: 'وصلت الحد لعدد الطلبات. جرّب بعد شوي', bad_location: 'رابط الموقع غير صحيح. اضغط "أرسل موقعي الحالي" من جديد',
@@ -466,6 +482,15 @@ export function img(u, alt, { sizes = '(min-width:1100px) 25vw, 50vw', cls = '',
 }
 export const initial = name => esc((String(name || '؟').trim()[0]) || '؟');
 
+// ---------- صور الطلب (مخزن خاص، والرابط يشتغل 10 دقايق) ----------
+export async function refsSheet(paths) {
+  const s = sheet('صور الطلب', `<div class="col" style="gap:12px" id="refB"><div class="sk" style="height:220px"></div></div>`);
+  const u = await Promise.all(paths.map(p => sb.storage.from('refs').createSignedUrl(p, 600).then(r => r.data?.signedUrl).catch(() => null)));
+  const ok = u.filter(Boolean);
+  $('#refB', s.body).innerHTML = (ok.length ? ok.map((x, i) => `<a href="${esc(x)}" target="_blank" rel="noopener" style="display:block"><img src="${esc(x)}" alt="صورة ${i + 1} من العميل" style="width:100%;border-radius:12px;border:1px solid var(--line)"></a>`).join('') : '<div class="note n-warn small">الصور ما عادت متوفرة. نحذفها بعد 60 يوم من انتهاء الطلب.</div>')
+    + (ok.length ? '<span class="tiny muted">اضغط الصورة تفتح كاملة. تنحذف بعد 60 يوم من انتهاء الطلب.</span>' : '');
+}
+
 // ---------- تنبيهات ونوافذ ----------
 export function toast(msg, bad = false) {
   $$('.toast').forEach(t => t.remove());
@@ -656,11 +681,11 @@ export function prodCard(p, { sizes = '(min-width:1100px) 22vw, (min-width:700px
   return `<article class="card pcard">
 <a class="im" href="${productUrl(p.id)}" aria-label="${esc(p.name)}">${p.img ? img(p.img, p.name, { small: true, eager }) : `<span class="ph" style="background:${tint(s.id)}">${initial(p.name)}</span>`}</a>
 ${favBtn('product', p.id, p.name)}
-<div class="ptags">${off ? `<span class="badge b-gold">خصم ${off}%</span>` : isOffer(p) ? `<span class="badge b-gold">${ic('gift', 12)} عرض</span>` : ''}${p.prep_days > 0 ? `<span class="badge b-gold">${ic('clock', 12)} طلب مسبق</span>` : s.mode !== 'closed' && !soldOut ? '<span class="badge b-ok">متوفر اليوم</span>' : ''}</div>
+<div class="ptags">${off ? `<span class="badge b-gold">خصم ${off}%</span>` : isOffer(p) ? `<span class="badge b-gold">${ic('gift', 12)} عرض</span>` : ''}${p.prep_days > 0 ? `<span class="badge b-gold">${ic('clock', 12)} طلب مسبق</span>` : s.mode !== 'closed' && !soldOut ? (dayFull(s) ? '<span class="badge b-warn">اكتملت طلبات اليوم</span>' : '<span class="badge b-ok">متوفر اليوم</span>') : ''}</div>
 ${soldOut ? '<span class="soldout">نفدت الكمية</span>' : ''}
 <div class="bd"><a href="${productUrl(p.id)}" class="nm clamp2">${esc(p.name)}</a>
 ${showStore ? `<a href="/store/${encodeURIComponent(s.slug)}" class="tiny muted clamp1" style="text-decoration:none">${esc(s.name)} · ${esc(s.emirate)}</a>` : ''}
-<div class="row between" style="margin-top:auto;gap:6px"><span><span class="price">${p.price != null ? money(p.price) : '<span class="small">اسأل عن السعر</span>'}</span>${off ? ` <span class="oldp">${money(p.old_price)}</span>` : ''}</span>
+<div class="row between" style="margin-top:auto;gap:6px"><span><span class="price">${p.price != null ? priceHtml(p) : '<span class="small">اسأل عن السعر</span>'}</span>${off ? ` <span class="oldp">${money(p.old_price)}</span>` : ''}</span>
 ${s.mode === 'closed' || soldOut ? '' : needsOpt ? `<a class="addb" href="${productUrl(p.id)}" aria-label="اختر نوع ${esc(p.name)}">${ic('plus', 18)}</a>` : `<button class="addb" data-add="${p.id}" aria-label="أضف ${esc(p.name)} للسلة">${ic('plus', 18)}</button>`}</div></div></article>`;
 }
 // يختار أولوية الصورة حسب ترتيب البطاقة في الشاشة
@@ -936,7 +961,7 @@ export function deliveryDates(s, region, prep = 0, max = 6) {
   const from = Math.max(lead + (cut && hm >= cut ? 1 : 0), prep), out = [];
   for (let i = from; i <= 60 && out.length < max; i++) {
     const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + i));
-    if ((p.d || []).includes(d.getUTCDay())) out.push({ iso: d.toISOString().slice(0, 10), day: i === 0 ? 'اليوم' : i === 1 ? 'بكرة' : DAYS_AR[d.getUTCDay()], date: d.toLocaleDateString('ar-AE', { day: 'numeric', month: 'long', timeZone: 'UTC' }) });
+    if ((p.d || []).includes(d.getUTCDay()) && !(s.full_days || []).includes(d.toISOString().slice(0, 10))) out.push({ iso: d.toISOString().slice(0, 10), day: i === 0 ? 'اليوم' : i === 1 ? 'بكرة' : DAYS_AR[d.getUTCDay()], date: d.toLocaleDateString('ar-AE', { day: 'numeric', month: 'long', timeZone: 'UTC' }) });
   }
   return out;
 }

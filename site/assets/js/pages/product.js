@@ -1,4 +1,4 @@
-import { sb, $, $$, esc, ic, chrome, qs, money, img, thumb, initial, tint, cart, toast, sheet, share, track, waLink, visitor, errMsg, busy, storeUrl, setTitle, prodCard, bindAdds, favBtn, bindFavs, licBadge, levelBadge, stars, ALLERGENS, dayAr, optGroups, optLabel, exFor, kindOf, CONFIGURED, pathParam, returnText, payText, isOffer, deliveryHtml, pageData, dlvHead } from '../core.js?v=46';
+import { sb, $, $$, esc, ic, chrome, qs, money, img, thumb, initial, tint, cart, toast, sheet, share, track, waLink, visitor, errMsg, busy, storeUrl, setTitle, prodCard, bindAdds, favBtn, bindFavs, licBadge, levelBadge, stars, ALLERGENS, dayAr, optGroups, optLabel, exFor, kindOf, CONFIGURED, pathParam, returnText, payText, isOffer, deliveryHtml, pageData, dlvHead, optPrice, priceFrom, priceHtml, pricedGroup, dayFull } from '../core.js?v=47';
 
 chrome({ active: 'market', tab: 'market', search: false });
 const app = $('#app');
@@ -35,6 +35,10 @@ function gone() {
   app.innerHTML = `<div class="wrap sec"><div class="card empty"><b>المنتج غير متاح</b>يمكن انحذف، أو المتجر متوقف حالياً.<div style="margin-top:14px"><a class="btn btn-p" href="/market">ارجع للسوق</a></div></div></div>`;
 }
 
+const cur = () => optPrice(P, picks);
+const chosen = () => { const i = pricedGroup(P); return i < 0 || !!picks?.[i]; };
+const curHtml = () => P.price == null ? 'اسأل عن السعر' : chosen() ? money(cur()) : priceHtml(P);
+const totHtml = () => P.price == null ? '' : chosen() ? money(cur() * qty) : priceHtml(P);
 function render() {
   const imgs = P.images?.length ? P.images : [];
   const off = P.old_price && P.price && P.old_price > P.price ? Math.round((1 - P.price / P.old_price) * 100) : 0;
@@ -66,13 +70,13 @@ function render() {
 </div>
 <div class="col" style="gap:14px">
   <div class="col" style="gap:8px">
-    <div class="row wrapx" style="gap:6px">${isOffer(P) ? `<span class="badge b-gold">${ic('gift', 12)} عرض</span>` : ''}${P.section && !/^(ال)?عرو?ض$/.test(P.section.trim()) ? `<span class="badge b-new">${esc(P.section)}</span>` : ''}${soldOut ? '<span class="badge b-bad">غير متوفر</span>' : P.prep_days > 0 ? `<span class="badge b-gold">${ic('clock', 12)} طلب مسبق</span>` : closed ? '<span class="badge b-bad">المتجر مغلق مؤقتاً</span>' : '<span class="badge b-ok">متوفر اليوم</span>'}${P.stock != null && P.stock > 0 && P.stock <= 5 ? `<span class="badge b-warn">باقي ${P.stock} بس</span>` : ''}</div>
+    <div class="row wrapx" style="gap:6px">${isOffer(P) ? `<span class="badge b-gold">${ic('gift', 12)} عرض</span>` : ''}${P.section && !/^(ال)?عرو?ض$/.test(P.section.trim()) ? `<span class="badge b-new">${esc(P.section)}</span>` : ''}${soldOut ? '<span class="badge b-bad">غير متوفر</span>' : P.prep_days > 0 ? `<span class="badge b-gold">${ic('clock', 12)} طلب مسبق</span>` : closed ? '<span class="badge b-bad">المتجر مغلق مؤقتاً</span>' : dayFull(S) ? '<span class="badge b-warn">اكتملت طلبات اليوم</span>' : '<span class="badge b-ok">متوفر اليوم</span>'}${P.stock != null && P.stock > 0 && P.stock <= 5 ? `<span class="badge b-warn">باقي ${P.stock} بس</span>` : ''}</div>
     <h1 class="h1" style="font-size:26px">${esc(P.name)}</h1>
-    <div class="row" style="gap:8px;align-items:baseline"><span class="price" style="font-size:24px">${P.price != null ? money(P.price) : 'اسأل عن السعر'}</span>${off ? `<span class="oldp" style="font-size:15px">${money(P.old_price)}</span><span class="badge b-gold">خصم ${off}%</span>` : ''}</div>
+    <div class="row" style="gap:8px;align-items:baseline"><span class="price" style="font-size:24px" data-price aria-live="polite">${curHtml()}</span>${off ? `<span class="oldp" style="font-size:15px">${money(P.old_price)}</span><span class="badge b-gold">خصم ${off}%</span>` : ''}</div>
     ${P.description ? `<p style="margin:0;white-space:pre-line;line-height:1.9;color:var(--ink2)">${esc(P.description)}</p>` : ''}
   </div>
 
-  ${groups.map((g, gi) => `<div class="col" style="gap:8px" data-grp="${gi}"><b class="h3" style="font-size:15px">${esc(g.n)} <span class="small muted" style="font-weight:400">(اختر وحدة)</span></b><div class="optrow" role="group" aria-label="${esc(g.n)}">${g.v.map(o => `<button class="opt" data-gi="${gi}" data-opt="${esc(o)}" aria-pressed="${o === picks[gi]}">${esc(o)}</button>`).join('')}</div></div>`).join('')}
+  ${groups.map((g, gi) => `<div class="col" style="gap:8px" data-grp="${gi}"><b class="h3" style="font-size:15px">${esc(g.n)} <span class="small muted" style="font-weight:400">(اختر وحدة)</span></b><div class="optrow" role="group" aria-label="${esc(g.n)}">${g.v.map(o => `<button class="opt" data-gi="${gi}" data-opt="${esc(o)}" aria-pressed="${o === picks[gi]}">${esc(o)}${g.p ? `<span class="num" style="display:block;font-size:12.5px;font-weight:400">${money(g.p[o])}</span>` : ''}</button>`).join('')}</div></div>`).join('')}
 
   ${food || P.allergens?.length ? `<div class="note" style="background:#FFF7E6;border:1px solid #F1DEB0;color:#5C4A1E;display:flex;flex-direction:column;gap:8px">
     <b class="row" style="gap:8px;color:#7A4F00">${ic('alert', 18)} ${ingL} والحساسية</b>
@@ -81,6 +85,7 @@ function render() {
   </div>` : ''}
   ${!food && !P.allergens?.length && P.ingredients ? `<div class="card pad col" style="gap:6px"><b class="small">${ingL}</b><span class="small" style="white-space:pre-line">${esc(P.ingredients)}</span></div>` : ''}
 
+  ${canBuy && dayFull(S) ? `<div class="note n-warn small">${ic('clock', 14)} اكتملت طلبات اليوم عند هذا المتجر. أضفه للسلة وأرسل طلبك بكرة${S.delivery_plan ? '، أو اختر يوم توصيل ثاني' : ''}.</div>` : ''}
   ${canBuy ? `<div class="row md-up" style="gap:10px"><div class="qty"><button data-q="1" aria-label="زيادة">${ic('plus', 18)}</button><b class="num" data-qv aria-live="polite">1</b><button data-q="-1" aria-label="نقص">${ic('minus', 18)}</button></div><button class="btn btn-p grow" data-buy>${ic('cart', 18)} أضف للسلة</button></div>`
       : `<div class="note ${closed ? 'n-bad' : 'n-warn'}">${closed ? 'المتجر مغلق مؤقتاً وما يستقبل طلبات.' : 'المنتج غير متوفر الحين.'}</div>`}
   <div class="field"><label class="label" for="pnote">ملاحظة للمتجر <span class="small muted">(اختياري)</span></label><input class="input" id="pnote" maxlength="120" placeholder="${esc(exFor(P.category || S.category).note)}"></div>
@@ -97,28 +102,28 @@ function render() {
 </div></div>
 <section class="sec" id="more"></section>
 </div>
-${canBuy ? `<div class="sticky-buy sm-only"><div class="qty"><button data-q="1" aria-label="زيادة">${ic('plus', 18)}</button><b class="num" data-qv>1</b><button data-q="-1" aria-label="نقص">${ic('minus', 18)}</button></div><button class="btn btn-p grow" data-buy>أضف للسلة${P.price != null ? ' · <span data-tot>' + money(P.price) + '</span>' : ''}</button></div>` : ''}`;
+${canBuy ? `<div class="sticky-buy sm-only"><div class="qty"><button data-q="1" aria-label="زيادة">${ic('plus', 18)}</button><b class="num" data-qv>1</b><button data-q="-1" aria-label="نقص">${ic('minus', 18)}</button></div><button class="btn btn-p grow" data-buy>أضف للسلة${P.price != null ? ' · <span data-tot>' + totHtml() + '</span>' : ''}</button></div>` : ''}`;
 
   $$('[data-g]').forEach(b => b.onclick = () => showImg(+b.dataset.g));
   const g = $('.gallery'); let x0 = null;
   g.addEventListener('touchstart', e => x0 = e.touches[0].clientX, { passive: true });
   g.addEventListener('touchend', e => { if (x0 == null || imgs.length < 2) return; const dx = e.changedTouches[0].clientX - x0; if (Math.abs(dx) > 40) showImg((shown + (dx < 0 ? -1 : 1) + imgs.length) % imgs.length); x0 = null; });
-  $$('[data-opt]').forEach(b => b.onclick = () => { const gi = +b.dataset.gi; picks[gi] = b.dataset.opt; $$(`[data-gi="${gi}"]`).forEach(x => x.setAttribute('aria-pressed', x === b)); });
+  $$('[data-opt]').forEach(b => b.onclick = () => { const gi = +b.dataset.gi; picks[gi] = b.dataset.opt; $$(`[data-gi="${gi}"]`).forEach(x => x.setAttribute('aria-pressed', x === b)); $$('[data-price]').forEach(e => e.innerHTML = curHtml()); $$('[data-tot]').forEach(e => e.innerHTML = totHtml()); });
   $$('[data-q]').forEach(b => b.onclick = () => {
     const max = P.stock != null ? Math.max(1, P.stock) : 50;
     qty = Math.max(1, Math.min(max, qty + +b.dataset.q));
     $$('[data-qv]').forEach(e => e.textContent = qty);
-    $$('[data-tot]').forEach(e => e.textContent = money(P.price * qty));
+    $$('[data-tot]').forEach(e => e.innerHTML = totHtml());
   });
   $$('[data-buy]').forEach(b => b.onclick = () => {
     const miss = picks.findIndex(v => !v);
     if (miss > -1) { toast('اختر ' + groups[miss].n + ' أول', true); $(`[data-grp="${miss}"]`)?.scrollIntoView({ block: 'center' }); return; }
     const opt = groups.length ? optLabel(groups, picks) : null;
     const note = $('#pnote').value.trim();
-    cart.add({ id: P.id, name: P.name, price: P.price, images: P.images }, S, qty, opt, groups.length ? [...picks] : null);
+    cart.add({ id: P.id, name: P.name, price: cur(), images: P.images }, S, qty, opt, groups.length ? [...picks] : null);
     if (note) { const k = 'sq_note_' + S.id; const prev = sessionStorage.getItem(k) || ''; sessionStorage.setItem(k, (prev ? prev + '\n' : '') + `${P.name}: ${note}`); }
     const s = sheet('انضاف للسلة', `<div class="col" style="gap:12px"><div class="row" style="gap:10px">${imgs[0] ? `<img src="${esc(thumb(imgs[0]))}" alt="" style="width:56px;height:56px;border-radius:10px;object-fit:cover">` : ''}<div class="col" style="gap:2px"><b>${esc(P.name)}${opt ? ` (${esc(opt)})` : ''}</b><span class="small muted">الكمية: ${qty}</span></div></div><div class="g sm-2" style="gap:8px"><a class="btn btn-p" href="/cart?to=s${S.id}">أكمل الطلب</a><button class="btn btn-l" data-close>كمّل التسوق</button></div></div>`);
-    qty = 1; $$('[data-qv]').forEach(e => e.textContent = 1); $$('[data-tot]').forEach(e => e.textContent = money(P.price));
+    qty = 1; $$('[data-qv]').forEach(e => e.textContent = 1); $$('[data-tot]').forEach(e => e.innerHTML = totHtml());
   });
   $('#shareP').onclick = () => { track(S.id, 'share'); share(P.name, location.href, `${P.name} من ${S.name}`); };
   const c = $('[data-c]'); if (c) c.onclick = () => track(S.id, 'contact');

@@ -58,7 +58,7 @@ for (const s of full) save(`site/store/${s.slug}`, page(tplS, {
 }));
 for (const p of items) { const s = byId.get(p.store_id); save(`site/product/${p.id}`, page(tplP, {
   title: p.name === s.name ? `${p.name} · سوق المشاريع` : `${p.name} · ${s.name}`,
-  desc: cut([p.price ? `${Number(p.price)} درهم` : '', p.description || s.tagline || ''].filter(Boolean).join(' · ') || `من ${s.name} على سوق المشاريع`, 160),
+  desc: cut([p.price ? `${(p.option_groups || []).some(g => g.p) ? 'من ' : ''}${Number(p.price)} درهم` : '', p.description || s.tagline || ''].filter(Boolean).join(' · ') || `من ${s.name} على سوق المشاريع`, 160),
   img: (p.images || [])[0] || s.cover_url || s.logo_url, url: `${SITE}/product/${p.id}`
 })); }
 console.log(`previews: ${full.length} stores, ${items.length} products`);
