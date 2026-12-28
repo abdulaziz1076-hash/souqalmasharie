@@ -1,5 +1,5 @@
-import { sb, $, esc, ic, qs, errMsg, busy, loadCats, EMIRATES, normPhone, siteUrl, toast, brand, CONFIGURED, countAr, GOOGLE_LOGIN, GOOGLE_ICON, localPhone, IN_APP, inAppNote } from '../core.js?v=45';
-import { confirmWait, waiting, stopWaiting } from '../confirm-wait.js?v=45';
+import { sb, $, esc, ic, qs, errMsg, busy, loadCats, EMIRATES, normPhone, siteUrl, toast, brand, CONFIGURED, countAr, GOOGLE_LOGIN, GOOGLE_ICON, localPhone, IN_APP, inAppNote } from '../core.js?v=46';
+import { confirmWait, waiting, stopWaiting } from '../confirm-wait.js?v=46';
 
 // صفحة بدون هيدر كامل: تركيز على التسجيل
 document.body.insertAdjacentHTML('afterbegin', `<header class="hdr"><div class="wrap"><div class="hdr-in">${brand('افتح متجرك')}<span class="grow"></span><a class="acct" href="/login?next=${encodeURIComponent('/signup' + location.search)}">${ic('user', 18)}<span>عندي حساب</span></a></div></div></header>`);
@@ -154,7 +154,8 @@ function claimForm() {
 }
 
 async function doClaim() {
-  const { data: st, error } = await sb.rpc('claim_store', { p_code: claim });
+  let { data: st, error } = await sb.rpc('claim_store', { p_code: claim });
+  if (!error && !st?.id) error = { message: 'bad_code' };
   if (error) {
     const m = /bad_code/.test(error.message) ? 'رابط التسليم غير صحيح أو انتهى. تواصل مع إدارة سوق المشاريع.' : /already_claimed/.test(error.message) ? 'هذا المتجر مستلم من قبل.' : /has_store/.test(error.message) ? 'حسابك مربوط بمتجر ثاني. سجل بإيميل ثاني لاستلام هذا المتجر.' : errMsg(error);
     app.innerHTML = `<div class="wrap sec" style="max-width:560px"><div class="card empty"><b>ما قدرنا نسلمك المتجر</b>${esc(m)}<div style="margin-top:14px"><a class="btn btn-p" href="/dashboard">لوحتي</a></div></div></div>`;

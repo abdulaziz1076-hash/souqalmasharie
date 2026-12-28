@@ -1,6 +1,6 @@
-import { sb, $, $$, esc, ic, md, copy, money, n, ago, dateAr, toast, sheet, confirmBox, busy, errMsg, waLink, siteUrl, storeUrl, trackUrl, debounce, brand, logout, myRole, stars, EMIRATES, ORDER_STATUS, LEVELS, CASE_KINDS, setTitle, CONFIGURED, countAr, viewRouter, pushCard, deliveryGroups, regionsText, planText, feeText } from '../core.js?v=45';
-import { TICKET_KINDS } from '../support.js?v=45';
-import { uploadImage } from '../image.js?v=45';
+import { sb, $, $$, esc, ic, md, copy, money, n, ago, dateAr, toast, sheet, confirmBox, busy, errMsg, waLink, siteUrl, storeUrl, trackUrl, debounce, brand, logout, myRole, stars, EMIRATES, ORDER_STATUS, LEVELS, CASE_KINDS, setTitle, CONFIGURED, countAr, viewRouter, pushCard, deliveryGroups, regionsText, planText, feeText } from '../core.js?v=46';
+import { TICKET_KINDS } from '../support.js?v=46';
+import { uploadImage } from '../image.js?v=46';
 
 const app = $('#app');
 const TABS = [['home', 'نظرة عامة', 'chart'], ['stores', 'المتاجر', 'store'], ['licenses', 'الرخص', 'shield'], ['orders', 'الطلبات', 'orders'], ['cases', 'المشاكل', 'alert'], ['finance', 'المالية', 'wallet'], ['reviews', 'التقييمات', 'star'], ['partners', 'الشركاء', 'users'], ['blog', 'المدونة', 'edit'], ['tickets', 'التذاكر', 'help'], ['reports', 'البلاغات', 'flag'], ['team', 'الموظفين', 'users'], ['log', 'السجل والنسخ', 'lock'], ['deletions', 'حذف الحسابات', 'trash']];
@@ -53,7 +53,7 @@ ${k(P.customers, 'عملاء مسجلين', `${countAr(P.accounts_7d, 'حساب'
 ${k(P.merchants, 'تجار بحسابات', `${countAr(P.stores_unclaimed, 'متجر')} بدون صاحب`)}${k(P.merchants_active, 'تجار نشطين', 'جاهم طلب آخر 30 يوم')}${k(P.products, 'منتجات معروضة')}${k(P.partners, 'شركاء في الدليل')}
 ${k(P.orders_7d, 'طلبات هالأسبوع', `${countAr(P.orders_30d, 'طلب')} آخر 30 يوم`)}${k(P.delivered_30d, 'طلبات تسلمت', 'آخر 30 يوم')}${k(P.sales_30d, 'مبيعات (درهم)', 'المسلّمة، آخر 30 يوم')}${k(P.expired_30d, 'طلبات انتهت بدون رد', 'آخر 30 يوم')}</div>
 <h2 class="h3" style="margin:4px 0 10px">تنتظرك</h2>` : '';
-  $('#view').innerHTML = `${H('نظرة عامة')}<div id="pushBox" hidden style="margin-bottom:16px"></div>${plat}
+  $('#view').innerHTML = `${H('نظرة عامة')}<div id="pushBox" hidden style="margin-bottom:16px"></div><div id="mfaBox" hidden style="margin-bottom:16px"></div>${plat}
 <div class="g sm-2 lg-4" style="gap:12px">
 ${c(OV.stores_active, 'متاجر ظاهرة', '#stores')}${c(OV.stores_trial, 'في فترة التجربة', '#stores')}${c(OV.stores_total, 'كل المتاجر', '#stores')}
 ${c(OV.licenses_pending, 'رخص تنتظر المراجعة', '#licenses', 1)}${c(OV.tickets_open, 'تذاكر تنتظر رد', '#tickets', 1)}${c(OV.reports_new, 'بلاغات جديدة', '#reports', 1)}${c(OV.partners_new, 'طلبات شراكة جديدة', '#partners', 1)}
@@ -62,6 +62,7 @@ ${c(OV.orders_7d, 'طلبات آخر 7 أيام', '#orders')}${c(OV.delivered_7d
 </div>
 <div class="note n-info small" style="margin-top:14px" ${allow('stores') ? '' : 'hidden'}>المتاجر اللي ما لها صاحب (المنقولة من النسخة الأولى) تلقاها في <a href="#stores">المتاجر</a> بعلامة "بدون صاحب". افتح المتجر واضغط "رابط التسليم" وأرسله لصاحبه.</div>`;
   pushCard($('#pushBox'), { title: 'تنبيهات الإدارة على جوالك', why: 'يوصلك إشعار بالتذاكر والبلاغات والرخص ومشاكل الطلبات' });
+  mfaCard();
 }
 
 let sf = { q: '', st: '' };
@@ -194,15 +195,19 @@ async function customerProfile(el, { user = null, phone = null } = {}) {
   el.innerHTML = box('👤 العميل', `${a ? `${KV('الإيميل', `<a href="mailto:${esc(a.email)}">${esc(a.email)}</a>`, 1)}${KV('رقم الحساب', `<span style="font-size:11px">${esc(a.id)}</span>`, 1)}${KV('سجل', when(a.joined))}${KV('آخر دخول', when(a.last_login))}` : KV('الحساب', 'طلب بدون حساب (زائر)')}
 ${KV('الاسم', esc(p.name || ''))}${KV('الجوال', r.phone ? `<a href="${waLink(r.phone)}" target="_blank" rel="noopener">${esc(r.phone)}</a>` : '', 1)}${KV('المستوى والنقاط', p.level ? `${esc(LEVELS[p.level]?.[0] || p.level)} · ${countAr(p.points, 'نقطة')}` : '')}
 ${KV('طلباته', `${countAr(r.orders.total, 'طلب')} من ${countAr(r.orders.stores, 'متجر')}${Object.keys(os).length ? `<br><span style="font-weight:400">${esc(Object.entries(os).map(([k, c]) => `${ORDER_STATUS[k]?.[0] || k}: ${c}`).join(' · '))}</span>` : ''}`)}
-${KV('ما استلم', os.no_show ? `<span style="color:var(--bad)">${countAr(os.no_show, 'مرة')}</span>` : '')}${KV('محظور عند', r.blocked_by ? `${countAr(r.blocked_by, 'متجر')}` : '')}${KV('مشاكل فتحها', r.cases || '')}${KV('تذاكر', r.tickets || '')}${KV('عنده متجر', r.store ? esc(r.store.name) : '')}
+${KV('ما استلم', os.no_show ? `<span style="color:var(--bad)">${countAr(os.no_show, 'مرة')}</span>` : '')}${r.noshows_now ? KV('الحظر', `${r.noshow_stop ? '<span class="badge b-bad">متوقف من كل السوق</span> ' : ''}<button class="link small" id="nsClr">امسح تسجيلات "ما استلم"</button>`) : ''}${KV('محظور عند', r.blocked_by ? `${countAr(r.blocked_by, 'متجر')}` : '')}${KV('مشاكل فتحها', r.cases || '')}${KV('تذاكر', r.tickets || '')}${KV('عنده متجر', r.store ? esc(r.store.name) : '')}
 ${r.recent.length ? `<div class="col" style="gap:4px;margin-top:6px;border-top:1px solid #EFEBE4;padding-top:6px"><b class="tiny">آخر طلباته</b>${r.recent.map(x => `<div class="row between tiny"><span>${esc(x.number)} · ${esc(x.store)}</span><span>${ORDER_STATUS[x.status]?.[0] || x.status} · ${x.total > 0 ? money(x.total) : '—'} · ${ago(x.at)}</span></div>`).join('')}</div>` : ''}
 ${a ? `<button type="button" class="btn btn-l btn-sm" id="cpc" style="align-self:flex-start;margin-top:4px">${ic('copy', 14)} انسخ رقم الحساب</button>` : ''}`);
+  const nc = $('#nsClr', el); if (nc) nc.onclick = async () => {
+    if (!await confirmBox('تمسح تسجيلات "ما استلم" عن هذا الرقم؟ بيقدر يطلب من جديد. الطلبات نفسها ما تتغير.', 'امسحها')) return;
+    const { error } = await sb.rpc('admin_clear_noshows', { p_phone: r.phone }); toast(error ? errMsg(error) : 'انمسحت، ويقدر يطلب الحين', !!error); if (!error) customerProfile(el, { user, phone });
+  };
   const cp = $('#cpc', el); if (cp) cp.onclick = () => copy(a.id, 'نسخنا رقم الحساب');
 }
 function orderSheet(o, sm) {
   const total = Number(o.subtotal) + Number(o.delivery_fee || 0);
   const sh = sheet(`الطلب ${o.number}`, `<div class="col" style="gap:10px">
-<div class="row wrapx" style="gap:6px"><span class="badge ${ORDER_STATUS[o.status][1]}">${ORDER_STATUS[o.status][0]}</span>${o.proposal_status ? `<span class="badge b-gold">التعديل: ${({ pending: "ينتظر العميل", accepted: "وافق العميل", rejected: "رفضه العميل" })[o.proposal_status] || ""}</span>` : ''}<a class="btn btn-l btn-sm" href="${trackUrl(o.token)}" target="_blank" rel="noopener">صفحة التتبع</a><button class="btn btn-l btn-sm" id="ost">ملف المتجر: ${esc(sm[o.store_id] || '')}</button></div>
+<div class="row wrapx" style="gap:6px"><span class="badge ${ORDER_STATUS[o.status][1]}">${ORDER_STATUS[o.status][0]}</span>${o.proposal_status ? `<span class="badge b-gold">التعديل: ${({ pending: "ينتظر العميل", accepted: o.proposal?.by === "store" ? "وافق على الواتساب (سجلها المتجر)" : "وافق العميل", rejected: "رفضه العميل" })[o.proposal_status] || ""}</span>` : ''}<a class="btn btn-l btn-sm" href="${trackUrl(o.token)}" target="_blank" rel="noopener">صفحة التتبع</a><button class="btn btn-l btn-sm" id="ost">ملف المتجر: ${esc(sm[o.store_id] || '')}</button></div>
 ${box('🧾 الطلب', `${o.items.map(i => KV(`${esc(i.name)}${i.opt ? ` (${esc(i.opt)})` : ''} × ${i.qty}`, i.price != null ? money(i.price * i.qty) : 'حسب الاتفاق')).join('')}${KV('التوصيل', o.fulfillment === 'delivery' ? feeText(o.delivery_fee) : o.fulfillment === 'pickup' ? 'استلام' : 'مندوب العميل')}${KV('الإجمالي', money(total))}${KV('المنطقة', esc(o.customer_area || ''))}${KV('الموقع', esc(o.customer_location || ''))}${KV('يفضل', esc(o.preferred_time || ''))}${KV('ملاحظة العميل', esc(o.customer_note || ''))}${KV('الموعد', o.due_at ? dateAr(o.due_at) : '')}${KV('سبب الإلغاء/الاعتذار', esc(o.decline_reason || ''))}${KV('وصل', when(o.created_at))}${KV('تأكد', when(o.confirmed_at))}${KV('تسلّم', when(o.delivered_at))}`)}
 <div id="cprof"><div class="card" style="height:90px"></div></div></div>`);
   customerProfile($('#cprof', sh.body), { user: o.customer_user, phone: o.customer_whatsapp });
@@ -215,7 +220,7 @@ async function vOrders() {
   const { data: st } = ids.length ? await sb.from('stores').select('id,name').in('id', ids) : { data: [] };
   const sm = Object.fromEntries(st.map(s => [s.id, s.name]));
   $('#view').innerHTML = `${H('الطلبات', 'آخر 100 طلب في المنصة')}
-<div class="card tscroll"><table class="tbl wide"><thead><tr><th>الرقم</th><th>المتجر</th><th>المنتجات</th><th>المجموع</th><th>الحالة</th><th>الوقت</th><th></th></tr></thead><tbody>
+<div class="card tscroll" tabindex="0" role="region" aria-label="جدول يتحرك يمين ويسار"><table class="tbl wide"><thead><tr><th>الرقم</th><th>المتجر</th><th>المنتجات</th><th>المجموع</th><th>الحالة</th><th>الوقت</th><th></th></tr></thead><tbody>
 ${data.length ? data.map(o => `<tr><td class="num">${esc(o.number)}</td><td>${esc(sm[o.store_id] || '')}</td><td class="small">${o.items.map(i => `${i.qty}× ${esc(i.name)}`).join('، ')}</td><td class="num">${o.subtotal > 0 ? money(o.subtotal) : '—'}</td><td><span class="badge ${ORDER_STATUS[o.status][1]}">${ORDER_STATUS[o.status][0]}</span></td><td class="small muted nowrap">${ago(o.created_at)}</td><td><button class="btn btn-l btn-sm" data-o="${o.id}">الملف</button></td></tr>`).join('') : '<tr><td colspan="7" class="muted" style="text-align:center">ما فيه طلبات بعد</td></tr>'}
 </tbody></table></div>`;
   $$('[data-o]').forEach(b => b.onclick = () => orderSheet(data.find(o => o.id === b.dataset.o), sm));
@@ -288,42 +293,54 @@ ${r.contact ? `<span class="small">المرسل: ${contact(r.contact)}</span>` :
   $$('[data-rn]').forEach(i => i.onchange = async () => { const { error } = await sb.from('reports').update({ admin_note: i.value.trim() || null }).eq('id', i.dataset.rn); if (error) toast(errMsg(error), true); });
 }
 
-// ---------- التحقق بخطوتين للمشرف ----------
+// ---------- التحقق بخطوتين للمشرف: اختياري، ومن فعّله ما يدخل إلا بالرمز ----------
+const codeForm = b => `<form id="mf" class="col" style="gap:10px"><label class="label" for="mc" style="margin:0">الرمز من التطبيق (6 أرقام)</label><input class="input num" id="mc" inputmode="numeric" autocomplete="one-time-code" maxlength="6" dir="ltr" style="text-align:center;font-size:22px;letter-spacing:6px" required><div class="err" id="me" role="alert"></div><button class="btn btn-p">${b}</button></form>`;
+function bindCode(root, factorId, done) {
+  $('#mf', root).onsubmit = async e => {
+    e.preventDefault(); const b = e.submitter; busy(b, true);
+    const { error } = await sb.auth.mfa.challengeAndVerify({ factorId, code: $('#mc', root).value.trim() });
+    busy(b, false);
+    if (error) return $('#me', root).textContent = errMsg(error);
+    sessionStorage.removeItem('sq_role'); done();
+  };
+}
 async function mfaGate() {
   const r = await myRole(true);
   if (!r?.mfa_required || r.aal === 'aal2') return true;
   const { data: f } = await sb.auth.mfa.listFactors();
-  const verified = (f?.totp || []).find(x => x.status === 'verified');
-  const box = inner => app.innerHTML = `<div class="wrap" style="max-width:480px;padding-block:24px"><div class="card col" style="gap:14px;padding:22px">${inner}</div></div>`;
-  return new Promise(resolve => {
-    const ask = async factorId => {
-      box(`<div class="row" style="gap:10px">${ic('shield', 26, 'style="color:var(--g)"')}<h1 class="h2">رمز التحقق</h1></div>
-<p class="small muted" style="margin:0">افتح تطبيق المصادقة في جوالك (مثل Google Authenticator) واكتب الرمز اللي فيه لسوق المشاريع.</p>
-<form id="mf" class="col"><label class="sr" for="mc">الرمز</label><input class="input num" id="mc" inputmode="numeric" autocomplete="one-time-code" maxlength="6" dir="ltr" style="text-align:center;font-size:22px;letter-spacing:6px" required><div class="err" id="me" role="alert"></div><button class="btn btn-p">تحقق</button></form>`);
-      $('#mc').focus();
-      $('#mf').onsubmit = async e => {
-        e.preventDefault(); const b = e.submitter; busy(b, true);
-        const { error } = await sb.auth.mfa.challengeAndVerify({ factorId, code: $('#mc').value.trim() });
-        busy(b, false);
-        if (error) return $('#me').textContent = errMsg(error);
-        sessionStorage.removeItem('sq_role'); resolve(true);
-      };
-    };
-    if (verified) return ask(verified.id);
-    (async () => {
-      for (const x of (f?.all || []).filter(x => x.status === 'unverified')) await sb.auth.mfa.unenroll({ factorId: x.id });
-      const { data, error } = await sb.auth.mfa.enroll({ factorType: 'totp', friendlyName: 'سوق المشاريع ' + Date.now().toString(36) });
-      if (error) { box(`<div class="note n-bad">${esc(errMsg(error))}</div>`); return resolve(false); }
-      box(`<div class="row" style="gap:10px">${ic('shield', 26, 'style="color:var(--g)"')}<h1 class="h2">فعّل التحقق بخطوتين</h1></div>
-<p class="small" style="margin:0;line-height:1.8">لوحة الإدارة محمية برمز من جوالك، عشان لو أحد عرف كلمة المرور ما يقدر يدخل.</p>
-<ol class="small" style="margin:0;padding-inline-start:20px;line-height:2"><li>نزّل تطبيق Google Authenticator أو Microsoft Authenticator.</li><li>امسح الرمز هذا من التطبيق.</li><li>اكتب الرقم اللي يطلع لك.</li></ol>
-<img src="${esc(data.totp.qr_code)}" alt="رمز QR للتطبيق" style="width:200px;height:200px;margin:auto;background:#fff;border-radius:12px;padding:8px;border:1px solid var(--line)">
-<details class="small"><summary>ما تقدر تمسح؟ اكتب المفتاح يدوي</summary><div class="card num" dir="ltr" style="padding:8px;margin-top:6px;word-break:break-all;text-align:left">${esc(data.totp.secret)}</div></details>
-<span class="tiny muted">احتفظ بالتطبيق. إذا ضاع جوالك، تقدر تفتح القفل من ملف التحديث (السطر الأول فيه).</span>
-<button class="btn btn-p" id="nx">مسحته، كمّل</button>`);
-      $('#nx').onclick = () => ask(data.id);
-    })();
-  });
+  const v = (f?.totp || []).find(x => x.status === 'verified');
+  if (!v) return true;
+  app.innerHTML = `<div class="wrap" style="max-width:480px;padding-block:24px"><div class="card col" style="gap:14px;padding:22px"><div class="row" style="gap:10px">${ic('shield', 26, 'style="color:var(--g)"')}<h1 class="h2">رمز التحقق</h1></div>
+<p class="small muted" style="margin:0">افتح تطبيق المصادقة في جوالك (مثل Google Authenticator) واكتب الرمز اللي فيه لسوق المشاريع.</p>${codeForm('تحقق')}
+<button class="link small" id="mOut" style="align-self:center">اطلع وادخل بحساب ثاني</button></div></div>`;
+  $('#mc').focus(); $('#mOut').onclick = () => logout('/login');
+  return new Promise(ok => bindCode(app, v.id, () => ok(true)));
+}
+async function mfaCard() {
+  const box = $('#mfaBox'); if (!box) return;
+  const { data: f, error } = await sb.auth.mfa.listFactors(); if (error || !$('#mfaBox')) return;
+  const v = (f.totp || []).find(x => x.status === 'verified');
+  box.hidden = false;
+  box.innerHTML = `<div class="card pad col" style="gap:6px"><b class="h3">${ic('shield', 18)} رمز التحقق عند الدخول</b>${v
+    ? `<div class="row wrapx" style="gap:8px"><span class="badge b-ok">${ic('check', 12)} مفعّل على حسابك</span><button class="btn btn-l btn-sm" id="mOff">وقّفه</button></div>`
+    : `<p class="small muted" style="margin:0;line-height:1.8">لو أحد عرف كلمة مرورك، ما يقدر يدخل الإدارة بدون رمز من جوالك. اختياري، ويشتغل على حسابك بس.</p><button class="btn btn-l btn-sm" id="mOn" style="align-self:flex-start;margin-top:4px">فعّله</button>`}</div>`;
+  const on = $('#mOn', box); if (on) on.onclick = async () => {
+    busy(on, true);
+    for (const x of (f.all || []).filter(x => x.status === 'unverified')) await sb.auth.mfa.unenroll({ factorId: x.id });
+    const { data, error } = await sb.auth.mfa.enroll({ factorType: 'totp', friendlyName: 'سوق المشاريع ' + Date.now().toString(36) });
+    busy(on, false); if (error) return toast(errMsg(error), true);
+    const s = sheet('رمز التحقق عند الدخول', `<div class="col" style="gap:12px"><ol class="small" style="margin:0;padding-inline-start:20px;line-height:2"><li>نزّل Google Authenticator أو Microsoft Authenticator في جوالك.</li><li>اضغط + في التطبيق وامسح المربع هذا.</li><li>اكتب الرقم اللي يطلع لك تحت.</li></ol>
+<img src="${esc(data.totp.qr_code)}" alt="رمز QR لتطبيق المصادقة" style="width:190px;height:190px;margin:auto;background:#fff;border-radius:12px;padding:8px;border:1px solid var(--line)">
+<details class="small"><summary>فاتح من نفس الجوال؟ اكتب المفتاح يدوي في التطبيق</summary><div class="card num" dir="ltr" style="padding:8px;margin-top:6px;word-break:break-all;text-align:left">${esc(data.totp.secret)}</div></details>
+<div class="note n-warn small">لا تحذف التطبيق من جوالك. وإذا ضاع الجوال، صاحب المنصة يقدر يلغي الرمز من Supabase.</div>${codeForm('فعّل الرمز')}</div>`);
+    bindCode(s.body, data.id, async () => { s.close(); await myRole(true); toast('تفعّل. من الحين الدخول يطلب الرمز ✓'); mfaCard(); });
+  };
+  const off = $('#mOff', box); if (off) off.onclick = async () => {
+    if (!await confirmBox('توقّف رمز التحقق؟ الدخول للإدارة بيصير بكلمة المرور بس.', 'وقّفه', true)) return;
+    busy(off, true); const { error } = await sb.auth.mfa.unenroll({ factorId: v.id }); busy(off, false);
+    if (error) return toast(errMsg(error), true);
+    await sb.auth.refreshSession(); await myRole(true); toast('وقف رمز التحقق'); mfaCard();
+  };
 }
 
 // ---------- المشاكل على الطلبات ----------
@@ -339,7 +356,7 @@ async function vCases() {
   const om = Object.fromEntries(ords.map(o => [o.id, o])), sm = Object.fromEntries(sts.map(s => [s.id, s]));
   const CS = { open: ['تنتظر التاجر', 'b-warn'], replied: ['رد التاجر', 'b-new'], escalated: ['عند الإدارة', 'b-bad'], resolved: ['انحلت', 'b-ok'], closed: ['مغلقة', 'b-ok'] };
   $('#view').innerHTML = `${H('المشاكل على الطلبات', 'المحولة للإدارة أول. الدفع خارج المنصة، فدورنا نسمع الطرفين ونوصي ونوقف المتجر اللي تتكرر عليه المشاكل')}
-<div class="tabs" style="max-width:520px;margin-bottom:12px">${[['escalated', 'عند الإدارة'], ['open', 'مفتوحة'], ['closed', 'منتهية'], ['all', 'الكل']].map(([k, l]) => `<button data-cf="${k}" aria-selected="${k === caseF}">${l}</button>`).join('')}</div>
+<div class="tabs" role="tablist" aria-label="حالة المشاكل" style="max-width:520px;margin-bottom:12px">${[['escalated', 'عند الإدارة'], ['open', 'مفتوحة'], ['closed', 'منتهية'], ['all', 'الكل']].map(([k, l]) => `<button role="tab" data-cf="${k}" aria-selected="${k === caseF}">${l}</button>`).join('')}</div>
 <div class="col" style="gap:10px">${data.length ? data.map(c => { const o = om[c.order_id] || {}, s = sm[c.store_id] || {}; return `<article class="card ocard"><div class="oh"><b>${esc(o.number || '')}</b><span class="badge ${CS[c.status][1]}">${CS[c.status][0]}</span><span class="grow"></span><span class="tiny muted">${ago(c.created_at)}</span></div>
 <div class="ob"><span class="small"><b>${CASE_KINDS[c.kind]}</b> · المتجر: <a href="${storeUrl(s.slug)}" target="_blank" rel="noopener">${esc(s.name || '')}</a> · العميل: ${esc(o.customer_name || '')}</span>
 <p class="small" style="margin:0;white-space:pre-line"><b>العميل:</b> ${esc(c.details)}</p>
@@ -378,7 +395,7 @@ async function vPartners() {
     sb.from('partner_applications').select('*').order('created_at', { ascending: false }).limit(200),
     sb.from('partners').select('*').order('created_at', { ascending: false })]);
   $('#view').innerHTML = `${H('الشركاء', 'اقبل الطلب ويطلع في دليل الشركاء، والتجار يشوفونه في "أرسل للمندوب" داخل الطلب')}
-<div class="row between wrapx" style="gap:8px;margin-bottom:12px"><div class="tabs" style="min-width:300px"><button data-pt="apps" aria-selected="${pTab === 'apps'}">الطلبات (${apps.filter(a => a.status === 'new').length})</button><button data-pt="dir" aria-selected="${pTab === 'dir'}">الدليل (${list.length})</button></div><button class="btn btn-p btn-sm" id="addPt">${ic('plus', 16)} شريك يدوي</button></div>
+<div class="row between wrapx" style="gap:8px;margin-bottom:12px"><div class="tabs" role="tablist" style="min-width:300px"><button role="tab" data-pt="apps" aria-selected="${pTab === 'apps'}">الطلبات (${apps.filter(a => a.status === 'new').length})</button><button role="tab" data-pt="dir" aria-selected="${pTab === 'dir'}">الدليل (${list.length})</button></div><button class="btn btn-p btn-sm" id="addPt">${ic('plus', 16)} شريك يدوي</button></div>
 <div class="col" style="gap:8px">${pTab === 'apps' ? (apps.length ? apps.map(p => `<div class="card pad col" style="gap:6px"><div class="row between wrapx"><b>${esc(p.org_name)} <span class="badge b-new">${PK[p.kind]}</span></b><span class="tiny muted">${ago(p.created_at)}</span></div>
 <span class="small">${esc(p.contact_name || '')}${p.emirate ? ' · ' + esc(p.emirate) : ''}</span>
 <div class="row wrapx small" style="gap:12px">${p.phone ? `<a href="${waLink(p.phone)}" target="_blank" rel="noopener" dir="ltr">${esc(p.phone)}</a>` : ''}${p.email ? `<a href="mailto:${esc(p.email)}" dir="ltr">${esc(p.email)}</a>` : ''}</div>
@@ -433,7 +450,7 @@ async function vBlog() {
     sb.from('post_comments').select('*').order('created_at', { ascending: false }).limit(150)]);
   const pm = Object.fromEntries(posts.map(p => [p.id, p]));
   $('#view').innerHTML = `${H('المدونة', 'اكتب أدلة وأخبار، وافتح نقاشات يصوت عليها التجار والعملاء')}
-<div class="row between wrapx" style="gap:8px;margin-bottom:12px"><div class="tabs" style="min-width:300px"><button data-bt="posts" aria-selected="${bTab === 'posts'}">المواضيع (${posts.length})</button><button data-bt="cm" aria-selected="${bTab === 'cm'}">التعليقات (${cms.length})</button></div><button class="btn btn-p btn-sm" id="np">${ic('plus', 16)} موضوع جديد</button></div>
+<div class="row between wrapx" style="gap:8px;margin-bottom:12px"><div class="tabs" role="tablist" style="min-width:300px"><button role="tab" data-bt="posts" aria-selected="${bTab === 'posts'}">المواضيع (${posts.length})</button><button role="tab" data-bt="cm" aria-selected="${bTab === 'cm'}">التعليقات (${cms.length})</button></div><button class="btn btn-p btn-sm" id="np">${ic('plus', 16)} موضوع جديد</button></div>
 <div class="col" style="gap:8px">${bTab === 'posts' ? posts.map(p => `<button class="card row" data-pe="${p.id}" style="padding:10px 12px;gap:10px;text-align:right;cursor:pointer;width:100%"><span class="grow col" style="gap:2px"><b class="clamp1">${esc(p.title)}</b><span class="tiny muted">${PKIND[p.kind]} · ${n(p.views)} مشاهدة · ${n(p.comments_count)} تعليق${p.kind === 'discussion' ? ` · ${n(p.votes_up)} يؤيد / ${n(p.votes_down)} ما يؤيد` : ''}</span></span>${p.pinned ? '<span class="badge b-feat">مثبت</span>' : ''}<span class="badge ${p.status === 'published' ? 'b-ok' : 'b-warn'}">${p.status === 'published' ? 'منشور' : 'مسودة'}</span></button>`).join('')
       : cms.length ? cms.map(c => `<div class="card pad col" style="gap:4px"><div class="row between wrapx"><span class="small"><b>${esc(c.author)}</b> على <a href="/post/${encodeURIComponent(pm[c.post_id]?.slug || '')}" target="_blank" rel="noopener">${esc(pm[c.post_id]?.title || '')}</a> ${c.hidden ? '<span class="badge b-bad">مخفي</span>' : ''}</span><span class="tiny muted">${ago(c.created_at)}</span></div><p class="small" style="margin:0;white-space:pre-line">${esc(c.body)}</p><button class="link small" data-hc="${c.id}" data-h="${c.hidden ? 0 : 1}" style="align-self:flex-start">${c.hidden ? 'أظهره' : 'أخفِه'}</button></div>`).join('') : '<div class="card empty"><b>ما فيه تعليقات</b></div>'}</div>`;
   $$('[data-bt]').forEach(b => b.onclick = () => { bTab = b.dataset.bt; vBlog(); });
@@ -480,7 +497,7 @@ async function vLog() {
   const A = { 'stores.update': 'تعديل متجر', 'stores.delete': 'حذف متجر', 'products.update': 'تعديل منتج', 'products.delete': 'حذف منتج', 'license_requests.update': 'مراجعة رخصة', 'store_claims.insert': 'رابط تسليم', 'store_claims.update': 'رابط تسليم', 'order_cases.update': 'قرار مشكلة', 'reviews.update': 'إخفاء/إظهار تقييم', 'posts.insert': 'موضوع جديد', 'posts.update': 'تعديل موضوع', 'posts.delete': 'حذف موضوع', 'partners.insert': 'إضافة شريك', 'partners.update': 'تعديل شريك', 'partner_applications.update': 'طلب شراكة', 'reports.update': 'بلاغ' };
   $('#view').innerHTML = `${H('السجل والنسخ الاحتياطي', 'كل تعديل يسويه مشرف ينحفظ هني تلقائياً، وما ينحذف')}
 <section class="card pad col" id="bk" style="gap:10px;margin-bottom:16px"></section>
-<div class="card tscroll"><table class="tbl wide"><thead><tr><th>الوقت</th><th>العملية</th><th>رقم</th><th>التغيير</th></tr></thead><tbody>
+<div class="card tscroll" tabindex="0" role="region" aria-label="جدول يتحرك يمين ويسار"><table class="tbl wide"><thead><tr><th>الوقت</th><th>العملية</th><th>رقم</th><th>التغيير</th></tr></thead><tbody>
 ${data.length ? data.map(l => `<tr><td class="small muted nowrap">${ago(l.created_at)}</td><td>${A[l.action] || esc(l.action)}</td><td class="num small">${esc(l.target || '')}</td><td class="small" dir="ltr" style="text-align:left;max-width:380px;word-break:break-word">${esc(JSON.stringify(l.details || {})).slice(0, 220)}</td></tr>`).join('') : '<tr><td colspan="4" class="muted" style="text-align:center">ما فيه عمليات بعد</td></tr>'}
 </tbody></table></div>`;
   backups();
@@ -493,7 +510,7 @@ async function backups() {
   if (error) { box.innerHTML = '<b class="h3">النسخ الاحتياطي</b><span class="small muted">شغّل تحديث قاعدة البيانات 44 عشان يشتغل.</span>'; return; }
   const last = data[0], old = !last || Date.now() - new Date(last.at) > 2 * 864e5;
   box.innerHTML = `<div class="row between wrapx" style="gap:8px"><b class="h3">النسخ الاحتياطي</b><span class="badge ${old ? 'b-bad' : 'b-ok'}">${last ? 'آخر نسخة ' + ago(last.at) : 'ما فيه نسخة'}</span></div>
-<p class="small muted" style="margin:0;line-height:1.8">نسخة تلقائية كل يوم الساعة 3:10 الفجر، ونحتفظ بآخر 7 أيام. نزّل نسخة على جهازك كل أسبوع. الملف فيه بيانات عملاء، احفظه في مكان خاص.</p>
+<p class="small muted" style="margin:0;line-height:1.8">نسخة تلقائية كل يوم الساعة 3:10 الفجر، ونحتفظ بآخر 7 أيام. نزّل نسخة على جهازك كل أسبوع. الملف فيه بيانات العملاء وإيميلات الحسابات (بدون كلمات المرور ولا ملفات الصور)، احفظه في مكان خاص ولا ترسله لأحد.</p>
 <div class="col" style="gap:0">${data.map(b => `<div class="row between wrapx" style="gap:8px;padding:9px 0;border-top:1px solid var(--line)"><span class="col" style="gap:2px"><b class="small">${dateAr(b.day)}</b><span class="tiny muted">${countAr(b.orders || 0, 'طلب')} · ${countAr(b.products || 0, 'منتج')} · ${countAr(b.stores || 0, 'متجر')}</span></span><button class="btn btn-l btn-sm" data-bk="${b.day}">${ic('download', 15)} نزّل</button></div>`).join('')}</div>
 <button class="btn btn-o btn-sm" id="bkNow" style="align-self:flex-start">${ic('plus', 15)} خذ نسخة الحين</button>`;
   $('#bkNow').onclick = async e => { busy(e.target, true); const { error } = await sb.rpc('admin_backup_now'); if (error) { busy(e.target, false); return toast(errMsg(error), true); } toast('انحفظت نسخة جديدة'); backups(); };
@@ -562,7 +579,7 @@ async function vFinance() {
   $$('[data-rc]').forEach(b => b.onclick = async () => { const note = prompt('القرار (يوصل للعميل)'); if (!note) return; const { error } = await sb.rpc('return_action', { p_id: +b.dataset.rc, p_action: 'close', p_note: note }); if (error) return toast(errMsg(error), true); toast('تم'); vFinance(); });
 }
 
-async function vTeam() { const m = await import('./dash-extra.js?v=45'); await m.staffView('platform', (t, s, a = '') => `<div class="row between wrapx" style="gap:10px;margin-bottom:14px"><div><h1 class="h2">${t}</h1><p class="small muted" style="margin:2px 0 0">${s}</p></div>${a}</div>`, 'فريق سوق المشاريع'); }
+async function vTeam() { const m = await import('./dash-extra.js?v=46'); await m.staffView('platform', (t, s, a = '') => `<div class="row between wrapx" style="gap:10px;margin-bottom:14px"><div><h1 class="h2">${t}</h1><p class="small muted" style="margin:2px 0 0">${s}</p></div>${a}</div>`, 'فريق سوق المشاريع'); }
 const V = { team: vTeam, finance: vFinance, home: vHome, stores: vStores, licenses: vLicenses, orders: vOrders, cases: vCases, reviews: vReviews, partners: vPartners, blog: vBlog, tickets: vTickets, reports: vReports, log: vLog, deletions: vDeletions };
 boot();
 

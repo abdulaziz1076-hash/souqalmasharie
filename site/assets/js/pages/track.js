@@ -1,9 +1,10 @@
-import { sb, $, $$, esc, ic, chrome, qs, money, toast, sheet, errMsg, busy, waLink, normPhone, myOrders, me, ORDER_STATUS, FULFILL, CASE_KINDS, whenAr, dayAr, ago, stars, trackUrl, copy, confirmBox, setTitle, CONFIGURED, PUSH, RET_STATUS, myRole, planText, slotText, returnText, payNames, payChips, feeText } from '../core.js?v=45';
-import { gmaps } from '../map.js?v=45';
+import { sb, $, $$, esc, ic, chrome, qs, money, toast, sheet, errMsg, busy, waLink, normPhone, myOrders, me, ORDER_STATUS, FULFILL, CASE_KINDS, whenAr, dayAr, ago, stars, trackUrl, copy, confirmBox, setTitle, CONFIGURED, PUSH, RET_STATUS, myRole, planText, slotText, returnText, payNames, payChips, feeText } from '../core.js?v=46';
+import { gmaps } from '../map.js?v=46';
 
 chrome({ tab: 'orders', search: false });
 const app = $('#app');
-let token = qs('t'), O = null, timer;
+let token = qs('t'), O = null, timer, KEY = null;   // KEY: مفتاح العميل من جهازه. الرابط نفسه للمشاهدة
+const ref = () => KEY || token;
 
 function lookup(msg = '') {
   setTitle('تابع طلبك');
@@ -22,18 +23,23 @@ ${msg ? `<div class="note n-bad small">${esc(msg)}</div>` : ''}
     const b = e.submitter; busy(b, true);
     const { data, error } = await sb.rpc('find_order', { p_number: $('#on').value, p_phone: normPhone($('#op').value) });
     busy(b, false);
-    if (error) return toast(errMsg(error), true);
+    if (error || !data) return toast(errMsg(error || 'order_not_found'), true);
     token = data; history.replaceState(null, '', '/track?t=' + encodeURIComponent(token)); load();
   };
 }
 
 async function load(quiet = false) {
   if (!quiet) app.innerHTML = `<div class="wrap" style="max-width:720px;padding-top:18px"><div class="sk" style="height:110px;margin-bottom:12px"></div><div class="sk" style="height:300px"></div></div>`;
-  const { data, error } = await sb.rpc('track_order', { p_token: token });
+  const { data, error } = await (KEY = myOrders.key(token), sb.rpc('track_order', { p_token: ref() }));
   if (error) return lookup(errMsg(error));
-  O = data;
-  myOrders.add({ token, number: O.number, store_name: O.store.name, at: O.created_at, status: O.status });
+  O = data; O.can_act ??= true;
+  // رجع من رابط شاركه المتجر على نفس الجهاز: المفتاح محفوظ عندنا برقم الطلب
+  if (!O.can_act) { const k = myOrders.key(token, O.number); if (k) { KEY = k; const r2 = await sb.rpc('track_order', { p_token: k }); if (r2.data) O = { ...r2.data, can_act: r2.data.can_act ?? true }; } }
+  // رابط قديم فيه المفتاح نفسه: ننقله للجهاز ونخلي الرابط للمشاهدة
+  if (O.can_act && O.token && O.token !== token) { if (!KEY) KEY = token; token = O.token; history.replaceState(null, '', '/track?t=' + encodeURIComponent(token)); }
+  myOrders.add({ token, ...(KEY ? { key: KEY } : {}), number: O.number, store_name: O.store.name, at: O.created_at, status: O.status });
   setTitle('طلب ' + O.number);
+  LOGGED = !!(await sb.auth.getSession().catch(() => null))?.data?.session;
   render(); pushRow();
   clearTimeout(timer);
   if (['new', 'confirmed', 'preparing', 'ready', 'out'].includes(O.status) || O.case?.status === 'open') timer = setTimeout(() => load(true), 60000);
@@ -74,9 +80,10 @@ async function pushRow() {
     : st === 'install' ? `<span class="small muted" style="line-height:1.8">${ic('bell', 16)} تبي تنبيه إذا تغيّر طلبك؟ في الآيفون: زر المشاركة › إضافة إلى الشاشة الرئيسية، وافتحه من الأيقونة الجديدة، وارجع لطلبك من "طلباتي".</span>`
     : st === 'blocked' ? `<span class="small muted">${ic('bell', 16)} التنبيهات مقفلة من إعدادات المتصفح</span>`
     : `<span class="small">${ic('bell', 16)} تبي تنبيه إذا تغيّر طلبك؟</span><button class="btn btn-l btn-sm" id="pOnT">نبّهني</button>`}</div>`;
-  const b = $('#pOnT'); if (b) b.onclick = async () => { busy(b, true); try { await PUSH.on(token); toast('بيوصلك تنبيه ✓'); } catch (e) { toast(PUSH.say(e), true); } pushRow(); };
+  const b = $('#pOnT'); if (b) b.onclick = async () => { busy(b, true); try { await PUSH.on(ref()); toast('بيوصلك تنبيه ✓'); } catch (e) { toast(PUSH.say(e), true); } pushRow(); };
 }
 
+let LOGGED = false;
 function render() {
   const st = ORDER_STATUS[O.status];
   const bad = ['cancelled', 'declined', 'expired', 'no_show'].includes(O.status);
@@ -87,13 +94,15 @@ function render() {
   app.innerHTML = `<div class="wrap col" style="max-width:720px;padding-block:18px;gap:14px">
 <div class="statusband ${head}">
   <span class="small" style="color:#CFE0D6">طلب ${esc(O.number)} · ${esc(O.store.name)}</span>
-  <strong style="font-size:22px">${st[0]}</strong>
+  <h1 style="font-size:22px;margin:0;color:inherit">${st[0]}</h1>
   <span class="small" style="color:#E3EEE8;line-height:1.7">${O.status === 'new' ? (O.opens_at && new Date(O.opens_at) > Date.now() ? `المتجر مسكّر الحين ويفتح ${whenAr(O.opens_at)}. المتجر يرد عليك بعدها، ومهلة الـ 24 ساعة تبدأ من وقت الفتح.` : 'ينتظر تأكيد المتجر. إذا ما رد خلال 24 ساعة ينلغي تلقائياً.') : O.due_at && !bad && O.status !== 'delivered' ? 'الموعد المتفق عليه: ' + whenAr(O.due_at) : O.status === 'delivered' ? 'نتمنى إن الطلب عجبك' : esc(O.reason || '')}${O.earliest_date && O.status === 'new' ? `<br>أقرب موعد ممكن: ${dayAr(O.earliest_date)}` : ''}</span>
 </div>
 
 ${pend ? `<div class="card pad col" style="gap:10px;border:2px solid var(--gold)"><b class="h3">${ic('alert', 18)} المتجر يقترح تعديل</b><p style="margin:0;line-height:1.8">${esc(O.proposal.note)}</p>${O.proposal.total != null ? `<div class="kv"><span>المجموع الجديد</span><b class="num">${money(O.proposal.total)}</b></div>` : ''}
-<div class="g sm-2" style="gap:8px"><button class="btn btn-p" id="pAcc">أوافق على التعديل</button><button class="btn btn-l" id="pRej">ما أوافق، أبي طلبي مثل ما هو</button></div>
-${O.can_cancel ? '<button class="link small" id="pCan" style="align-self:center;color:var(--bad)">أبي ألغي الطلب كله</button>' : ''}</div>` : ''}
+${O.can_act ? '<div class="g sm-2" style="gap:8px"><button class="btn btn-p" id="pAcc">أوافق على التعديل</button><button class="btn btn-l" id="pRej">ما أوافق، أبي طلبي مثل ما هو</button></div>' : O.store.whatsapp ? `<a class="btn btn-wa" href="${waLink(O.store.whatsapp, `السلام عليكم، موافق على التعديل على طلبي رقم ${O.number}${O.proposal.total != null ? `، والمجموع الجديد ${O.proposal.total} درهم` : ''}.`)}" target="_blank" rel="noopener">${ic('wa', 18)} موافق، أبلغ المتجر على الواتساب</a>` : ''}
+${O.can_cancel && O.can_act ? '<button class="link small" id="pCan" style="align-self:center;color:var(--bad)">أبي ألغي الطلب كله</button>' : ''}</div>` : ''}
+${!O.can_act && !bad ? `<div class="note n-info small">${ic('lock', 14)} هذا الرابط للمشاهدة. عشان توافق أو تعدل أو تلغي، افتحه من الجهاز اللي طلبت منه، أو <a href="/login?next=${encodeURIComponent('/track?t=' + token)}"><b>ادخل بحسابك</b></a> إذا طلبت وأنت داخل.</div>` : ''}
+${O.proposal_status === 'accepted' && O.proposal?.by === 'store' && !bad ? `<div class="note n-info small">${ic('check', 14)} المتجر سجّل إنك وافقت على التعديل${O.proposal.total != null ? ` (المجموع ${money(O.proposal.total)})` : ''}. إذا ما وافقت، كلمه أو افتح مشكلة.</div>` : ''}
 ${O.proposal_status === 'rejected' && ['new', 'confirmed', 'preparing'].includes(O.status) ? `<div class="note n-info small">${ic('alert', 14)} رفضت التعديل، وطلبك باقي مثل ما طلبته. ${O.status === 'new' ? 'المتجر بيأكده أو يعتذر عنه.' : 'المتجر يكمله لك.'}</div>` : ''}
 
 ${O.nudge && O.store.whatsapp ? `<div class="card pad col" style="gap:8px;border:2px solid var(--gold)"><b class="h3">${ic('alert', 18)} المتجر ما شاف طلبك للحين</b><p class="small muted" style="margin:0;line-height:1.8">أرسل له الطلب على الواتساب عشان ينتبه له. الرسالة جاهزة، اضغط إرسال بس.</p><a class="btn btn-wa" href="${waLink(O.store.whatsapp, nudgeMsg())}" target="_blank" rel="noopener">${ic('wa', 18)} أرسل الطلب للمتجر</a></div>` : ''}
@@ -106,10 +115,10 @@ ${O.pickup_location ? `<div class="card pad col" style="gap:8px"><b class="h3">$
 
 <div class="g sm-2" style="gap:8px">
   ${O.store.whatsapp ? `<a class="btn btn-wa" href="${waLink(O.store.whatsapp, ask)}" target="_blank" rel="noopener">${ic('wa', 18)} كلّم المتجر</a>` : O.store.phone ? `<a class="btn btn-o" href="tel:${esc(O.store.phone)}">${ic('phone', 18)} اتصل بالمتجر</a>` : ''}
-  ${O.status === 'new' && O.proposal_status !== 'pending' ? `<button class="btn btn-l" id="editO">${ic('edit', 18)} عدّل طلبك</button>` : ''}
-  ${O.can_cancel ? '<button class="btn btn-l" id="cancel">ألغِ الطلب</button>' : ''}
+  ${O.can_act && O.status === 'new' && O.proposal_status !== 'pending' && !(O.proposal_status === 'accepted' && O.proposal?.total != null) ? `<button class="btn btn-l" id="editO">${ic('edit', 18)} عدّل طلبك</button>` : ''}
+  ${O.can_cancel && O.can_act ? '<button class="btn btn-l" id="cancel">ألغِ الطلب</button>' : ''}
   ${O.can_case ? `<button class="btn btn-l" id="caseBtn">${ic('flag', 18)} عندي مشكلة</button>` : ''}
-  ${O.can_return ? `<button class="btn btn-l" id="retBtn">${ic('back', 18)} أبي أرجّع</button>` : ''}
+  ${O.can_return && O.can_act ? `<button class="btn btn-l" id="retBtn">${ic('back', 18)} أبي أرجّع</button>` : ''}
   ${O.has_invoice ? `<a class="btn btn-l" href="/invoice?t=${encodeURIComponent(token)}" target="_blank" rel="noopener">${ic('download', 18)} الفاتورة</a>` : ''}
   <button class="btn btn-l" id="cpLink">${ic('link', 18)} انسخ الرابط</button>
 </div>
@@ -124,10 +133,11 @@ ${O.case ? `<div class="card pad col" style="gap:10px;border-color:#E9C98F"><div
 <p class="small" style="margin:0;white-space:pre-line">${esc(O.case.details)}</p>
 ${O.case.merchant_reply ? `<div class="note n-info small"><b>رد المتجر:</b> ${esc(O.case.merchant_reply)}</div>` : ''}
 ${O.case.outcome ? `<div class="note n-ok small"><b>النتيجة:</b> ${esc(O.case.outcome)}</div>` : ''}
-${['open', 'replied'].includes(O.case.status) ? `<div class="row wrapx" style="gap:8px"><button class="btn btn-p btn-sm" id="cRes">انحلت، شكراً</button>${O.case.can_escalate ? '<button class="btn btn-l btn-sm" id="cEsc">ما انحلت، حولها للإدارة</button>' : '<span class="tiny muted">تقدر تحولها للإدارة بعد رد المتجر أو بعد 48 ساعة.</span>'}</div>` : ''}
+${['open', 'replied'].includes(O.case.status) ? `<div class="row wrapx" style="gap:8px">${O.can_act ? '<button class="btn btn-p btn-sm" id="cRes">انحلت، شكراً</button>' : ''}${O.case.can_escalate ? '<button class="btn btn-l btn-sm" id="cEsc">ما انحلت، حولها للإدارة</button>' : '<span class="tiny muted">تقدر تحولها للإدارة بعد رد المتجر أو بعد 48 ساعة.</span>'}</div>` : ''}
 <span class="tiny muted">الدفع يكون مع المتجر مباشرة، فأي استرجاع يكون منه. الإدارة تتابع وتوصي، ونوقف المتجر اللي تتكرر عليه المشاكل.</span></div>` : ''}
 
-${O.can_review ? `<form class="card pad col" id="rvf" style="gap:10px"><b class="h3">قيّم طلبك</b><div class="row" role="radiogroup" aria-label="التقييم" style="gap:4px">${[1, 2, 3, 4, 5].map(i => `<button type="button" class="ibtn" data-r="${i}" role="radio" aria-checked="false" aria-label="${i} من 5" style="border:0;color:#C99A12">${ic('star', 28)}</button>`).join('')}</div>
+${O.can_review && O.can_act && !LOGGED ? `<div class="card pad col" style="gap:10px"><b class="h3">قيّم طلبك</b><p class="small muted" style="margin:0;line-height:1.8">عشان تكون التقييمات من عملاء حقيقيين، التقييم للي عنده حساب بس. بـ Google ياخذ ثواني.</p><a class="btn btn-p" href="/login?next=${encodeURIComponent('/track?t=' + token)}">ادخل وقيّم</a></div>` : ''}
+${O.can_review && O.can_act && LOGGED ? `<form class="card pad col" id="rvf" style="gap:10px"><b class="h3">قيّم طلبك</b><div class="row" role="radiogroup" aria-label="التقييم" style="gap:4px">${[1, 2, 3, 4, 5].map(i => `<button type="button" class="ibtn" data-r="${i}" role="radio" aria-checked="false" aria-label="${i} من 5" style="border:0;color:#C99A12">${ic('star', 28)}</button>`).join('')}</div>
 <label class="sr" for="rvc">تعليقك</label><textarea class="textarea" id="rvc" maxlength="500" placeholder="وش عجبك؟ وش ممكن يتحسن؟ (اختياري)" style="min-height:80px"></textarea>
 <button class="btn btn-p">أرسل التقييم</button><span class="tiny muted">يطلع باسمك الأول بس.</span></form>` : ''}
 ${O.review ? `<div class="card pad col" style="gap:6px"><b class="h3">تقييمك</b>${stars(O.review.rating, 18)}${O.review.comment ? `<p class="small" style="margin:0">${esc(O.review.comment)}</p>` : ''}${O.review.reply ? `<div class="note n-info small"><b>رد المتجر:</b> ${esc(O.review.reply)}</div>` : ''}</div>` : ''}
@@ -143,7 +153,7 @@ ${bad ? '' : `<div class="col" style="gap:6px;border-top:1px solid #EFEBE4;paddi
 <a href="/store/${encodeURIComponent(O.store.slug)}" class="small" style="text-align:center">اطلب مرة ثانية من ${esc(O.store.name)}</a>
 </div>`;
 
-  const act = async (fn, args, ok) => { const { error } = await sb.rpc(fn, { p_token: token, ...args }); if (error) return toast(errMsg(error), true); toast(ok); load(true); };
+  const act = async (fn, args, ok) => { const { error } = await sb.rpc(fn, { p_token: ref(), ...args }); if (error) return toast(errMsg(error), true); toast(ok); load(true); };
   if ($('#cpTr')) $('#cpTr').onclick = () => copy(O.tracking_no, 'نسخنا رقم الشحنة');
   $('#cpLink').onclick = () => copy(trackUrl(token), 'نسخنا رابط الطلب');
   const rb = $('#retBtn'); if (rb) rb.onclick = async () => {
@@ -156,7 +166,7 @@ ${bad ? '' : `<div class="col" style="gap:6px;border-top:1px solid #EFEBE4;paddi
       const qty = O.items.map((_, k) => +$(`[data-rq="${k}"]`, s.body).value);
       if (!qty.some(x => x > 0)) return $('#re', s.body).textContent = 'اختر منتج واحد على الأقل';
       const b = e.submitter; busy(b, true);
-      const { error } = await sb.rpc('request_return', { p_token: token, p_qty: qty, p_reason: $('#rr', s.body).value.trim() });
+      const { error } = await sb.rpc('request_return', { p_token: ref(), p_qty: qty, p_reason: $('#rr', s.body).value.trim() });
       busy(b, false);
       if (error) return $('#re', s.body).textContent = errMsg(error);
       s.close(); toast('وصل طلب الإرجاع للمتجر'); load(true);
@@ -179,7 +189,7 @@ ${bad ? '' : `<div class="col" style="gap:6px;border-top:1px solid #EFEBE4;paddi
     $('#es', s.body).onclick = async e => {
       if (!q.some(Boolean)) return $('#ee', s.body).textContent = 'لازم يبقى منتج واحد على الأقل. إذا ما تبي شي، ألغِ الطلب.';
       busy(e.target, true);
-      const { error } = await sb.rpc('customer_edit_order', { p_token: token, p_qty: q, p_note: $('#en', s.body).value.trim() || null });
+      const { error } = await sb.rpc('customer_edit_order', { p_token: ref(), p_qty: q, p_note: $('#en', s.body).value.trim() || null });
       busy(e.target, false); if (error) return $('#ee', s.body).textContent = errMsg(error);
       s.close(); toast('انحفظ تعديلك ووصل للمتجر'); load();
     };
@@ -196,14 +206,14 @@ ${bad ? '' : `<div class="col" style="gap:6px;border-top:1px solid #EFEBE4;paddi
 <div class="field"><label class="label" for="kk">نوع المشكلة</label><select class="select" id="kk">${Object.entries(CASE_KINDS).filter(([k]) => late ? ['late', 'not_received', 'other'].includes(k) : k !== 'late').map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}</select></div>
 <div class="field"><label class="label" for="kd">وش صار؟</label><textarea class="textarea" id="kd" maxlength="1000" required placeholder="اكتب التفاصيل بوضوح"></textarea><span class="hint">عندك صور؟ أرسلها للمتجر على واتساب واذكرها هني.</span></div>
 <button class="btn btn-p">أرسل</button></form>`);
-    $('#kf', s.body).onsubmit = async e => { e.preventDefault(); const b = e.submitter; busy(b, true); const { error } = await sb.rpc('open_case', { p_token: token, p_kind: $('#kk', s.body).value, p_details: $('#kd', s.body).value }); busy(b, false); if (error) return toast(errMsg(error), true); s.close(); toast('وصلت مشكلتك للمتجر'); load(true); };
+    $('#kf', s.body).onsubmit = async e => { e.preventDefault(); const b = e.submitter; busy(b, true); const { error } = await sb.rpc('open_case', { p_token: ref(), p_kind: $('#kk', s.body).value, p_details: $('#kd', s.body).value }); busy(b, false); if (error) return toast(errMsg(error), true); s.close(); toast('وصلت مشكلتك للمتجر'); load(true); };
   };
   const cr = $('#cRes'); if (cr) cr.onclick = () => act('case_customer', { p_action: 'resolved' }, 'الحمدلله، انحلت');
   const ce = $('#cEsc'); if (ce) ce.onclick = () => act('case_customer', { p_action: 'escalate' }, 'حولناها للإدارة');
   const rf = $('#rvf'); if (rf) {
     let rating = 0;
     $$('[data-r]', rf).forEach(b => b.onclick = () => { rating = +b.dataset.r; $$('[data-r]', rf).forEach(x => { const on = +x.dataset.r <= rating; x.setAttribute('aria-checked', +x.dataset.r === rating); x.querySelector('svg').setAttribute('fill', on ? 'currentColor' : 'none'); }); });
-    rf.onsubmit = async e => { e.preventDefault(); if (!rating) return toast('اختر عدد النجوم', true); const b = e.submitter; busy(b, true); const { error } = await sb.rpc('submit_review', { p_token: token, p_rating: rating, p_comment: $('#rvc').value.trim() || null }); busy(b, false); if (error) return toast(errMsg(error), true); toast('شكراً على تقييمك'); load(true); };
+    rf.onsubmit = async e => { e.preventDefault(); if (!rating) return toast('اختر عدد النجوم', true); const b = e.submitter; busy(b, true); const { error } = await sb.rpc('submit_review', { p_token: ref(), p_rating: rating, p_comment: $('#rvc').value.trim() || null }); busy(b, false); if (error) return toast(errMsg(error), true); toast('شكراً على تقييمك'); load(true); };
   }
 }
 

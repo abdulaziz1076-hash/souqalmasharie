@@ -1,4 +1,4 @@
-import { sb, $, esc, ic, chrome, money, ago, myOrders, myRole, ORDER_STATUS, OPEN_STATUSES, skel, CONFIGURED } from '../core.js?v=45';
+import { sb, $, esc, ic, chrome, money, ago, myOrders, myRole, ORDER_STATUS, OPEN_STATUSES, skel, CONFIGURED } from '../core.js?v=46';
 
 chrome({ tab: 'orders', search: false });
 const app = $('#app');
@@ -12,8 +12,8 @@ app.innerHTML = `<div class="wrap col" style="max-width:720px;padding-block:18px
   const role = await myRole().catch(() => null);
   let rows = [];
   if (role) { const { data } = await sb.rpc('my_orders'); rows = (data || []).map(o => ({ ...o, mine: true })); }
-  const local = myOrders.all().filter(o => !rows.some(r => r.token === o.token)).slice(0, 15);
-  const live = await Promise.all(local.map(o => sb.rpc('track_order', { p_token: o.token }).then(r => r.data ? { token: o.token, number: r.data.number, status: r.data.status, subtotal: r.data.subtotal, created_at: r.data.created_at, store_name: r.data.store.name } : null, () => null)));
+  const local = myOrders.all().filter(o => !rows.some(r => r.token === o.token || r.number === o.number)).slice(0, 15);
+  const live = await Promise.all(local.map(o => sb.rpc('track_order', { p_token: o.key || o.token }).then(r => r.data ? { token: o.token, number: r.data.number, status: r.data.status, subtotal: r.data.subtotal, created_at: r.data.created_at, store_name: r.data.store.name } : null, () => null)));
   local.forEach((o, i) => { if (!live[i]) myOrders.remove(o.token); });
   rows = rows.concat(live.filter(Boolean)).sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
   const open = rows.filter(r => OPEN_STATUSES.includes(r.status));

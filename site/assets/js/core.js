@@ -1,6 +1,6 @@
 // سوق المشاريع — الأساسيات المشتركة لكل الصفحات (النسخة 2.1)
-import { createClient } from '../vendor/supabase.js?v=45';
-import * as CFG from './config.js?v=45';
+import { createClient } from '../vendor/supabase.js?v=46';
+import * as CFG from './config.js?v=46';
 const { SUPABASE_URL, SUPABASE_ANON_KEY, SUPPORT_WHATSAPP, SUPPORT_EMAIL, SITE_URL, ADSENSE_CLIENT, GOOGLE_LOGIN } = CFG;
 // أي شي ثانوي (إحصائيات، إعلانات، تخزين) ينتظر لين تخلص الصفحة، عشان ما يبطّئ أول فتحة
 export const later = (fn, ms = 1500) => { const go = () => setTimeout(() => (window.requestIdleCallback || setTimeout)(fn), ms); document.readyState === 'complete' ? go() : addEventListener('load', go, { once: true }); };
@@ -206,9 +206,13 @@ const ERR = {
   emirate_required: 'اختر إمارتك عشان التوصيل', address_required: 'اكتب عنوان التوصيل أو أرسل موقعك', store_unclaimed: 'هذا المتجر يستقبل طلباته على الواتساب للحين. حدّث السلة وأرسل طلبك من زر الواتساب',
   name_required: 'اكتب اسمك', no_delivery: 'هذا المتجر ما يوصل، اختر الاستلام', no_delivery_area: 'المتجر ما يوصل لمنطقتك', no_pickup: 'هذا المتجر ما عنده استلام من الفرع',
   no_courier: 'اختر الاستلام من الفرع أو التوصيل', bad_delivery_date: 'هذا اليوم ما عاد متاح للتوصيل، اختر يوم ثاني', blocked: 'ما نقدر نرسل طلبك لهذا المتجر',
+  too_many_tries: 'محاولات كثيرة غلط. جرّب بعد ساعة، أو افتح طلبك من "طلباتي" على نفس الجهاز',
   too_many_noshows: 'رقمك عليه أكثر من طلب ما انستلم، فالطلب متوقف مؤقتاً. تواصل مع الدعم',
   below_min: 'طلبك أقل من الحد الأدنى للمتجر', order_not_found: 'ما لقينا الطلب. تأكد من الرقم والجوال',
-  cannot_cancel: 'ما تقدر تلغي بعد ما أكد المتجر. تواصل معه', no_proposal: 'ما فيه تعديل ينتظر ردك',
+  cannot_cancel: 'ما تقدر تلغي بعد ما أكد المتجر. تواصل معه', no_proposal: 'ما فيه تعديل ينتظر الرد',
+  view_only: 'هذا الرابط للمشاهدة بس. افتح الطلب من الجهاز اللي طلبت منه، أو من حسابك', agreed_price: 'اتفقت مع المتجر على سعر لهذا الطلب. كلمه إذا تبي تغير الكمية',
+  own_store: 'ما تقدر تقيّم متجرك', review_limit: 'قيّمت هذا المتجر اليوم. جرّب بكرة', too_many_open: 'عندك 3 طلبات عند هذا المتجر تنتظر رده. انتظر رده أو ألغ واحد منها',
+  too_many_orders: 'وصلت الحد لعدد الطلبات. جرّب بعد شوي', bad_location: 'رابط الموقع غير صحيح. اضغط "أرسل موقعي الحالي" من جديد',
   proposal_pending: 'فيه تعديل ينتظر موافقة العميل', bad_transition: 'هذي الخطوة ما تناسب حالة الطلب الحين',
   due_required: 'حدد موعد التسليم', reason_required: 'اكتب السبب', cannot_review: 'التقييم متاح بعد التسليم ولمدة 14 يوم',
   already_reviewed: 'قيّمت هذا الطلب من قبل', case_exists: 'فيه مشكلة مفتوحة على هذا الطلب',
@@ -412,7 +416,9 @@ export function bindFavs(root = document) {
 const OK = 'sq_orders_v1';
 export const myOrders = {
   all() { try { return JSON.parse(localStorage.getItem(OK)) || []; } catch { return []; } },
-  add(o) { const a = this.all().filter(x => x.token !== o.token); a.unshift({ ...o, at: o.at || new Date().toISOString() }); localStorage.setItem(OK, JSON.stringify(a.slice(0, 40))); updateCounts(); },
+  // key: مفتاح العميل (يوافق ويلغي ويقيّم)، يبقى على جهازه وما يطلع في الرابط
+  key(t, n) { return this.all().find(x => x.key && (x.token === t || x.key === t || (n && x.number === n)))?.key || null; },
+  add(o) { const l = this.all(), old = l.find(x => x.token === o.token || (o.number && x.number === o.number)), a = l.filter(x => x !== old); a.unshift({ ...o, ...(o.key || old?.key ? { key: o.key || old.key } : {}), at: o.at || new Date().toISOString() }); localStorage.setItem(OK, JSON.stringify(a.slice(0, 40))); updateCounts(); },
   remove(t) { localStorage.setItem(OK, JSON.stringify(this.all().filter(x => x.token !== t))); }
 };
 export const me = {
@@ -426,17 +432,24 @@ export function updateCounts() {
   const f = fav.all('product').length + fav.all('store').length;
   $$('[data-fav-count]').forEach(e => e.textContent = f ? f : '');
 }
+// بيانات المتاجر والمنتجات للعميل: من الدالة العامة (بدون الخانات الداخلية). وإذا القاعدة ما تحدثت للحين، من الجدول
+export async function pubRows(kind, ids) {
+  if (!ids.length) return [];
+  const { data, error } = await sb.rpc(kind + '_public', { p_ids: ids });
+  if (!error) return data || [];
+  return (await sb.from(kind).select('*').in('id', ids)).data || [];
+}
 // عناصر المفضلة جاهزة للعرض في البطاقات
 export async function favItems(kind) {
   const ids = fav.all(kind); if (!ids.length) return [];
   if (kind === 'product') {
-    const { data: ps } = await sb.from('products').select('id,name,price,old_price,images,prep_days,stock,is_available,option_values,store_id,category').in('id', ids.slice(0, 100));
+    const ps = await pubRows('products', ids.slice(0, 100));
     const sids = [...new Set((ps || []).map(p => p.store_id))];
-    const { data: ss } = sids.length ? await sb.from('stores').select('id,slug,name,emirate,mode,level,license_status,category').in('id', sids) : { data: [] };
+    const ss = await pubRows('stores', sids);
     return ids.map(i => (ps || []).find(p => p.id === i)).filter(Boolean).map(p => ({ ...p, img: p.images?.[0], available: p.is_available, store: (ss || []).find(s => s.id === p.store_id) })).filter(p => p.store);
   }
   await loadCats();
-  const { data } = await sb.from('stores').select(STORE_PUBLIC).in('id', ids.map(Number).filter(Boolean));
+  const data = await pubRows('stores', ids.map(Number).filter(Boolean));
   return ids.map(i => (data || []).find(s => String(s.id) === i)).filter(Boolean).map(withRating);
 }
 
@@ -620,7 +633,7 @@ ${brand()}
 // ---------- بطاقات ----------
 export function levelBadge(l) { const x = LEVELS[l]; return x && l !== 'new' ? `<span class="badge ${x[1]}">${l === 'star' ? ic('star', 12, 'fill="currentColor"') : ''}${x[0]}</span>` : ''; }
 export const licBadge = on => on ? `<span class="badge b-lic">${ic('shield', 13)} مرخص</span>` : '';
-export function stars(r, size = 14) { const v = Math.round(Number(r) || 0); return `<span class="stars" aria-label="${r} من 5">${[1, 2, 3, 4, 5].map(i => ic('star', size, i <= v ? 'fill="currentColor"' : '')).join('')}</span>`; }
+export function stars(r, size = 14) { const v = Math.round(Number(r) || 0); return `<span class="stars" role="img" aria-label="${r} من 5">${[1, 2, 3, 4, 5].map(i => ic('star', size, i <= v ? 'fill="currentColor"' : '')).join('')}</span>`; }
 
 export function storeCard(s, { sizes } = {}) {
   const lic = s.license_status === 'approved';

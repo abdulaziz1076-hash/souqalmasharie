@@ -1,5 +1,5 @@
-import { sb, $, $$, esc, ic, chrome, ago, myRole, logout, fav, me, normPhone, localPhone, toast, sheet, busy, errMsg, confirmBox, waLink, SUPPORT_WHATSAPP, ORDER_STATUS, LEVELS, prodCard, storeCard, bindAdds, loadCats, withRating, STORE_PUBLIC, skel, setTitle, CONFIGURED, countAr, pushCard, siteUrl } from '../core.js?v=45';
-import { supportList, newTicket } from '../support.js?v=45';
+import { sb, $, $$, esc, ic, chrome, ago, myRole, logout, fav, me, normPhone, localPhone, toast, sheet, busy, errMsg, confirmBox, waLink, SUPPORT_WHATSAPP, ORDER_STATUS, LEVELS, prodCard, storeCard, bindAdds, loadCats, withRating, STORE_PUBLIC, skel, setTitle, CONFIGURED, countAr, pushCard, siteUrl, pubRows } from '../core.js?v=46';
+import { supportList, newTicket } from '../support.js?v=46';
 
 chrome({ tab: 'acct', search: false });
 setTitle('حسابي');
@@ -61,15 +61,15 @@ ${general.match(/<div class="menu-list">([\s\S]*)<\/div><\/div>$/)[1].replace(r.
     if (!ids.length) { $('#favs').innerHTML = `<div class="card empty" style="grid-column:1/-1"><b>ما فيه ${k === 'product' ? 'منتجات' : 'متاجر'} مفضلة</b>اضغط القلب على أي ${k === 'product' ? 'منتج' : 'متجر'} عشان ترجع له بسرعة.</div>`; return; }
     $('#favs').innerHTML = skel(2, 200);
     if (k === 'product') {
-      const { data: ps } = await sb.from('products').select('id,name,price,old_price,images,prep_days,stock,is_available,option_values,store_id').in('id', ids.slice(0, 12));
+      const ps = await pubRows('products', ids.slice(0, 12));
       const sids = [...new Set((ps || []).map(p => p.store_id))];
-      const { data: ss } = sids.length ? await sb.from('stores').select('id,slug,name,emirate,mode,level,license_status').in('id', sids) : { data: [] };
+      const ss = await pubRows('stores', sids);
       const list = (ps || []).map(p => ({ ...p, img: p.images?.[0], available: p.is_available, store: (ss || []).find(s => s.id === p.store_id) })).filter(p => p.store);
       $('#favs').innerHTML = list.map(p => prodCard(p)).join('') || '<div class="card empty" style="grid-column:1/-1"><b>المنتجات المفضلة ما عادت متوفرة</b></div>';
       bindAdds($('#favs'), list);
     } else {
       await loadCats();
-      const { data } = await sb.from('stores').select(STORE_PUBLIC).in('id', ids.map(Number).filter(Boolean));
+      const data = await pubRows('stores', ids.map(Number).filter(Boolean));
       $('#favs').innerHTML = (data || []).map(s => storeCard(withRating(s))).join('') || '<div class="card empty" style="grid-column:1/-1"><b>المتاجر المفضلة ما عادت متاحة</b></div>';
     }
   };

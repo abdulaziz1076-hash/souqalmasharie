@@ -1,7 +1,7 @@
-import { myRole, sb, $, $$, esc, ic, qs, money, n, ago, dateAr, whenAr, dayAr, toast, sheet, confirmBox, share, copy, busy, errMsg, waLink, waShare, normPhone, localPhone, thumb, initial, loadCats, brand, logout as doLogout, EMIRATES, MODES, ORDER_STATUS, OPEN_STATUSES, FULFILL, LEVELS, ALLERGENS, FOOD_CATS, CASE_KINDS, kindOf, EX, exFor, optGroups, missingInfo, storeUrl, trackUrl, levelBadge, stars, SUPPORT_WHATSAPP, setTitle, CONFIGURED, countAr, viewRouter, pushCard, ding, REGIONS, ABU, regionName, emirateOf, DAYS_AR, FIN_CATS, FIN_METHODS, RET_STATUS, returnText, deliveryGroups, deliveryHtml, regionsText, slotText, PAY, payNames, SOON, partnersOpen, parseNum, localDay, feeText } from '../core.js?v=45';
-import { uploadImage, removeImage, compress } from '../image.js?v=45';
-import { pickMap, gmaps } from '../map.js?v=45';
-import { supportList, newTicket } from '../support.js?v=45';
+import { myRole, sb, $, $$, esc, ic, qs, money, n, ago, dateAr, whenAr, dayAr, toast, sheet, confirmBox, share, copy, busy, errMsg, waLink, waShare, normPhone, localPhone, thumb, initial, loadCats, brand, logout as doLogout, EMIRATES, MODES, ORDER_STATUS, OPEN_STATUSES, FULFILL, LEVELS, ALLERGENS, FOOD_CATS, CASE_KINDS, kindOf, EX, exFor, optGroups, missingInfo, storeUrl, trackUrl, levelBadge, stars, SUPPORT_WHATSAPP, setTitle, CONFIGURED, countAr, viewRouter, pushCard, ding, REGIONS, ABU, regionName, emirateOf, DAYS_AR, FIN_CATS, FIN_METHODS, RET_STATUS, returnText, deliveryGroups, deliveryHtml, regionsText, slotText, PAY, payNames, SOON, partnersOpen, parseNum, localDay, feeText } from '../core.js?v=46';
+import { uploadImage, removeImage, compress } from '../image.js?v=46';
+import { pickMap, gmaps } from '../map.js?v=46';
+import { supportList, newTicket } from '../support.js?v=46';
 
 const app = $('#app');
 let U, S, LOC, CATS = [], COUNTS = {};
@@ -16,7 +16,7 @@ const allow = v => !NEED[v] || NEED[v].some(has);
 const navOf = v => SETUP.some(x => x[0] === v) || v === 'license' || v === 'ops' ? 'setup' : v;
 const BOTTOM = ['home', 'orders', 'products', 'finance'];
 // الأجزاء الثقيلة تتحمل وقت الحاجة بس
-const extra = async () => { const m = await import('./dash-extra.js?v=45'); m.init({ get S() { return S; }, get sup() { return SUPPORT; }, supBlock, has, errSheet, voucherSheet, saveStore, refresh: () => { if (CUR() === 'finance') vFinance(); else if (CUR() === 'home') vHome(); }, reload: loadStore }); return m; };
+const extra = async () => { const m = await import('./dash-extra.js?v=46'); m.init({ get S() { return S; }, get sup() { return SUPPORT; }, supBlock, has, errSheet, voucherSheet, saveStore, refresh: () => { if (CUR() === 'finance') vFinance(); else if (CUR() === 'home') vHome(); }, reload: loadStore }); return m; };
 const isPaid = () => true; // الباقات مؤجلة: كل الميزات مجانية
 const logout = () => doLogout();
 
@@ -88,7 +88,7 @@ function frame() {
   document.body.insertAdjacentHTML('afterbegin', `<header class="hdr"><div class="wrap"><div class="hdr-in">
 ${brand('لوحة المتجر')}
 <span class="grow row" style="gap:8px;min-width:0;justify-content:flex-end"><b class="clamp1 md-up" id="hName" style="font-size:15px"></b><a class="hst" id="hSt" href="#status"><span id="hLogo"></span><i></i></a></span>
-<a class="acct" href="${storeUrl(S.slug)}" target="_blank" rel="noopener" id="viewStore">${ic('eye', 16)}<span class="md-up" style="display:inline">متجري</span></a>
+<a class="acct" href="${storeUrl(S.slug)}" target="_blank" rel="noopener" id="viewStore" aria-label="شوف متجرك مثل ما يشوفه العميل">${ic('eye', 16)}<span class="md-up" style="display:inline">متجري</span></a>
 </div></div></header>`);
   hdr();
   const badge = k => ['orders', 'support', 'reviews'].includes(k) ? `<span class="dot" data-badge="${k}"></span>` : '';
@@ -256,7 +256,7 @@ function orderCard(o) {
   const B = (act, label, kind = 'btn-l', extra = '') => `<button class="btn ${kind}" data-act="${act}" data-o="${o.id}" ${extra}>${label}</button>`;
   let acts = '';
   const rej = o.proposal_status === 'rejected' && OPEN_STATUSES.includes(o.status) ? `<div class="note n-warn small">${ic('alert', 14)} العميل ما وافق على التعديل اللي اقترحته${o.proposal?.note ? ` ("${esc(o.proposal.note)}")` : ''}. الطلب باقي على الأصلي: ${o.status === 'new' ? 'أكده مثل ما هو، أو اعتذر عنه.' : 'كمّله مثل ما هو، أو ألغه بالاتفاق مع العميل.'}</div>` : '';
-  if (pend) acts = `<div class="note n-gold small">${ic('clock', 14)} اقترحت تعديل، وننتظر موافقة العميل. أرسل له رابط الطلب عشان يرد.</div>${B('notify', ic('wa', 16) + ' ذكّر العميل', 'btn-wa btn-block')}`;
+  if (pend) acts = `<div class="note n-gold small">${ic('clock', 14)} اقترحت تعديل، وننتظر موافقة العميل. أرسل له رابط الطلب عشان يرد.</div>${B('notify', ic('wa', 16) + ' ذكّر العميل', 'btn-wa btn-block')}${B('accept_wa', 'العميل وافق على الواتساب', 'btn-l btn-block')}`;
   else if (o.status === 'new') acts = `<div class="field"><label class="label" for="due${o.id}">موعد التسليم <span style="color:var(--bad)">*</span></label><input class="input" type="datetime-local" id="due${o.id}" value="${defaultDue(o)}" min="${toLocal(new Date())}"></div>
 ${B('confirm', ic('check', 18) + ' أكّد الطلب', 'btn-p btn-block')}<div class="g sm-2" style="gap:8px">${B('propose', 'اقترح تعديل')}${B('decline', 'اعتذر عن الطلب', 'btn-bad')}</div>
 <span class="tiny muted row" style="gap:4px">${ic('clock', 13)} ينلغي تلقائياً بعد 24 ساعة ${o.opens_at && new Date(o.opens_at) > new Date(o.created_at) ? 'من وقت فتح متجرك' : 'من وصوله'} (${whenAr(new Date(Math.max(new Date(o.created_at), o.opens_at ? new Date(o.opens_at) : 0) + 864e5))})</span>`;
@@ -272,13 +272,13 @@ ${OPEN_STATUSES.includes(o.status) && o.status !== 'new' ? `<div class="progress
 ${custLine(o)}
 <div class="col" style="gap:2px">${o.items.map(i => `<div class="kv"><span>${esc(i.name)}&nbsp;×&nbsp;${i.qty}${i.opt ? ` <span class="badge b-new">${esc(i.opt)}</span>` : ''}</span><span class="num">${i.price != null ? money(i.price * i.qty) : 'حسب الاتفاق'}</span></div>`).join('')}
 ${o.fulfillment === 'delivery' ? `<div class="kv"><span>التوصيل</span><span class="num">${feeText(o.delivery_fee)}</span></div>` : ''}
-<div class="kv tot"><span>الإجمالي</span><span class="num">${money(total)}</span></div>${o.proposal_status === 'accepted' ? '<span class="tiny muted">بعد التعديل اللي وافق عليه العميل</span>' : ''}</div>
+<div class="kv tot"><span>الإجمالي</span><span class="num">${money(total)}</span></div>${o.proposal_status === 'accepted' ? '<span class="tiny muted">بعد التعديل اللي وافق عليه العميل' + (o.proposal?.by === 'store' ? ' على الواتساب (سجلتها أنت)' : '') + '</span>' : ''}</div>
 <div class="row wrapx" style="gap:6px"><span class="badge b-new">${ic(o.fulfillment === 'pickup' ? 'store' : 'truck', 12)} ${FULFILL[o.fulfillment]}</span>${o.fulfillment !== 'pickup' && (o.customer_area || o.customer_emirate) ? `<span class="badge b-new">${ic('pin', 12)} ${esc([o.customer_emirate && regionName(o.customer_emirate), o.customer_area].filter(Boolean).join('، '))}</span>` : ''}${o.delivery_date ? `<span class="badge b-gold">${ic('truck', 12)} ${o.status === 'new' ? 'اختار' : 'توصيل'}: ${dayAr(o.delivery_date)}${slotText(o.delivery_info) ? ' · ' + slotText(o.delivery_info) : ''}</span>` : ''}${o.delivery_info?.m === 'co' ? `<span class="badge b-gold">${ic('truck', 12)} ${esc(o.delivery_info.co || 'شركة توصيل')}</span>` : ''}${o.tracking_no ? `<span class="badge b-ok">شحنة: <span dir="ltr">${esc(o.tracking_no)}</span></span>` : ''}${o.opens_at && new Date(o.opens_at) > new Date(o.created_at) && o.status === 'new' ? `<span class="badge b-warn">${ic('clock', 12)} انطلب والمتجر مسكّر</span>` : ''}${o.preferred_time ? `<span class="badge b-gold">${ic('clock', 12)} يفضل: ${esc(o.preferred_time)}</span>` : ''}${o.earliest_date ? `<span class="badge b-gold">أقرب موعد: ${dayAr(o.earliest_date)}</span>` : ''}${o.due_at ? `<span class="badge b-ok">${ic('clock', 12)} الموعد: ${whenAr(o.due_at)}</span>` : ''}</div>
 ${o.items.some(i => (i.allergens || []).length) ? `<div class="row wrapx" style="gap:6px"><span class="small">مسببات حساسية:</span>${[...new Set(o.items.flatMap(i => i.allergens || []))].map(a => `<span class="alg">${ALLERGENS[a] || esc(a)}</span>`).join('')}</div>` : ''}
 ${o.customer_note ? `<div class="note n-info small" style="white-space:pre-line">${ic('edit', 13)} ${esc(o.customer_note)}</div>` : ''}
 ${o.decline_reason && !OPEN_STATUSES.includes(o.status) ? `<div class="note n-bad small">${esc(o.decline_reason)}</div>` : ''}
 ${rej}${acts}
-<div class="row wrapx" style="gap:12px">${o.customer_location ? `<a class="small" href="${esc(o.customer_location)}" target="_blank" rel="noopener">${ic('pin', 14)} موقع العميل</a>` : ''}<button class="link small" data-act="notify" data-o="${o.id}">${ic('wa', 14)} كلّم العميل</button><button class="link small" data-act="link" data-o="${o.id}">${ic('link', 14)} رابط الطلب</button>${o.status === 'out' && o.fulfillment !== 'pickup' ? `<button class="link small" data-act="ship" data-o="${o.id}">${ic('truck', 14)} ${o.tracking_no ? 'عدّل رقم الشحنة' : 'أضف رقم الشحنة'}</button>` : ''}<button class="link small" data-act="block" data-o="${o.id}" style="color:var(--mute)">${ic('ban', 14)} احظر الرقم</button></div>
+<div class="row wrapx" style="gap:12px">${/^https:\/\//.test(o.customer_location || '') ? `<a class="small" href="${esc(o.customer_location)}" target="_blank" rel="noopener">${ic('pin', 14)} موقع العميل</a>` : ''}<button class="link small" data-act="notify" data-o="${o.id}">${ic('wa', 14)} كلّم العميل</button><button class="link small" data-act="link" data-o="${o.id}">${ic('link', 14)} رابط الطلب</button>${o.status === 'out' && o.fulfillment !== 'pickup' ? `<button class="link small" data-act="ship" data-o="${o.id}">${ic('truck', 14)} ${o.tracking_no ? 'عدّل رقم الشحنة' : 'أضف رقم الشحنة'}</button>` : ''}<button class="link small" data-act="block" data-o="${o.id}" style="color:var(--mute)">${ic('ban', 14)} احظر الرقم</button></div>
 </div></article>`;
 }
 const toLocal = d => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
@@ -332,6 +332,12 @@ async function orderAction(o, act, btn) {
     const { error } = await sb.rpc('block_order_phone', { p_order: o.id, p_block: true });
     return toast(error ? errMsg(error) : 'انحظر الرقم', !!error);
   }
+  if (act === 'accept_wa') {
+    if (!await confirmBox('العميل وافق على التعديل برسالة واتساب؟ ينكتب في الطلب إنك أنت سجلتها، ويوصل العميل تنبيه. خل رسالته عندك.', 'نعم، وافق')) return;
+    busy(btn, true); const r = await run(o, 'accept_wa'); busy(btn, false);
+    if (r) { toast('انسجلت الموافقة'); vOrders(); }
+    return;
+  }
   if (act === 'confirm') {
     const v = $('#due' + o.id).value;
     if (!v) return toast('حدد موعد التسليم', true);
@@ -345,7 +351,7 @@ async function orderAction(o, act, btn) {
     const tracked = act === 'no_show' ? ((await sb.from('products').select('id').in('id', [...new Set(o.items.map(i => i.id).filter(Boolean))]).not('stock', 'is', null)).data || []).map(x => x.id) : [];
     const back = o.items.filter(i => tracked.includes(i.id));
     const s = sheet(t[0], `<form class="col" id="rf"><div class="field"><label class="label" for="rr">السبب (يشوفه العميل)</label><input class="input" id="rr" list="rl" maxlength="300" required><datalist id="rl">${t[1].map(x => `<option value="${x}">`).join('')}</datalist></div>
-${act === 'decline' ? '<span class="hint" style="margin-top:-6px">الاعتذار ينحسب في مستوى متجرك، فحاول تأكد بس اللي تقدر عليه من البداية.</span>' : act === 'no_show' ? '<span class="hint" style="margin-top:-6px">ينسجل على رقم العميل. إذا تكرر 3 مرات يتوقف الطلب من رقمه.</span>' : ''}
+${act === 'decline' ? '<span class="hint" style="margin-top:-6px">الاعتذار ينحسب في مستوى متجرك، فحاول تأكد بس اللي تقدر عليه من البداية.</span>' : act === 'no_show' ? '<span class="hint" style="margin-top:-6px">ينسجل على رقم العميل. إذا تكرر 3 مرات عندك ما يقدر يطلب منك، وإذا تكرر عند أكثر من متجر يتوقف من كل السوق.</span>' : ''}
 ${back.length ? `<fieldset style="border:0;margin:0;padding:0" class="col"><legend class="label" style="margin-bottom:6px">البضاعة ترجع للمخزون؟</legend><span class="small muted" style="margin-top:-4px">${back.map(i => `${esc(i.name)} × ${i.qty}`).join('، ')}</span>
 <div class="g sm-2" style="gap:8px"><label class="choice"><input type="radio" name="rst" value="1"><span>نعم، ترجع<br><span class="tiny muted">سليمة وتنباع مرة ثانية</span></span></label><label class="choice"><input type="radio" name="rst" value="0"><span>لا، ما ترجع<br><span class="tiny muted">خربت أو ما تنباع</span></span></label></div></fieldset>` : ''}<div class="err" id="rfe" role="alert"></div>
 <button class="btn btn-bad">${act === 'no_show' ? 'سجّل إنه ما استلم' : 'أكد'}</button></form>`);
@@ -906,7 +912,7 @@ async function vPolicies() {
   <div class="field"><label class="label" for="dp">العربون (اختياري)</label><input class="input" id="dp" maxlength="200" value="${esc(S.deposit_note || '')}" placeholder="مثال: الطلبات فوق 300 درهم نطلب عربون 30% بالتحويل"></div>
 </div>
 <div class="card pad col" style="gap:12px"><b class="h3">الإلغاء</b>
-  <div class="field"><label class="label" for="pc">سياسة الإلغاء</label><select class="select" id="pcT" style="margin-bottom:6px"><option value="">اختر قالب جاهز أو اكتب بنفسك</option>${POLICY_T.cancel.map((t, i) => `<option value="${i}">${esc(t.slice(0, 60))}…</option>`).join('')}</select><textarea class="textarea" id="pc" maxlength="400" style="min-height:70px">${esc(S.policy_cancel || '')}</textarea></div>
+  <div class="field"><label class="label" for="pc">سياسة الإلغاء</label><select class="select" id="pcT" aria-label="قوالب سياسة الإلغاء" style="margin-bottom:6px"><option value="">اختر قالب جاهز أو اكتب بنفسك</option>${POLICY_T.cancel.map((t, i) => `<option value="${i}">${esc(t.slice(0, 60))}…</option>`).join('')}</select><textarea class="textarea" id="pc" maxlength="400" style="min-height:70px">${esc(S.policy_cancel || '')}</textarea></div>
 </div>
 <div class="card pad col" style="gap:12px"><b class="h3">الإرجاع</b>
   <label class="switch"><input type="checkbox" id="rtOn" ${S.return_ok ? 'checked' : ''}><span class="tr"></span><span>أقبل إرجاع المنتج حتى لو كان سليم</span></label>
@@ -914,7 +920,7 @@ async function vPolicies() {
   <div class="col" id="rtBox" style="gap:10px" ${S.return_ok ? '' : 'hidden'}><div class="g sm-2" style="gap:10px"><div class="field"><label class="label" for="rtD">يقدر يرجّع خلال</label><select class="input" id="rtD">${[1, 2, 3, 7, 14].map(d => `<option value="${d}" ${d === S.return_days ? 'selected' : ''}>${countAr(d, 'يوم')} من الاستلام</option>`).join('')}</select></div>
   <div class="field"><label class="label" for="rtR">أرجّع المبلغ خلال (من قبول الإرجاع)</label><select class="input" id="rtR">${[1, 2, 3, 7].map(d => `<option value="${d}" ${d === S.refund_days ? 'selected' : ''}>${countAr(d, 'يوم')}</option>`).join('')}</select></div></div>
   <div class="field"><label class="label" for="rtT">شروط الإرجاع (اختياري)</label><input class="input" id="rtT" maxlength="200" value="${esc(S.return_terms || '')}" placeholder="مثال: المنتج بحالته وبتغليفه"></div></div>
-  <div class="field"><label class="label" for="pr">وإذا وصل تالف أو ناقص أو مختلف عن الوصف؟</label><select class="select" id="prT" style="margin-bottom:6px"><option value="">اختر قالب جاهز أو اكتب بنفسك</option>${POLICY_T.ret.map((t, i) => `<option value="${i}">${esc(t.slice(0, 60))}…</option>`).join('')}</select><textarea class="textarea" id="pr" maxlength="400" style="min-height:70px" placeholder="إذا تركته فاضي نكتب: يفتح مشكلة من صفحة طلبه خلال 48 ساعة من الاستلام">${esc(S.policy_return || '')}</textarea></div>
+  <div class="field"><label class="label" for="pr">وإذا وصل تالف أو ناقص أو مختلف عن الوصف؟</label><select class="select" id="prT" aria-label="قوالب الإرجاع إذا وصل تالف" style="margin-bottom:6px"><option value="">اختر قالب جاهز أو اكتب بنفسك</option>${POLICY_T.ret.map((t, i) => `<option value="${i}">${esc(t.slice(0, 60))}…</option>`).join('')}</select><textarea class="textarea" id="pr" maxlength="400" style="min-height:70px" placeholder="إذا تركته فاضي نكتب: يفتح مشكلة من صفحة طلبه خلال 48 ساعة من الاستلام">${esc(S.policy_return || '')}</textarea></div>
   <div class="note n-info small col" style="gap:4px" id="polPrev"></div>
 </div>
 <div class="err" id="oerr" role="alert"></div>
@@ -1012,7 +1018,7 @@ async function finSum() {
   const cats = FIN_CATS.payment.map(c => [c, sumOf(ok, e => e.kind === 'payment' && e.category === c)]).filter(x => x[1] > 0);
   const mx = Math.max(1, ...cats.map(x => x[1]));
   const k = (l, v, sub, cls = '') => `<div class="card kpi"><span>${l}</span><b class="num ${cls}">${money(v)}</b>${sub ? `<span class="tiny muted">${sub}</span>` : ''}</div>`;
-  $('#finBody').innerHTML = `<div class="row wrapx between" style="gap:8px;margin-bottom:12px"><b class="h3">ملخص ${label}</b><div class="tabs" style="max-width:260px">${[0, 1].map(m => `<button data-fm="${m}" aria-selected="${m === finMonth}">${m ? 'الشهر اللي فات' : 'هالشهر'}</button>`).join('')}</div></div>
+  $('#finBody').innerHTML = `<div class="row wrapx between" style="gap:8px;margin-bottom:12px"><b class="h3">ملخص ${label}</b><div class="tabs" role="tablist" aria-label="الشهر" style="max-width:260px">${[0, 1].map(m => `<button role="tab" data-fm="${m}" aria-selected="${m === finMonth}">${m ? 'الشهر اللي فات' : 'هالشهر'}</button>`).join('')}</div></div>
 <div class="g sm-2 lg-4" style="gap:12px;margin-bottom:14px">${k('الدخل', inc, 'سندات القبض')}${k('المصاريف', exp, 'سندات الصرف')}${k('صافي الفلوس', inc - exp, inc - exp < 0 ? 'مصاريفك أكثر من دخلك' : 'اللي دخل ناقص اللي طلع', inc - exp < 0 ? 'err' : '')}${k('المرتجعات', ret, '')}</div>
 ${inc - exp < 0 && exp ? `<div class="note n-warn small" style="margin-bottom:14px">${ic('alert', 14)} مصاريف ${label} أكثر من دخله. راجع سندات الصرف، وإذا فيه شي غلط علّمه "فيه خطأ".</div>` : ''}
 <div class="card pad col" style="gap:10px"><b class="h3">وين راحت المصاريف</b>${cats.length ? cats.map(([c, v]) => `<div class="col" style="gap:4px"><div class="row between small"><span>${esc(c)}</span><b class="num">${money(v)}</b></div><div class="bar"><span style="width:${Math.round(v / mx * 100)}%"></span></div></div>`).join('') : '<span class="small muted">ما فيه مصاريف مسجلة هالفترة. سجّلها من "السندات" عشان تعرف ربحك الحقيقي.</span>'}</div>
@@ -1124,7 +1130,7 @@ async function finEnt() {
   window.__ent = data || [];
   $('#finBody').innerHTML = `<div class="note n-ok small" style="margin-bottom:12px;line-height:1.9"><b>بعت شي؟ الفاتورة تكفي.</b> إذا استلمت مبلغها، سند القبض يطلع بروحه والكمية تنقص. سند القبض اليدوي بس لفلوس ما لها فاتورة، مثل رأس مال أو سلفة أو عربون طلب من الموقع.</div>
 <div class="g sm-2" style="gap:10px;margin-bottom:12px"><button class="btn btn-o" data-nv="receipt">${ic('plus', 16)} سند قبض<br class="xs-br">(فلوس بدون فاتورة)</button><button class="btn btn-o" data-nv="payment">${ic('minus', 16)} سند صرف<br class="xs-br">(فلوس طلعت)</button></div>
-<div class="row between wrapx" style="gap:8px;margin-bottom:10px"><div class="tabs" style="max-width:320px">${[['', 'الكل'], ['receipt', 'قبض'], ['payment', 'صرف']].map(([k, l]) => `<button data-ek="${k}" aria-selected="${k === entKind}">${l}</button>`).join('')}</div><button class="btn btn-l btn-sm" id="entCsv">${ic('download', 15)} تصدير Excel</button></div>
+<div class="row between wrapx" style="gap:8px;margin-bottom:10px"><div class="tabs" role="tablist" aria-label="النوع" style="max-width:320px">${[['', 'الكل'], ['receipt', 'قبض'], ['payment', 'صرف']].map(([k, l]) => `<button role="tab" data-ek="${k}" aria-selected="${k === entKind}">${l}</button>`).join('')}</div><button class="btn btn-l btn-sm" id="entCsv">${ic('download', 15)} تصدير Excel</button></div>
 <div class="col" style="gap:8px">${(data || []).length ? data.map(e => `<article class="card pad col" style="gap:4px"><div class="row between wrapx" style="gap:6px"><b>${KIND[e.kind][0]} <span class="num">${e.number}</span></b><span class="row" style="gap:6px"><span class="badge ${ST[e.status][1]}">${ST[e.status][0]}</span><b class="num" style="color:${e.kind === 'receipt' ? 'var(--ok)' : 'var(--bad)'}">${e.kind === 'receipt' ? '+' : '−'}${money(e.amount)}</b></span></div>
 <span class="small muted">${dateAr(e.entry_date)} · ${esc(e.category || '')}${e.party ? ' · ' + esc(e.party) : ''}${e.method ? ' · ' + esc(e.method) : ''}${e.auto ? ' · تلقائي' : ''}</span>${e.note ? `<span class="small">${esc(e.note)}</span>` : ''}
 ${e.status === 'error' ? `<span class="small" style="color:#8A6510">${ic('alert', 13)} ${esc(e.error_reason || '')}</span>` : ''}${e.resolution ? `<span class="tiny muted">المحاسب: ${esc(e.resolution)}</span>` : ''}

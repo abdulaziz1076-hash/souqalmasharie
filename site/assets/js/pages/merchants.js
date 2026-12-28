@@ -1,4 +1,4 @@
-import { $, ic, chrome, initial } from '../core.js?v=45';
+import { $, ic, chrome, initial } from '../core.js?v=46';
 
 chrome({ active: 'merchants', tab: 'acct', search: false, ad: true });
 const app = $('#app');
@@ -59,7 +59,7 @@ app.innerHTML = `
 <section class="sec"><div class="wrap g lg-2" style="gap:16px">
   <div class="card pad col" style="gap:12px;scroll-margin-top:90px" id="how"><h2 class="h3">كيف تبدأ؟</h2>
     <div class="steps">
-      <div class="step"><div><b>سجل بإيميلك</b><div class="small muted">دقيقة وحدة.</div></div></div>
+      <div class="step"><div><b>سجل بحساب Google أو بإيميلك</b><div class="small muted">بـ Google تدخل على طول. وبالإيميل نرسل لك رسالة تأكد منها حسابك، وإذا ما شفتها دور في البريد غير المهم (Junk).</div></div></div>
       <div class="step"><div><b>اكتب اسم مشروعك ورقم جوالك</b><div class="small muted">متجرك يصير جاهز فوراً.</div></div></div>
       <div class="step"><div><b>أضف منتجاتك وصورك</b><div class="small muted">الصور تنضغط تلقائياً وتطلع واضحة وخفيفة.</div></div></div>
       <div class="step"><div><b>ارفع رخصتك</b><div class="small muted">عندك 7 أيام تجربة، وبعد الاعتماد يبقى متجرك ظاهر بشكل دائم.</div></div></div>

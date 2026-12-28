@@ -9,9 +9,13 @@ const api = async path => {
   if (!r.ok) throw new Error(`${path}: ${r.status} ${await r.text()}`);
   return r.json();
 };
-const stores = await api('stores?select=id,slug,updated_at&status=eq.active&order=id');
+// الدالة العامة، وإذا القاعدة ما تحدثت للحين: الجدول
+const pub = async (fn, old) => { const d = await api(`rpc/${fn}`).catch(() => null); return Array.isArray(d) ? d : api(old); };
+const stores = await pub('stores_public', 'stores?select=*&status=eq.active&order=id');
+if (!stores.length) throw new Error('ما رجعت ولا متجر: ما نغير شي في الخريطة');
 const live = new Set(stores.map(s => s.id));
-const prods = (await api('products?select=id,store_id,updated_at&is_available=eq.true&order=created_at'))
+const allProds = (await pub('products_public', 'products?select=*&is_available=eq.true&order=created_at')).filter(p => p.is_available);
+const prods = allProds
   .filter(p => live.has(p.store_id));
 const day = d => (d || new Date().toISOString()).slice(0, 10);
 const esc = s => String(s).replace(/&/g, '&amp;');
@@ -43,9 +47,9 @@ function page(tpl, { title, desc, img, url }) {
 }
 const save = (dir, html) => { mkdirSync(dir, { recursive: true }); writeFileSync(`${dir}/index.html`, html); };
 const tplS = readFileSync('site/store.html', 'utf8'), tplP = readFileSync('site/product.html', 'utf8');
-const full = await api('stores?select=id,slug,name,tagline,about,emirate,logo_url,cover_url&status=eq.active');
+const full = stores;
 const byId = new Map(full.map(s => [s.id, s]));
-const items = (await api('products?select=id,store_id,name,description,price,images&is_available=eq.true')).filter(p => byId.has(p.store_id));
+const items = prods;
 rmSync('site/store', { recursive: true, force: true }); rmSync('site/product', { recursive: true, force: true });
 for (const s of full) save(`site/store/${s.slug}`, page(tplS, {
   title: `${s.name} · سوق المشاريع`,

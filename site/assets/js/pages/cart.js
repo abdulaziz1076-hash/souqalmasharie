@@ -1,5 +1,5 @@
-import { sb, $, $$, esc, ic, chrome, money, moneyT, cart, toast, sheet, errMsg, busy, waLink, normPhone, localPhone, thumb, initial, siteUrl, track, MODES, FULFILL, ALLERGENS, myOrders, me, myRole, licBadge, CONFIGURED, exFor, kindOf, ABU, EMIRATES, regionName, emirateOf, feeFor, openInfo, deliveryDates, etaText, slotText, dayAr, payNames, payChips, canPickup, canDeliver, dlvUnset, feeText } from '../core.js?v=45';
-import { gmaps } from '../map.js?v=45';
+import { sb, $, $$, esc, ic, chrome, money, moneyT, cart, toast, sheet, errMsg, busy, waLink, normPhone, localPhone, thumb, initial, siteUrl, track, MODES, FULFILL, ALLERGENS, myOrders, me, myRole, licBadge, CONFIGURED, exFor, kindOf, ABU, EMIRATES, regionName, emirateOf, feeFor, openInfo, deliveryDates, etaText, slotText, dayAr, payNames, payChips, canPickup, canDeliver, dlvUnset, feeText, pubRows } from '../core.js?v=46';
+import { gmaps } from '../map.js?v=46';
 
 chrome({ tab: 'cart', search: false });
 const app = $('#app');
@@ -11,12 +11,12 @@ async function load() {
   const items = cart.all();
   if (!items.length) return draw();
   const sids = [...new Set(items.map(i => i.store_id))];
-  const [{ data: st }, { data: pr }, role] = await Promise.all([
-    sb.from('stores').select('*').in('id', sids),
-    sb.from('products').select('id,name,price,is_available,images,stock,option_values,allergens,prep_days,category').in('id', [...new Set(items.map(i => i.id))]),
+  const [st, pr, role] = await Promise.all([
+    pubRows('stores', sids.map(Number)),
+    pubRows('products', [...new Set(items.map(i => i.id))]),
     myRole().catch(() => null)
   ]);
-  STORES = Object.fromEntries((st || []).map(s => [s.id, s]));
+  STORES = Object.fromEntries((st || []).map(s => [s.id, { ...s, claimed: s.claimed ?? !!s.owner_id }]));
   LIVE = Object.fromEntries((pr || []).map(p => [p.id, p]));
   if (role?.profile) { ME.name ||= role.profile.name || ''; ME.phone ||= localPhone(role.profile.phone); }
   cart.save(items.map(i => LIVE[i.id] ? { ...i, name: LIVE[i.id].name, price: LIVE[i.id].price, img: (LIVE[i.id].images || [])[0] || '' } : i));
@@ -56,7 +56,7 @@ ${plan?.m === 'co' ? `<div class="small">${ic('truck', 14)} يوصلك ${esc(eta
 function draw() {
   const items = cart.all();
   if (!items.length) {
-    app.innerHTML = `<div class="wrap sec"><div class="card empty"><span style="display:inline-flex;color:var(--gold);margin-bottom:8px">${ic('cart', 40)}</span><b>سلتك فاضية</b>تصفح السوق وأضف اللي يعجبك.<div class="row" style="justify-content:center;gap:8px;margin-top:16px"><a class="btn btn-p" href="/market">ادخل السوق</a>${myOrders.all().length ? '<a class="btn btn-l" href="/orders">طلباتي</a>' : ''}</div></div></div>`;
+    app.innerHTML = `<div class="wrap sec"><div class="card empty"><span style="display:inline-flex;color:var(--gold);margin-bottom:8px">${ic('cart', 40)}</span><h1>سلتك فاضية</h1>تصفح السوق وأضف اللي يعجبك.<div class="row" style="justify-content:center;gap:8px;margin-top:16px"><a class="btn btn-p" href="/market">ادخل السوق</a>${myOrders.all().length ? '<a class="btn btn-l" href="/orders">طلباتي</a>' : ''}</div></div></div>`;
     return;
   }
   const groups = {};
@@ -146,8 +146,8 @@ ${oi && !oi.open && !closed ? `<div class="note n-gold small">${ic('clock', 14)}
 ${below ? `<div class="note n-warn small">أقل طلب عند هذا المتجر ${money(s.min_order)}</div>` : ''}
 ${closed ? `<div class="note n-bad small">${s ? 'المتجر مغلق مؤقتاً وما يستقبل طلبات.' : 'المتجر غير متاح حالياً.'}</div>`
       : `${payNames(s).length ? `<div class="note n-info small col" style="gap:6px"><b>طرق الدفع عند المتجر</b>${payChips(s)}<span>${s.pay_note ? esc(s.pay_note) + '. ' : ''}تدفع للمتجر مباشرة بعد ما يأكد طلبك.</span></div>` : `<div class="note n-info small">المتجر ما حدد طرق الدفع للحين. اسأله على الواتساب قبل ما تدفع.</div>`}<label class="check small"><input type="checkbox" data-agree="${sid}"><span>قريت <a href="/store/${encodeURIComponent(s.slug)}?to=policy" target="_blank" rel="noopener">سياسة المتجر</a>، وفاهم إن الدفع مع المتجر مباشرة والسعر ينقفل وقت الطلب.</span></label>
-${s.owner_id ? '' : `<div class="note n-gold small">${ic('wa', 14)} هذا المتجر يستقبل طلباته على الواتساب. نجهز لك رسالة الطلب كاملة، وأنت تضغط إرسال.</div>`}
-${!s.owner_id && !s.whatsapp ? '<div class="note n-warn small">المتجر ما فعّل استقبال الطلبات للحين. احفظه في المفضلة وارجع له قريب.</div>' : `<button class="btn ${s.owner_id ? 'btn-p' : 'btn-wa'} btn-block" data-send="${sid}" ${gone.length || below || !opts.length || (noArea && ME.region) ? 'disabled' : ''} style="min-height:54px;font-size:16px">${s.owner_id ? `أرسل الطلب لـ ${esc(name)}` : `${ic('wa', 20)} أرسل الطلب على الواتساب`}</button>`}
+${s.claimed ? '' : `<div class="note n-gold small">${ic('wa', 14)} هذا المتجر يستقبل طلباته على الواتساب. نجهز لك رسالة الطلب كاملة، وأنت تضغط إرسال.</div>`}
+${!s.claimed && !s.whatsapp ? '<div class="note n-warn small">المتجر ما فعّل استقبال الطلبات للحين. احفظه في المفضلة وارجع له قريب.</div>' : `<button class="btn ${s.claimed ? 'btn-p' : 'btn-wa'} btn-block" data-send="${sid}" ${gone.length || below || !opts.length || (noArea && ME.region) ? 'disabled' : ''} style="min-height:54px;font-size:16px">${s.claimed ? `أرسل الطلب لـ ${esc(name)}` : `${ic('wa', 20)} أرسل الطلب على الواتساب`}</button>`}
 ${gone.length ? '<span class="tiny err" style="text-align:center">فيه منتج غير متوفر. احذفه أو قلل الكمية عشان ترسل.</span>' : ''}`}
 </section>`;
 }
@@ -213,7 +213,7 @@ async function send(sid, btn) {
   const plan = f === 'delivery' ? planOf(s) : null, date = plan?.m === 'self' ? DATES[sid] : null;
   if (plan?.m === 'self' && !date && $(`#s${sid} .days`)) { toast('اختر يوم التوصيل', true); $(`#s${sid} .days`).scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
   const when = f === 'pickup' || !plan ? ME.when : '';
-  if (!s.owner_id) return viaWa(s, sid, list, f, { note, when, date });
+  if (!s.claimed) return viaWa(s, sid, list, f, { note, when, date });
   busy(btn, true, 'نرسل طلبك…');
   const { data, error } = await sb.rpc('place_order', {
     p_store: sid, p_items: list.map(i => ({ id: i.id, qty: i.qty, opt: i.opt, opts: i.opts || null })), p_phone: phone, p_name: ME.name,
@@ -222,7 +222,7 @@ async function send(sid, btn) {
   busy(btn, false);
   if (error) { toast(errMsg(error), true); if (/product_unavailable|out_of_stock|bad_delivery_date|no_delivery_area|store_unclaimed/.test(error.message)) load(); return; }
   track(sid, 'order');
-  myOrders.add({ token: data.token, number: data.number, store_name: data.store_name });
+  myOrders.add({ token: data.token, key: data.key, number: data.number, store_name: data.store_name });
   cart.clearStore(sid); sessionStorage.removeItem('sq_note_' + sid);
   const msg = waText(s, data.lines, { f, note, when, date, number: data.number, subtotal: data.subtotal, fee: data.fee, priced: data.priced });
   const sh = sheet('وصل طلبك', `<div class="col" style="gap:14px;text-align:center">
