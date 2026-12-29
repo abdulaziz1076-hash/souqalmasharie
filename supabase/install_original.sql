@@ -13395,7 +13395,7 @@ notify pgrst, 'reload schema';
 -- ============================================================
 begin;
 do $$ begin
-  if to_regprocedure('public.en_texts()') is null or not exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'products' and column_name = 'name_en') then raise exception 'شغّل update_v56.sql أول، وبعدها هذا الملف'; end if;
+  if to_regprocedure('public.en_texts()') is null or not exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'products' and column_name = 'name_en') then raise exception 'القاعدة ناقصها تحديث 56. ما تغير شي، كلم مهندس البرمجيات'; end if;
 end $$;
 
 -- ---------- المتاجر شغالة: نسخة قبل التغيير، وفي الآخر فحص إن بيانات كل متجر ما تغيرت ----------
