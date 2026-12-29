@@ -1,5 +1,5 @@
 // أجزاء اللوحة اللي ما تتحمل إلا وقت الحاجة: الفواتير، حركة المخزون، الموظفين، شكل الفاتورة، والإعدادات
-import { sb, $, $$, esc, ic, n, money, ago, dateAr, toast, sheet, confirmBox, busy, errMsg, waLink, normPhone, copy, siteUrl, countAr, FIN_METHODS, DH, parseNum, optGroups, pricedGroup, SHIP_ST } from '../core.js?v=48';
+import { sb, $, $$, esc, ic, n, money, ago, dateAr, toast, sheet, confirmBox, busy, errMsg, waLink, normPhone, copy, siteUrl, countAr, FIN_METHODS, DH, parseNum, optGroups, pricedGroup, SHIP_ST } from '../core.js?v=49';
 
 let X; // سياق اللوحة: المتجر والصلاحيات وأدوات العرض
 export const init = ctx => { X = ctx; };
@@ -19,21 +19,27 @@ export const PERMS = {
 const PRESETS = {
   store: [['بائع', ['sell']], ['مجهز طلبات', ['orders']], ['محاسب', ['finance', 'sell']], ['مدير', ['orders', 'products', 'sell', 'finance', 'reviews', 'store']]],
   platform: [['دعم فني', ['support']], ['مراجع رخص', ['stores']], ['محاسب', ['finance']], ['محتوى', ['content']]],
-  partner: [['منسق توصيل', ['ship']], ['محاسب', ['money']], ['مدير', ['ship', 'rates', 'money']]]
+  partner: [['منسق توصيل', ['ship']], ['محاسب', ['money']], ['مدير', ['ship', 'rates', 'money']]],
+  partner_accountant: [['محاسب مساعد', ['books']]], partner_supplier: [['مبيعات', ['quotes']], ['مدير', ['quotes', 'items']]], partner_sponsor: [['منسق', ['joins']], ['مدير', ['programs', 'joins']]]
 };
+PERMS.partner_accountant = [['books', 'حسابات المتاجر', 'يفتح حسابات متاجرك ويكتب الملاحظات ويراجع الشهر', 'chart']];
+PERMS.partner_supplier = [['quotes', 'طلبات السعر', 'يرد على المتاجر بالأسعار ويتابع الطلبات', 'orders'], ['items', 'المنتجات', 'يضيف ويعدل قائمة منتجاتكم', 'box']];
+PERMS.partner_sponsor = [['programs', 'البرامج', 'يضيف ويعدل البرامج', 'gift'], ['joins', 'المسجلين', 'يشوف المتاجر المسجلة ويرد عليها', 'store']];
+let PTK = '';   // نوع الشريك
+const pk = s => s === 'partner' && PTK ? 'partner_' + PTK : s;
 const SST = { invited: ['ينتظر القبول', 'b-warn'], active: ['شغال', 'b-ok'], stopped: ['موقوف', 'b-bad'] };
-const pName = (sc, k) => PERMS[sc].find(p => p[0] === k)?.[1] || k;
+const pName = (sc, k) => PERMS[pk(sc)].find(p => p[0] === k)?.[1] || k;
 export const inviteUrl = f => siteUrl() + 'account?invite=' + f.code;
 
 // صفحة الموظفين: نفسها للمتجر (scope=store) وللمنصة (scope=platform)
-export async function staffView(scope, H, storeName) {
+export async function staffView(scope, H, storeName, kind = '') { PTK = kind === 'delivery' ? '' : kind;
   const el = $('#view');
   let q = sb.from('staff').select('id,name,email,perms,status,code,joined_at,created_at,stopped_at').eq('scope', scope).order('id', { ascending: false });
   if (scope === 'store') q = q.eq('store_id', X.S.id);
   const [{ data, error }, { data: log }] = await Promise.all([q, scope === 'store' ? sb.from('store_log').select('who,action,ref,at').eq('store_id', X.S.id).order('id', { ascending: false }).limit(40) : { data: [] }]);
   if (error) throw error;
   const on = data.filter(f => f.status !== 'stopped'), off = data.filter(f => f.status === 'stopped');
-  const again = () => staffView(scope, H, storeName);
+  const again = () => staffView(scope, H, storeName, kind);
   el.innerHTML = `${H('الموظفين', 'أنت صاحب الصلاحيات كلها. تختار لكل موظف وش يشوف ووش يسوي، وتوقفه متى ما تبي', `<button class="btn btn-p" id="stN">${ic('plus', 18)} موظف جديد</button>`)}
 <div class="col" style="gap:10px">${on.length ? on.map(f => `<article class="card pad col" style="gap:8px"><div class="row between wrapx" style="gap:6px"><span class="col" style="gap:2px;min-width:0"><b>${esc(f.name)}</b><span class="tiny muted" dir="ltr" style="text-align:right;word-break:break-all">${esc(f.email)}</span></span><span class="badge ${SST[f.status][1]}">${SST[f.status][0]}</span></div>
 <div class="row wrapx" style="gap:6px">${f.perms.map(p => `<span class="badge b-new">${pName(scope, p)}</span>`).join('')}</div>
@@ -57,11 +63,11 @@ function staffSheet(scope, f, done) {
   const s = sheet(f ? 'صلاحيات ' + f.name : 'موظف جديد', `<form class="col" id="stf" style="gap:14px" novalidate>
 <div class="field"><label class="label" for="sn">اسمه</label><input class="input" id="sn" maxlength="60" value="${esc(f?.name || '')}"></div>
 ${f ? '' : `<div class="field"><label class="label" for="se">إيميله</label><input class="input" id="se" type="email" inputmode="email" dir="ltr" maxlength="120" placeholder="name@email.com"><span class="hint">يدخل بحسابه هو وبكلمة مروره. لا تعطي أحد كلمة مرورك.</span></div>`}
-<div class="field"><span class="label">وظيفته</span><div class="row wrapx" style="gap:6px">${PRESETS[scope].map(([l], i) => `<button type="button" class="chip" data-pr="${i}">${l}</button>`).join('')}</div></div>
-<fieldset style="border:0;margin:0;padding:0"><legend class="label">وش يقدر يسوي؟</legend><div class="col" style="gap:8px">${PERMS[scope].map(([k, l, d, i]) => `<label class="choice" style="align-items:center"><input type="checkbox" name="pm" value="${k}" ${f?.perms.includes(k) ? 'checked' : ''}><span style="color:var(--g)">${ic(i, 20)}</span><span class="grow col" style="gap:2px"><b style="font-size:14px">${l}</b><span class="tiny muted">${d}</span></span></label>`).join('')}</div></fieldset>
-<div class="note n-info small">${scope === 'store' ? 'لك أنت بس: إضافة الموظفين، الرخصة، الرقم الضريبي، رقم واتساب المتجر، وحذف المتجر.' : scope === 'partner' ? 'السايق ما يحتاج حساب، ترسل له رابط الطلب بس. ولك أنت بس: إضافة الموظفين وبيانات الشركة.' : 'لك أنت بس: الموظفين، النسخ الاحتياطي، السجل، حذف الحسابات، وباقات المتاجر.'}</div>
+<div class="field"><span class="label">وظيفته</span><div class="row wrapx" style="gap:6px">${PRESETS[pk(scope)].map(([l], i) => `<button type="button" class="chip" data-pr="${i}">${l}</button>`).join('')}</div></div>
+<fieldset style="border:0;margin:0;padding:0"><legend class="label">وش يقدر يسوي؟</legend><div class="col" style="gap:8px">${PERMS[pk(scope)].map(([k, l, d, i]) => `<label class="choice" style="align-items:center"><input type="checkbox" name="pm" value="${k}" ${f?.perms.includes(k) ? 'checked' : ''}><span style="color:var(--g)">${ic(i, 20)}</span><span class="grow col" style="gap:2px"><b style="font-size:14px">${l}</b><span class="tiny muted">${d}</span></span></label>`).join('')}</div></fieldset>
+<div class="note n-info small">${scope === 'store' ? 'لك أنت بس: إضافة الموظفين، الرخصة، الرقم الضريبي، رقم واتساب المتجر، وحذف المتجر.' : scope === 'partner' ? (PTK ? '' : 'السايق ما يحتاج حساب، ترسل له رابط الطلب بس. ') + 'لك أنت بس: إضافة الموظفين وبيانات الشريك.' : 'لك أنت بس: الموظفين، النسخ الاحتياطي، السجل، حذف الحسابات، وباقات المتاجر.'}</div>
 <div class="err" id="sterr"></div><button class="btn btn-p btn-block">${f ? 'احفظ الصلاحيات' : 'أضف وجهّز الدعوة'}</button></form>`);
-  $$('[data-pr]', s.body).forEach(b => b.onclick = () => { const p = PRESETS[scope][b.dataset.pr][1]; $$('[name=pm]', s.body).forEach(c => c.checked = p.includes(c.value)); });
+  $$('[data-pr]', s.body).forEach(b => b.onclick = () => { const p = PRESETS[pk(scope)][b.dataset.pr][1]; $$('[name=pm]', s.body).forEach(c => c.checked = p.includes(c.value)); });
   $('#stf', s.body).onsubmit = async e => {
     e.preventDefault(); const b = e.submitter || $('#stf .btn-p', s.body); busy(b, true);
     const { error } = await sb.rpc('staff_save', { p_id: f?.id || null, p_scope: scope, p_name: $('#sn', s.body).value.trim(), p_email: f ? null : $('#se', s.body).value.trim(), p_perms: $$('[name=pm]:checked', s.body).map(c => c.value) });
@@ -83,7 +89,7 @@ export async function finInv(box) {
 ${(CN || []).length ? `<details class="card pad" style="margin-bottom:10px"><summary class="small"><b>الإشعارات الدائنة (${CN.length})</b> · تطلع لما ترجّع مبلغ أو تنلغي فاتورة ضريبية</summary><div class="col" style="gap:6px;margin-top:8px">${CN.map(c => `<div class="row between small" style="border-top:1px dashed var(--line);padding-top:6px"><span>إشعار <span class="num">${c.number}</span> · فاتورة <span class="num">${c.invoice_number}</span> · ${dateAr(c.issued_at)}<br><span class="tiny muted">${esc(c.reason || '')}</span></span><b class="num">${money(-c.amount)}</b></div>`).join('')}</div></details>` : ''}
 <div class="col" style="gap:10px">${data.length ? data.map(v => { const [st, sc] = INV_ST(v), due = r2(v.total - v.paid), open = v.status === 'issued'; return `<article class="card pad col" style="gap:6px"><div class="row between wrapx" style="gap:6px"><b>${v.tax_mode === 'none' ? 'فاتورة' : 'فاتورة ضريبية'} <span class="num">${v.number}</span></b><span class="badge ${sc}">${st}</span></div>
 <div class="row between small" style="gap:10px"><span class="muted" style="min-width:0">${dateAr(v.issued_at)} · ${esc(v.customer_name || 'عميل')}<br>${v.source === 'site' ? `من الموقع${v.order_number ? ' · ' + esc(v.order_number) : ''}` : esc(v.channel)}${v.by_name ? ' · ' + esc(v.by_name) : ''}</span><span class="col" style="align-items:flex-end;flex:none;gap:2px"><b class="num">${money(v.total)}</b>${open && due > 0 && v.paid > 0 ? `<span class="tiny" style="color:var(--bad)">باقي ${money(due)}</span>` : ''}${v.tax_mode !== 'none' ? `<span class="tiny muted">ضريبة ${money(v.vat_amount)}</span>` : ''}</span></div>
-${v.status === 'error' ? `<span class="small" style="color:#8A6510">${ic('alert', 13)} ${esc(v.error_reason || '')}</span>` : ''}${v.resolution ? `<span class="tiny muted">${v.status === 'void' && v.source === 'manual' ? 'سبب الإلغاء' : 'المحاسب'}: ${esc(v.resolution)}</span>` : ''}
+${v.status === 'error' ? `<span class="small" style="color:#8A6510">${ic('alert', 13)} ${esc(v.error_reason || '')}</span>` : ''}${v.resolution ? `<span class="tiny muted">${v.status === 'void' && v.source === 'manual' ? 'سبب الإلغاء' : 'الإدارة'}: ${esc(v.resolution)}</span>` : ''}
 <div class="row wrapx" style="gap:8px">${v.token ? `<a class="btn btn-l btn-sm" href="/invoice?t=${encodeURIComponent(v.token)}" target="_blank" rel="noopener">${ic('eye', 15)} عرض وطباعة</a>` : ''}${open && due > 0 ? `<button class="btn btn-p btn-sm" data-pay="${v.id}">استلمت المبلغ</button>${v.customer_whatsapp ? `<a class="btn btn-wa btn-sm" href="${remind(v, due)}" target="_blank" rel="noopener">${ic('wa', 15)} ذكّره</a>` : ''}` : ''}
 ${full && open ? `${v.source === 'site' && Number(v.delivery_fee) > 0 && v.order_number && !v.courier_paid ? `<button class="btn btn-ghost btn-sm" data-dc="${v.id}">دفعت توصيل لمندوب</button>` : ''}${v.source === 'manual' ? `<button class="btn btn-ghost btn-sm" data-vo="${v.id}">إلغاء</button>` : `<button class="btn btn-ghost btn-sm" data-ei="${v.id}">فيه خطأ</button>`}` : ''}</div></article>`; }).join('')
     : `<div class="card empty"><b>ما فيه فواتير هني</b>فاتورة طلب الموقع تطلع بروحها عند التسليم. وإذا بعت من الواتساب أو المحل، اضغط "فاتورة بدون طلب".</div>`}</div>`;

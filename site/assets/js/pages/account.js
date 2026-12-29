@@ -1,5 +1,5 @@
-import { sb, $, $$, esc, ic, chrome, ago, myRole, logout, fav, me, normPhone, localPhone, toast, sheet, busy, errMsg, confirmBox, waLink, SUPPORT_WHATSAPP, ORDER_STATUS, LEVELS, prodCard, storeCard, bindAdds, loadCats, withRating, STORE_PUBLIC, skel, setTitle, CONFIGURED, countAr, pushCard, siteUrl, pubRows } from '../core.js?v=48';
-import { supportList, newTicket } from '../support.js?v=48';
+import { sb, $, $$, esc, ic, chrome, ago, myRole, logout, fav, me, normPhone, localPhone, toast, sheet, busy, errMsg, confirmBox, waLink, SUPPORT_WHATSAPP, ORDER_STATUS, LEVELS, prodCard, storeCard, bindAdds, loadCats, withRating, STORE_PUBLIC, skel, setTitle, CONFIGURED, countAr, pushCard, siteUrl, pubRows } from '../core.js?v=49';
+import { supportList, newTicket } from '../support.js?v=49';
 
 chrome({ tab: 'acct', search: false });
 setTitle('حسابي');
@@ -23,11 +23,11 @@ async function boot() {
   const next = lv === 'new' ? ['موثوق', 3] : lv === 'trusted' ? ['نجم', 15] : null;
   const pct = next ? Math.min(100, Math.round(prof.orders_done / next[1] * 100)) : 100;
   app.innerHTML = `<div class="wrap col" style="max-width:720px;padding-block:18px;gap:14px"><h1 class="sr">حسابي</h1>
-${pn ? `<div class="card pad col" style="gap:10px;border:2px solid var(--gold)"><b class="h3">لوحة ${esc(pn)}</b><span class="small muted">هذا رابط لوحة شركتكم في سوق المشاريع. تنربط بحسابك أنت، وبعدها تقدر تضيف موظفينك منها.</span><span class="small">أنت داخل بـ <b dir="ltr">${esc(r.email || '')}</b></span><button class="btn btn-p" id="pcOk">اربطها بحسابي وافتحها</button></div>` : pc && !r.partner ? '<div class="note n-warn">رابط لوحة الشريك مب صحيح أو انستخدم من قبل. كلّم إدارة سوق المشاريع ترسل لك رابط جديد.</div>' : ''}
+${pn ? `<div class="card pad col" style="gap:10px;border:2px solid var(--gold)"><b class="h3">لوحة ${esc(pn)}</b><span class="small muted">هذا رابط لوحتك في سوق المشاريع. تنربط بحسابك أنت، وبعدها تقدر تضيف موظفينك منها.</span><span class="small">أنت داخل بـ <b dir="ltr">${esc(r.email || '')}</b></span><button class="btn btn-p" id="pcOk">اربطها بحسابي وافتحها</button></div>` : pc && !r.partner ? '<div class="note n-warn">رابط لوحة الشريك مب صحيح أو انستخدم من قبل. كلّم إدارة سوق المشاريع ترسل لك رابط جديد.</div>' : ''}
 ${inv ? `<div class="card pad col" style="gap:10px;border:2px solid var(--gold)"><b class="h3">دعوة عمل: ${inv.scope !== 'platform' ? esc(inv.store || 'متجر') : 'فريق سوق المشاريع'}</b><span class="small muted">إذا قبلت، تفتح لك لوحة العمل بالصلاحيات اللي اختارها لك صاحبها.</span><button class="btn btn-p" id="invOk">اقبل الدعوة</button></div>` : code && !r.store && !r.admin ? `<div class="note n-warn">الدعوة لإيميل ثاني أو انلغت. أنت داخل بـ <b dir="ltr">${esc(r.email || '')}</b>. اطلع وادخل بالإيميل اللي وصلته الدعوة.</div>` : ''}
 ${!r.store && !r.admin ? '<div id="pushBox" hidden></div>' : ''}
 ${r.admin ? `<a class="lvlcard" href="/admin">${ic('shield', 22)}<span class="grow"><b>لوحة الإدارة</b><span class="small" style="display:block">أنت مشرف في سوق المشاريع</span></span>${ic('fwd', 18)}</a>` : ''}
-${r.partner ? `<a class="lvlcard" href="/partner" style="background:#EAF2EE;border-color:#CFE3D7;color:var(--g)">${ic('truck', 22)}<span class="grow"><b>لوحة الشريك: ${esc(r.partner.name)}</b><span class="small" style="display:block">طلبات التوصيل والأسعار والحساب</span></span>${ic('fwd', 18)}</a>` : ''}
+${r.partner ? `<a class="lvlcard" href="/partner" style="background:#EAF2EE;border-color:#CFE3D7;color:var(--g)">${ic({ accountant: 'chart', supplier: 'box', sponsor: 'gift' }[r.partner.kind] || 'truck', 22)}<span class="grow"><b>لوحة الشريك: ${esc(r.partner.name)}</b><span class="small" style="display:block">${{ accountant: 'متاجرك وحساباتها', supplier: 'طلبات السعر ومنتجاتك', sponsor: 'برامجكم والمتاجر المسجلة' }[r.partner.kind] || 'طلبات التوصيل والأسعار والحساب'}</span></span>${ic('fwd', 18)}</a>` : ''}
 ${r.store ? `<a class="lvlcard" href="/dashboard" style="background:#EAF2EE;border-color:#CFE3D7;color:var(--g)">${ic('store', 22)}<span class="grow"><b>${r.staff ? 'لوحة العمل' : 'لوحة متجري'}: ${esc(r.store.name)}</b><span class="small" style="display:block">الطلبات والمنتجات والإعدادات</span></span>${ic('fwd', 18)}</a>` : ''}
 <div class="card pad col" style="gap:12px">
   <div class="row" style="gap:12px"><span class="ring" style="width:54px;height:54px;background:#EAF2EE">${ic('user', 26)}</span>
@@ -154,7 +154,7 @@ async function securitySheet(email) {
 function guest() {
   const code = (new URLSearchParams(location.search).get('invite') || '').replace(/[^a-f0-9]/g, ''), pc = (new URLSearchParams(location.search).get('partner') || '').replace(/[^a-f0-9]/g, ''), nx = encodeURIComponent('/account' + (code ? '?invite=' + code : pc ? '?partner=' + pc : ''));
   app.innerHTML = `<div class="wrap col" style="max-width:720px;padding-block:18px;gap:14px">
-${pc ? '<div class="note n-gold"><b>هذا رابط لوحة شركتكم.</b> ادخل بحسابك أو افتح حساب جديد، وبعدها نربطها فيه.</div>' : ''}${code ? '<div class="note n-gold"><b>وصلتك دعوة عمل.</b> ادخل بالإيميل اللي وصلته الدعوة، وإذا ما عندك حساب افتح واحد بنفس الإيميل.</div>' : ''}
+${pc ? '<div class="note n-gold"><b>هذا رابط لوحة الشريك.</b> ادخل بحسابك أو افتح حساب جديد، وبعدها نربطها فيه.</div>' : ''}${code ? '<div class="note n-gold"><b>وصلتك دعوة عمل.</b> ادخل بالإيميل اللي وصلته الدعوة، وإذا ما عندك حساب افتح واحد بنفس الإيميل.</div>' : ''}
 <div class="card pad col" style="gap:12px;text-align:center;align-items:center;padding:22px">
   <span class="ring" style="background:#EAF2EE">${ic('user', 30)}</span>
   <h1 class="h2">حسابك في سوق المشاريع</h1>

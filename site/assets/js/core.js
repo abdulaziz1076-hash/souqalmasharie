@@ -1,6 +1,6 @@
 // سوق المشاريع — الأساسيات المشتركة لكل الصفحات (النسخة 2.1)
-import { createClient } from '../vendor/supabase.js?v=48';
-import * as CFG from './config.js?v=48';
+import { createClient } from '../vendor/supabase.js?v=49';
+import * as CFG from './config.js?v=49';
 const { SUPABASE_URL, SUPABASE_ANON_KEY, SUPPORT_WHATSAPP, SUPPORT_EMAIL, SITE_URL, ADSENSE_CLIENT, GOOGLE_LOGIN } = CFG;
 // أي شي ثانوي (إحصائيات، إعلانات، تخزين) ينتظر لين تخلص الصفحة، عشان ما يبطّئ أول فتحة
 export const later = (fn, ms = 1500) => { const go = () => setTimeout(() => (window.requestIdleCallback || setTimeout)(fn), ms); document.readyState === 'complete' ? go() : addEventListener('load', go, { once: true }); };
@@ -128,7 +128,9 @@ const NOUNS = {
   'مرة': ['مرة', 'مرتين', 'مرات', 'مرة', 'وحدة'], 'ساعة': ['ساعة', 'ساعتين', 'ساعات', 'ساعة', 'وحدة'],
   'دقيقة': ['دقيقة', 'دقيقتين', 'دقائق', 'دقيقة', 'وحدة'], 'تذكرة': ['تذكرة', 'تذكرتين', 'تذاكر', 'تذكرة', 'وحدة'],
   'بلاغ': ['بلاغ', 'بلاغين', 'بلاغات', 'بلاغاً', 'واحد'], 'مشكلة': ['مشكلة', 'مشكلتين', 'مشاكل', 'مشكلة', 'وحدة'],
-  'فلتر': ['فلتر', 'فلترين', 'فلاتر', 'فلتراً', 'واحد'], 'زائر': ['زائر', 'زائرين', 'زوار', 'زائراً', 'واحد'], 'حساب': ['حساب', 'حسابين', 'حسابات', 'حساباً', 'واحد']
+  'فلتر': ['فلتر', 'فلترين', 'فلاتر', 'فلتراً', 'واحد'], 'زائر': ['زائر', 'زائرين', 'زوار', 'زائراً', 'واحد'], 'حساب': ['حساب', 'حسابين', 'حسابات', 'حساباً', 'واحد'],
+  'ملاحظة': ['ملاحظة', 'ملاحظتين', 'ملاحظات', 'ملاحظة', 'وحدة'], 'فاتورة': ['فاتورة', 'فاتورتين', 'فواتير', 'فاتورة', 'وحدة'], 'معاملة': ['معاملة', 'معاملتين', 'معاملات', 'معاملة', 'وحدة'],
+  'صنف': ['صنف', 'صنفين', 'أصناف', 'صنفاً', 'واحد'], 'عرض': ['عرض', 'عرضين', 'عروض', 'عرضاً', 'واحد'], 'برنامج': ['برنامج', 'برنامجين', 'برامج', 'برنامجاً', 'واحد']
 };
 export function countAr(n, w) {
   const f = NOUNS[w], k = Math.round(+String(n ?? 0).replace(/[٠-٩]/g, x => '٠١٢٣٤٥٦٧٨٩'.indexOf(x)).replace(/[^0-9.-]/g, '') || 0), v = nf.format(k);
@@ -226,6 +228,9 @@ const ERR = {
   too_many_noshows: 'رقمك عليه أكثر من طلب ما انستلم، فالطلب متوقف مؤقتاً. تواصل مع الدعم',
   below_min: 'طلبك أقل من الحد الأدنى للمتجر', order_not_found: 'ما لقينا الطلب. تأكد من الرقم والجوال',
   cannot_cancel: 'ما تقدر تلغي بعد ما أكد المتجر. تواصل معه', no_proposal: 'ما فيه تعديل ينتظر الرد',
+  bad_qty: 'الكمية لازم رقم أكبر من صفر', driver_exists: 'هذا الجوال مسجل لسايق ثاني', wa_required: 'اكتب رقم الواتساب عشان المتاجر تقدر تتواصل معك', month_open: 'الشهر ما خلص للحين. راجعه بعد نهايته', acc_exists: 'متجرك عنده محاسب أو طلب مفتوح. أوقفه أول', own_partner: 'هذي لوحتك أنت، ما تقدر تتعامل مع نفسك',
+  lines_required: 'اختر صنف واحد على الأقل', item_gone: 'فيه صنف ما عاد متوفر. افتح القائمة من جديد', days_required: 'اكتب مدة التجهيز بالأيام', price_required: 'اكتب سعر صنف واحد على الأقل', offer_expired: 'انتهت مدة العرض. اطلب سعر جديد', title_required: 'اكتب اسم البرنامج', about_required: 'اكتب تفاصيل أكثر',
+  bad_link: 'الرابط لازم يبدأ بـ https://', code_required: 'اكتب كود الخصم', program_off: 'هذا البرنامج ما عاد مفتوح', program_full: 'اكتمل العدد في هذا البرنامج', joined: 'متجرك مسجل فيه من قبل', not_worked: 'التقييم بعد ما تتعامل معه', partner_kind: 'النوع ما يتغير بعد ما تنربط اللوحة',
   with_courier: 'الطلب مع شركة التوصيل، وهي اللي تقفله عند التسليم. إذا ما قفلته بعد 12 ساعة تقدر تقفله أنت', ship_exists: 'الطلب مرسل لشركة توصيل من قبل', partner_off: 'هذي الشركة ما تستقبل طلبات الحين. اختر غيرها',
   price_changed: 'الشركة غيّرت سعرها الحين. افتح القائمة من جديد', ship_late: 'الشركة استلمت الطلب، ما ينلغي من هني. كلمهم', partner_busy: 'عنده شحنات مفتوحة. لازم تتقفل أول', driver_required: 'اكتب اسم السايق وجواله صح',
   link_gone: 'الرابط وقف. كلم شركة التوصيل', rates_required: 'اكتبوا سعر منطقة وحدة على الأقل', nothing_due: 'ما فيه مبلغ مفتوح مع هذا المتجر', net_changed: 'انضاف طلب جديد وتغير المبلغ. حدّث الصفحة وراجعه', bad_amount: 'المبلغ مب صحيح',
@@ -786,7 +791,7 @@ export function viewRouter(base, views, onRoute) {
   const cur = () => { const k = location.pathname.split('/')[2] || ''; return views[k] ? k : 'home'; };
   const h = location.hash.slice(1) || new URLSearchParams(location.search).get('v');
   if (h && views[h]) { const q = new URLSearchParams(location.search); q.delete('v'); history.replaceState(null, '', `/${base}${h === 'home' ? '' : '/' + h}${q.toString() ? '?' + q : ''}`); }
-  const keep = () => { const q = new URLSearchParams(location.search); ['v', 'welcome', 'to'].forEach(x => q.delete(x)); return q.toString() ? '?' + q : ''; };
+  const keep = () => { const q = new URLSearchParams(location.search); ['v', 'welcome', 'to', 't'].forEach(x => q.delete(x)); return q.toString() ? '?' + q : ''; };
   window.VIEW_NAV = k => { if (!views[k]) return false; if (k !== cur()) history.pushState(null, '', `/${base}${k === 'home' ? '' : '/' + k}${keep()}`); onRoute(); return true; };
   addEventListener('popstate', onRoute);
   addEventListener('hashchange', () => { const k = location.hash.slice(1); if (views[k]) { history.replaceState(null, '', `/${base}${k === 'home' ? '' : '/' + k}`); onRoute(); } });

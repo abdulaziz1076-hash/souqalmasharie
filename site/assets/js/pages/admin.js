@@ -1,6 +1,6 @@
-import { sb, $, $$, esc, ic, md, copy, money, n, ago, dateAr, toast, sheet, confirmBox, busy, errMsg, waLink, siteUrl, storeUrl, trackUrl, debounce, brand, logout, myRole, stars, EMIRATES, ORDER_STATUS, LEVELS, CASE_KINDS, setTitle, CONFIGURED, countAr, viewRouter, pushCard, deliveryGroups, regionsText, planText, feeText, refsSheet, SHIP_ST, partnerUrl } from '../core.js?v=48';
-import { TICKET_KINDS } from '../support.js?v=48';
-import { uploadImage } from '../image.js?v=48';
+import { sb, $, $$, esc, ic, md, copy, money, n, ago, dateAr, toast, sheet, confirmBox, busy, errMsg, waLink, siteUrl, storeUrl, trackUrl, debounce, brand, logout, myRole, stars, EMIRATES, ORDER_STATUS, LEVELS, CASE_KINDS, setTitle, CONFIGURED, countAr, viewRouter, pushCard, deliveryGroups, regionsText, planText, feeText, refsSheet, SHIP_ST, partnerUrl } from '../core.js?v=49';
+import { TICKET_KINDS } from '../support.js?v=49';
+import { uploadImage } from '../image.js?v=49';
 
 const app = $('#app');
 const TABS = [['home', 'نظرة عامة', 'chart'], ['stores', 'المتاجر', 'store'], ['licenses', 'الرخص', 'shield'], ['orders', 'الطلبات', 'orders'], ['cases', 'المشاكل', 'alert'], ['finance', 'المالية', 'wallet'], ['reviews', 'التقييمات', 'star'], ['partners', 'الشركاء', 'users'], ['blog', 'المدونة', 'edit'], ['tickets', 'التذاكر', 'help'], ['reports', 'البلاغات', 'flag'], ['team', 'الموظفين', 'users'], ['log', 'السجل والنسخ', 'lock'], ['deletions', 'حذف الحسابات', 'trash']];
@@ -29,7 +29,7 @@ async function boot() {
 }
 async function badges() {
   const { data } = await sb.rpc('admin_overview'); OV = data || {};
-  const m = { licenses: OV.licenses_pending, tickets: OV.tickets_open, reports: OV.reports_new, partners: OV.partners_new, cases: OV.cases_escalated, deletions: OV.deletions };
+  const m = { licenses: OV.licenses_pending, tickets: OV.tickets_open, reports: OV.reports_new, partners: (OV.partners_new || 0) + (OV.programs_review || 0), cases: OV.cases_escalated, deletions: OV.deletions };
   $$('[data-b]').forEach(e => e.textContent = m[e.dataset.b] || '');
 }
 function route() {
@@ -56,7 +56,7 @@ ${k(P.orders_7d, 'طلبات هالأسبوع', `${countAr(P.orders_30d, 'طلب
   $('#view').innerHTML = `${H('نظرة عامة')}<div id="pushBox" hidden style="margin-bottom:16px"></div><div id="mfaBox" hidden style="margin-bottom:16px"></div>${plat}
 <div class="g sm-2 lg-4" style="gap:12px">
 ${c(OV.stores_active, 'متاجر ظاهرة', '#stores')}${c(OV.stores_trial, 'في فترة التجربة', '#stores')}${c(OV.stores_total, 'كل المتاجر', '#stores')}
-${c(OV.licenses_pending, 'رخص تنتظر المراجعة', '#licenses', 1)}${c(OV.tickets_open, 'تذاكر تنتظر رد', '#tickets', 1)}${c(OV.reports_new, 'بلاغات جديدة', '#reports', 1)}${c(OV.partners_new, 'طلبات شراكة جديدة', '#partners', 1)}
+${c(OV.licenses_pending, 'رخص تنتظر المراجعة', '#licenses', 1)}${c(OV.tickets_open, 'تذاكر تنتظر رد', '#tickets', 1)}${c(OV.reports_new, 'بلاغات جديدة', '#reports', 1)}${c(OV.partners_new, 'طلبات شراكة جديدة', '#partners', 1)}${OV.programs_review ? c(OV.programs_review, 'برامج دعم تنتظر موافقتك', '#partners', 1) : ''}
 ${c(OV.cases_escalated, 'مشاكل محولة للإدارة', '#cases', 1)}${c(OV.deletions, 'طلبات حذف حساب', '#deletions', 1)}${c(OV.stores_unclaimed, 'متاجر بدون صاحب', '#stores', 1)}${c(OV.partners_active, 'شركاء في الدليل', '#partners')}
 ${c(OV.orders_7d, 'طلبات آخر 7 أيام', '#orders')}${c(OV.delivered_7d, 'انسلمت آخر 7 أيام', '#orders')}${c(OV.views_7d, 'زيارات متاجر آخر 7 أيام', '#stores')}${c(OV.cases_open, 'مشاكل مفتوحة', '#cases')}
 </div>
@@ -400,34 +400,41 @@ ${r.comment ? `<p class="small" style="margin:0">${esc(r.comment)}</p>` : ''}${r
 }
 
 // ---------- الشركاء: الطلبات والدليل ----------
-const PK = { delivery: 'شركة توصيل', courier: 'مندوب مستقل', supplier: 'مورد', sponsor: 'جهة داعمة' };
+const PK = { delivery: 'شركة توصيل', courier: 'مندوب مستقل', supplier: 'مورد', accountant: 'محاسب مستقل', sponsor: 'جهة داعمة' };
+const PGK = { grant: 'دعم أو تمويل', training: 'تدريب واستشارة', discount: 'خصم', event: 'معرض أو فعالية', service: 'خدمة مجانية' }, PGS = { review: ['ينتظر موافقتك', 'b-warn'], live: ['ظاهر', 'b-ok'], rejected: ['مرفوض', 'b-bad'], closed: ['مغلق', 'b-new'] };
 let pTab = 'apps';
 async function vPartners() {
-  const [{ data: apps }, { data: list }] = await Promise.all([
+  const [{ data: apps }, { data: list }, { data: pg }] = await Promise.all([
     sb.from('partner_applications').select('*').order('created_at', { ascending: false }).limit(200),
-    sb.from('partners').select('*').order('created_at', { ascending: false })]);
-  $('#view').innerHTML = `${H('الشركاء', 'اقبل الطلب ويطلع في دليل الشركاء، والتجار يشوفونه في "أرسل للمندوب" داخل الطلب')}
-<div class="row between wrapx" style="gap:8px;margin-bottom:12px"><div class="tabs" role="tablist" style="min-width:300px"><button role="tab" data-pt="apps" aria-selected="${pTab === 'apps'}">الطلبات (${apps.filter(a => a.status === 'new').length})</button><button role="tab" data-pt="dir" aria-selected="${pTab === 'dir'}">الدليل (${list.length})</button></div><button class="btn btn-p btn-sm" id="addPt">${ic('plus', 16)} شريك يدوي</button></div>
+    sb.from('partners').select('*').order('created_at', { ascending: false }), sb.rpc('admin_programs')]);
+  const PG = pg || [], rev = PG.filter(g => g.status === 'review').length;
+  $('#view').innerHTML = `${H('الشركاء', 'اقبل الطلب، وأرسل للشريك رابط لوحته، والمتاجر تشوفه في قسم "الشركاء"')}
+<div class="row between wrapx" style="gap:8px;margin-bottom:12px"><div class="tabs" role="tablist" style="min-width:300px"><button role="tab" data-pt="apps" aria-selected="${pTab === 'apps'}">الطلبات (${apps.filter(a => a.status === 'new').length})</button><button role="tab" data-pt="dir" aria-selected="${pTab === 'dir'}">الدليل (${list.length})</button><button role="tab" data-pt="prog" aria-selected="${pTab === 'prog'}">البرامج${rev ? ` (${rev})` : ''}</button></div><button class="btn btn-p btn-sm" id="addPt">${ic('plus', 16)} شريك يدوي</button></div>
 <div class="col" style="gap:8px">${pTab === 'apps' ? (apps.length ? apps.map(p => `<div class="card pad col" style="gap:6px"><div class="row between wrapx"><b>${esc(p.org_name)} <span class="badge b-new">${PK[p.kind]}</span></b><span class="tiny muted">${ago(p.created_at)}</span></div>
 <span class="small">${esc(p.contact_name || '')}${p.emirate ? ' · ' + esc(p.emirate) : ''}</span>
 <div class="row wrapx small" style="gap:12px">${p.phone ? `<a href="${waLink(p.phone)}" target="_blank" rel="noopener" dir="ltr">${esc(p.phone)}</a>` : ''}${p.email ? `<a href="mailto:${esc(p.email)}" dir="ltr">${esc(p.email)}</a>` : ''}</div>
 ${p.details ? `<p class="small muted" style="margin:0;white-space:pre-line">${esc(p.details)}</p>` : ''}
 <div class="row wrapx" style="gap:8px"><label class="sr" for="ps${p.id}">الحالة</label><select class="select" id="ps${p.id}" data-p="${p.id}" style="width:auto;min-height:38px;font-size:13.5px">${[['new', 'جديد'], ['contacted', 'تم التواصل'], ['approved', 'مقبول'], ['rejected', 'مرفوض']].map(([k, l]) => `<option value="${k}" ${k === p.status ? 'selected' : ''}>${l}</option>`).join('')}</select>${p.status !== 'approved' ? `<button class="btn btn-p btn-sm" data-ap="${p.id}">${ic('check', 16)} اقبل وأضف للدليل</button>` : '<span class="badge b-ok">في الدليل</span>'}</div></div>`).join('') : '<div class="card empty"><b>ما فيه طلبات</b></div>')
-      : (list.length ? list.map(p => `<button class="card row" data-ed="${p.id}" style="padding:10px 12px;gap:12px;text-align:right;cursor:pointer;width:100%"><span style="width:44px;height:44px;border-radius:12px;background:#EAF2EE;overflow:hidden;flex:none;display:flex;align-items:center;justify-content:center;color:var(--g)">${p.logo_url ? `<img src="${esc(p.logo_url)}" alt="" style="width:100%;height:100%;object-fit:cover">` : ic('users', 20)}</span><span class="grow col" style="gap:2px"><b>${esc(p.name)}</b><span class="tiny muted">${PK[p.kind]} · ${p.emirates?.length ? p.emirates.join('، ') : 'كل الإمارات'}</span></span>${p.is_featured ? '<span class="badge b-feat">مميز</span>' : ''}<span class="badge ${p.is_active ? 'b-ok' : 'b-bad'}">${p.is_active ? 'ظاهر' : 'مخفي'}</span></button>`).join('') : '<div class="card empty"><b>الدليل فاضي</b>اقبل طلبات الشراكة أو أضف شريك يدوي.</div>')}</div>`;
+      : pTab === 'prog' ? (PG.length ? PG.map(g => `<article class="card pad col" style="gap:8px"><div class="row between wrapx"><b>${esc(g.title)}</b><span class="badge ${PGS[g.status][1]}">${PGS[g.status][0]}</span></div><span class="small muted">${esc(g.partner)} · ${PGK[g.kind]} · سجل فيه ${g.joins}${g.deadline ? ' · آخر موعد ' + g.deadline : ''}</span><p class="small" style="margin:0;line-height:1.9;white-space:pre-line">${esc(g.about)}</p>${g.who ? `<span class="small"><b>لمين:</b> ${esc(g.who)}</span>` : ''}${g.code ? `<span class="small"><b>الكود:</b> <span dir="ltr">${esc(g.code)}</span></span>` : ''}${g.link ? `<a class="small" href="${esc(g.link)}" target="_blank" rel="noopener nofollow" dir="ltr" style="text-align:right;overflow-wrap:anywhere">${esc(g.link)}</a>` : ''}${g.image_url ? `<img src="${esc(g.image_url)}" alt="" loading="lazy" style="max-height:140px;border-radius:12px;align-self:flex-start">` : ''}${g.admin_note ? `<div class="note n-bad small">${esc(g.admin_note)}</div>` : ''}<div class="row wrapx" style="gap:8px">${g.status !== 'live' && g.status !== 'closed' ? `<button class="btn btn-p btn-sm" data-gy="${g.id}">${ic('check', 15)} وافق، يطلع للمتاجر</button>` : ''}${g.status !== 'rejected' ? `<button class="btn btn-bad btn-sm" data-gn="${g.id}">${g.status === 'review' ? 'ارفض بسبب' : 'أوقفه بسبب'}</button>` : ''}</div></article>`).join('') : '<div class="card empty"><b>ما فيه برامج</b>الجهات الداعمة تضيفها من لوحتها، وتطلع لك هني عشان توافق.</div>')
+      : (list.length ? list.map(p => `<button class="card row" data-ed="${p.id}" style="padding:10px 12px;gap:12px;text-align:right;cursor:pointer;width:100%"><span style="width:44px;height:44px;border-radius:12px;background:#EAF2EE;overflow:hidden;flex:none;display:flex;align-items:center;justify-content:center;color:var(--g)">${p.logo_url ? `<img src="${esc(p.logo_url)}" alt="" style="width:100%;height:100%;object-fit:cover">` : ic('users', 20)}</span><span class="grow col" style="gap:2px"><b>${esc(p.name)}</b><span class="tiny muted">${PK[p.kind]} · ${p.emirates?.length ? p.emirates.join('، ') : 'كل الإمارات'}</span></span>${p.stars_n ? `<span class="badge b-gold">★ ${(p.stars_sum / p.stars_n).toFixed(1)}</span>` : ''}${p.is_featured ? '<span class="badge b-feat">مميز</span>' : ''}${p.takes ? '<span class="badge b-new">يستقبل</span>' : ''}<span class="badge ${p.is_active ? 'b-ok' : 'b-bad'}">${p.is_active ? 'ظاهر' : 'مخفي'}</span></button>`).join('') : '<div class="card empty"><b>الدليل فاضي</b>اقبل طلبات الشراكة أو أضف شريك يدوي.</div>')}</div>`;
   $$('[data-pt]').forEach(b => b.onclick = () => { pTab = b.dataset.pt; vPartners(); });
   $$('[data-p]').forEach(s => s.onchange = async () => { const { error } = await sb.from('partner_applications').update({ status: s.value }).eq('id', s.dataset.p); if (error) return toast(errMsg(error), true); toast('انحفظ'); badges(); });
   $$('[data-ap]').forEach(b => b.onclick = async () => { busy(b, true); const { data: id, error } = await sb.rpc('admin_approve_partner', { p_app: +b.dataset.ap }); busy(b, false); if (error) return toast(errMsg(error), true); badges(); const { data: p } = await sb.from('partners').select('*').eq('id', id).single(); toast('انضاف للدليل. كمّل بياناته'); partnerSheet(p); });
   $$('[data-ed]').forEach(b => b.onclick = () => partnerSheet(list.find(x => x.id == b.dataset.ed)));
   $('#addPt').onclick = () => partnerSheet(null);
+  const gAct = async (id, ok, note) => { const { error } = await sb.rpc('admin_program', { p_id: +id, p_ok: ok, p_note: note }); if (error) { toast(errMsg(error), true); return false; } toast('انحفظ، ووصل الشريك تنبيه'); badges(); vPartners(); return true; };
+  $$('[data-gy]').forEach(b => b.onclick = async () => { busy(b, true); await gAct(b.dataset.gy, true, null); busy(b, false); });
+  $$('[data-gn]').forEach(b => b.onclick = () => { const s = sheet('السبب', '<form class="col" id="gnf" style="gap:12px"><div class="field"><label class="label" for="gnt">يوصل للشريك</label><textarea class="textarea" id="gnt" maxlength="200" placeholder="مثال: اكتبوا شروط الدعم بوضوح"></textarea></div><button class="btn btn-p">أرسل</button></form>'); $('#gnf', s.body).onsubmit = async e => { e.preventDefault(); if (await gAct(b.dataset.gn, false, $('#gnt', s.body).value.trim())) s.close(); }; });
 }
 // لوحة الشريك: رابط ينربط بحسابه مرة وحدة
 async function partnerAcc(p, el) {
   const { data: d, error } = await sb.rpc('admin_partner_link', { p_id: p.id }); if (error || !el.isConnected) return;
-  const url = d.code && partnerUrl(d.code), R = Object.entries(p.rates || {});
-  el.innerHTML = `<div class="card pad col" style="gap:8px;margin-top:14px"><b class="h3">${ic('truck', 18)} لوحة الشركة</b>${d.email ? `<span class="small">مربوطة بـ <b dir="ltr">${esc(d.email)}</b></span><span class="small muted">${p.takes ? 'تستقبل طلبات الحين' : 'موقفة الاستقبال'} · ${R.length ? R.map(([k, v]) => `${esc(k)} ${v}`).join('، ') : 'ما كتبت أسعارها'}</span><button type="button" class="btn btn-bad btn-sm" id="paU" style="align-self:flex-start">فك الربط</button>`
-    : `<span class="small muted">أرسل لهم الرابط. يفتحونه ويدخلون بحسابهم، وتنربط لهم اللوحة: الطلبات والأسعار والحساب مع المتاجر. يشتغل مرة وحدة.</span><div class="row wrapx" style="gap:8px">${p.whatsapp ? `<a class="btn btn-wa btn-sm" href="${waLink(p.whatsapp, `السلام عليكم، هذي لوحة ${p.name} في سوق المشاريع. افتحوا الرابط وادخلوا بحسابكم، واكتبوا أسعاركم عشان المتاجر ترسل لكم:\n${url}`)}" target="_blank" rel="noopener">${ic('wa', 15)} أرسل الرابط</a>` : ''}<button type="button" class="btn btn-l btn-sm" id="paC">${ic('copy', 15)} انسخ الرابط</button></div>`}</div>`;
+  const url = d.code && partnerUrl(d.code), R = Object.entries(p.rates || {}), dl = ['delivery', 'courier'].includes(p.kind);
+  if (d.email) { const k = $('#pk'); if (k) { k.disabled = true; k.title = 'النوع ما يتغير بعد ما تنربط اللوحة'; } }
+  el.innerHTML = `<div class="card pad col" style="gap:8px;margin-top:14px"><b class="h3">${ic({ supplier: 'box', accountant: 'chart', sponsor: 'gift' }[p.kind] || 'truck', 18)} لوحة الشريك</b>${d.email ? `<span class="small">مربوطة بـ <b dir="ltr">${esc(d.email)}</b></span><span class="small muted">${p.kind === 'sponsor' ? 'برامجه في تبويب "البرامج"' : p.takes ? 'يستقبل المتاجر الحين' : 'موقف الاستقبال'}${!dl ? (p.price_from ? ` · من ${p.price_from} درهم` : '') : ' · ' + (R.length ? R.map(([k, v]) => `${esc(k)} ${v}`).join('، ') : 'ما كتبت أسعارها')}</span><button type="button" class="btn btn-bad btn-sm" id="paU" style="align-self:flex-start">فك الربط</button>`
+    : `<span class="small muted">أرسل لهم الرابط. يفتحونه ويدخلون بحسابهم، وتنربط لهم اللوحة. يشتغل مرة وحدة.</span><div class="row wrapx" style="gap:8px">${p.whatsapp ? `<a class="btn btn-wa btn-sm" href="${waLink(p.whatsapp, `السلام عليكم، هذي لوحة ${p.name} في سوق المشاريع. افتحوا الرابط وادخلوا بحسابكم، وكمّلوا بياناتكم عشان المتاجر تشوفكم:\n${url}`)}" target="_blank" rel="noopener">${ic('wa', 15)} أرسل الرابط</a>` : ''}<button type="button" class="btn btn-l btn-sm" id="paC">${ic('copy', 15)} انسخ الرابط</button></div>`}</div>`;
   const c = $('#paC', el); if (c) c.onclick = () => copy(url, 'نسخنا الرابط');
-  const u = $('#paU', el); if (u) u.onclick = async () => { if (!await confirmBox(`تفك ربط ${p.name}؟ ما يقدرون يدخلون لوحتهم، وتوقف طلبات المتاجر لهم. السجل والحسابات تبقى.`, 'فك الربط', true)) return; const { error } = await sb.rpc('admin_partner_unlink', { p_id: p.id }); toast(error ? errMsg(error) : 'انفك الربط', !!error); if (!error) partnerAcc({ ...p, takes: false }, el); };
+  const u = $('#paU', el); if (u) u.onclick = async () => { if (!await confirmBox(`تفك ربط ${p.name}؟ ما يقدرون يدخلون لوحتهم، وتوقف طلبات المتاجر لهم، والمحاسب ما يشوف متاجره. السجل يبقى.`, 'فك الربط', true)) return; const { error } = await sb.rpc('admin_partner_unlink', { p_id: p.id }); toast(error ? errMsg(error) : 'انفك الربط', !!error); if (!error) partnerAcc({ ...p, takes: false }, el); };
 }
 function partnerSheet(p) {
   let logo = p?.logo_url || '';
@@ -445,7 +452,7 @@ function partnerSheet(p) {
 <label class="switch"><input type="checkbox" id="pac" ${!p || p.is_active ? 'checked' : ''}><span class="tr"></span><span>ظاهر في الدليل</span></label>
 <label class="switch"><input type="checkbox" id="pft" ${p?.is_featured ? 'checked' : ''}><span class="tr"></span><span>شريك مميز (يطلع أول)</span></label>
 <div class="err" id="pe" role="alert"></div><button class="btn btn-p">احفظ</button></form><div id="ptA"></div>`);
-  if (p && ['delivery', 'courier'].includes(p.kind)) partnerAcc(p, $('#ptA', s.body));
+  if (p) partnerAcc(p, $('#ptA', s.body));
   $('#lgf', s.body).onchange = async e => { const f = e.target.files[0]; if (!f) return; try { logo = await uploadImage('partners', f, { folder: 'l', max: 400, thumb: 0, square: true }); $('#lg', s.body).innerHTML = `<img src="${esc(logo)}" alt="" style="width:100%;height:100%;object-fit:cover">`; } catch (er) { toast(errMsg(er), true); } };
   $('#ptf', s.body).onsubmit = async e => {
     e.preventDefault();
@@ -601,7 +608,7 @@ async function vFinance() {
   $$('[data-rc]').forEach(b => b.onclick = async () => { const note = prompt('القرار (يوصل للعميل)'); if (!note) return; const { error } = await sb.rpc('return_action', { p_id: +b.dataset.rc, p_action: 'close', p_note: note }); if (error) return toast(errMsg(error), true); toast('تم'); vFinance(); });
 }
 
-async function vTeam() { const m = await import('./dash-extra.js?v=48'); await m.staffView('platform', (t, s, a = '') => `<div class="row between wrapx" style="gap:10px;margin-bottom:14px"><div><h1 class="h2">${t}</h1><p class="small muted" style="margin:2px 0 0">${s}</p></div>${a}</div>`, 'فريق سوق المشاريع'); }
+async function vTeam() { const m = await import('./dash-extra.js?v=49'); await m.staffView('platform', (t, s, a = '') => `<div class="row between wrapx" style="gap:10px;margin-bottom:14px"><div><h1 class="h2">${t}</h1><p class="small muted" style="margin:2px 0 0">${s}</p></div>${a}</div>`, 'فريق سوق المشاريع'); }
 const V = { team: vTeam, finance: vFinance, home: vHome, stores: vStores, licenses: vLicenses, orders: vOrders, cases: vCases, reviews: vReviews, partners: vPartners, blog: vBlog, tickets: vTickets, reports: vReports, log: vLog, deletions: vDeletions };
 boot();
 
