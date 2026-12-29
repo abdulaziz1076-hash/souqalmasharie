@@ -1,8 +1,8 @@
-import { arNew, readPend, tr } from '../lang.js?v=55';
-import { myRole, sb, $, $$, esc, ic, qs, money, n, ago, dateAr, whenAr, dayAr, toast, sheet, confirmBox, share, copy, busy, errMsg, waLink, waShare, normPhone, localPhone, thumb, initial, loadCats, brand, logout as doLogout, EMIRATES, MODES, ORDER_STATUS, OPEN_STATUSES, FULFILL, LEVELS, ALLERGENS, FOOD_CATS, CASE_KINDS, kindOf, EX, exFor, optGroups, missingInfo, storeUrl, trackUrl, levelBadge, stars, SUPPORT_WHATSAPP, setTitle, CONFIGURED, countAr, viewRouter, pushCard, ding, REGIONS, ABU, regionName, emirateOf, DAYS_AR, FIN_CATS, FIN_METHODS, RET_STATUS, returnText, deliveryGroups, deliveryHtml, regionsText, slotText, PAY, payNames, SOON, partnersOpen, parseNum, localDay, feeText, priceHtml, pricedGroup, refsSheet, CH, openStore, DL, langBtn } from '../core.js?v=55';
-import { uploadImage, removeImage, compress } from '../image.js?v=55';
-import { pickMap, gmaps } from '../map.js?v=55';
-import { supportList, newTicket } from '../support.js?v=55';
+import { arNew, readPend, tr } from '../lang.js?v=56';
+import { myRole, sb, $, $$, esc, ic, qs, money, n, ago, dateAr, whenAr, dayAr, toast, sheet, confirmBox, share, copy, busy, errMsg, waLink, waShare, normPhone, localPhone, thumb, initial, loadCats, brand, logout as doLogout, EMIRATES, MODES, ORDER_STATUS, OPEN_STATUSES, FULFILL, LEVELS, ALLERGENS, FOOD_CATS, CASE_KINDS, kindOf, EX, exFor, optGroups, missingInfo, storeUrl, trackUrl, levelBadge, stars, SUPPORT_WHATSAPP, setTitle, CONFIGURED, countAr, viewRouter, pushCard, ding, REGIONS, ABU, regionName, emirateOf, DAYS_AR, FIN_CATS, FIN_METHODS, RET_STATUS, returnText, deliveryGroups, deliveryHtml, regionsText, slotText, PAY, payNames, SOON, partnersOpen, parseNum, localDay, feeText, priceHtml, pricedGroup, refsSheet, CH, openStore, DL, langBtn } from '../core.js?v=56';
+import { uploadImage, removeImage, compress } from '../image.js?v=56';
+import { pickMap, gmaps } from '../map.js?v=56';
+import { supportList, newTicket } from '../support.js?v=56';
 
 const app = $('#app');
 let U, S, LOC, CATS = [], COUNTS = {};
@@ -17,9 +17,9 @@ const allow = v => !NEED[v] || NEED[v].some(has);
 const navOf = v => SETUP.some(x => x[0] === v) || v === 'license' || v === 'ops' ? 'setup' : v;
 const BOTTOM = ['home', 'orders', 'products', 'finance'];
 
-const extra = async () => { const m = await import('./dash-extra.js?v=55'); m.init({ get S() { return S; }, get sup() { return SUPPORT; }, supBlock, has, errSheet, voucherSheet, saveStore, refresh: () => { if (CUR() === 'finance') vFinance(); else if (CUR() === 'home') vHome(); }, reload: loadStore }); return m; };
+const extra = async () => { const m = await import('./dash-extra.js?v=56'); m.init({ get S() { return S; }, get sup() { return SUPPORT; }, supBlock, has, errSheet, voucherSheet, saveStore, refresh: () => { if (CUR() === 'finance') vFinance(); else if (CUR() === 'home') vHome(); }, reload: loadStore }); return m; };
 
-const partnersMod = async () => { const m = await import('./dash-partners.js?v=55'); m.init({ get S() { return S; }, get SUPPORT() { return SUPPORT; }, has, owner: () => !PERMS && !SUPPORT, CUR: () => CUR(), H, count: ptCounts }); return m; };
+const partnersMod = async () => { const m = await import('./dash-partners.js?v=56'); m.init({ get S() { return S; }, get SUPPORT() { return SUPPORT; }, has, owner: () => !PERMS && !SUPPORT, CUR: () => CUR(), H, count: ptCounts }); return m; };
 let PTC = {};
 async function ptCounts() {
   if (SUPPORT) return; const { data: d } = await sb.rpc('store_partners'); PTC = d || {}; COUNTS.partners = PTC.offers || 0; $$('[data-badge=partners]').forEach(e => e.textContent = COUNTS.partners || '');
@@ -276,7 +276,7 @@ function orderCard(o) {
   let acts = '';
   const rej = o.proposal_status === 'rejected' && OPEN_STATUSES.includes(o.status) ? `<div class="note n-warn small">${ic('alert', 14)} The customer didn’t agree to the change you suggested${o.proposal?.note ? ` ("${esc(o.proposal.note)}")` : ''}. The order stays as it was: ${o.status === 'new' ? "Confirm it as it is, or decline it." : "Complete it as it is, or cancel it in agreement with the customer."}</div>` : '';
   if (pend) acts = `<div class="note n-gold small">${ic('clock', 14)} You suggested a change and we’re waiting for the customer to agree. Send them the order link so they can reply.</div>${B('notify', ic('wa', 16) + " Remind the customer", 'btn-wa btn-block')}${B('accept_wa', "Customer agreed on WhatsApp", 'btn-l btn-block')}`;
-  else if (o.status === 'new') acts = `<div class="field"><label class="label" for="due${o.id}">Delivery time <span style="color:var(--bad)">*</span></label><input class="input" type="datetime-local" id="due${o.id}" value="${defaultDue(o)}" min="${toLocal(new Date())}"></div>
+  else if (o.status === 'new') acts = `<div class="field"><label class="label" for="due${o.id}">Delivery or pickup time <span style="color:var(--bad)">*</span></label><input class="input" type="datetime-local" id="due${o.id}" value="${defaultDue(o)}" min="${toLocal(new Date())}"></div>
 ${B('confirm', ic('check', 18) + " Confirm order", 'btn-p btn-block')}<div class="g sm-2" style="gap:8px">${B('propose', "Suggest a change")}${B('decline', "Decline order", 'btn-bad')}</div>
 <span class="tiny muted row" style="gap:4px">${ic('clock', 13)} Cancelled automatically 24 hours ${o.opens_at && new Date(o.opens_at) > new Date(o.created_at) ? "from when your store opens" : "from when it arrived"} (${whenAr(new Date(Math.max(new Date(o.created_at), o.opens_at ? new Date(o.opens_at) : 0) + 864e5))})</span>`;
   else if (o.status === 'confirmed') acts = `<div class="g sm-2" style="gap:8px">${B('preparing', "I started preparing", 'btn-p')}${B('ready', "It’s ready", 'btn-g')}</div><div class="g sm-2" style="gap:8px">${B('propose', "Suggest a change")}${B('cancel', "Cancel by agreement", 'btn-bad')}</div>`;
@@ -373,7 +373,7 @@ async function orderAction(o, act, btn) {
   }
   if (act === 'confirm') {
     const v = $('#due' + o.id).value;
-    if (!v) return toast("Set the delivery time", true);
+    if (!v) return toast("Set the delivery or pickup time", true);
     busy(btn, true); const r = await run(o, 'confirm', { due: new Date(v).toISOString() }); busy(btn, false);
     if (r) { vOrders(); afterAction(r, 'confirm'); }
     return;
@@ -405,7 +405,7 @@ ${back.length ? `<fieldset style="border:0;margin:0;padding:0" class="col"><lege
     const total = Number(o.subtotal || 0) + Number(o.delivery_fee || 0), wh = ['picked', 'failed'].includes(SHIPS[o.id]?.status) ? SHIPS[o.id] : null;
     const { data: prev } = await sb.rpc('order_paid', { p_order: o.id });
     const rest = Math.max(0, Math.round((total - Number(prev || 0)) * 100) / 100);
-    const s = sheet("Delivered: " + o.number, `<form class="col" style="gap:12px" id="dlf"><div class="note n-info small">Total <b class="num">${money(total)}</b>${Number(prev) ? ` · paid before (deposit) <b class="num">${money(prev)}</b>` : ''} · balance <b class="num">${money(rest)}</b></div>
+    const s = sheet("Delivered: " + o.number, `<form class="col" style="gap:12px" id="dlf"><div class="note n-info small">Total <b class="num">${money(total)}</b>${Number(prev) ? ` · paid before (deposit) <b class="num">${money(prev)}</b>` : ''} · balance due <b class="num">${money(rest)}</b></div>
 <div class="field"><span class="label">Did the customer pay now?</span><div class="g sm-3" style="gap:8px"><button type="button" class="btn btn-l btn-sm" data-pay="${rest}">Paid the full balance</button><button type="button" class="btn btn-l btn-sm" data-pay="part">Paid part</button><button type="button" class="btn btn-l btn-sm" data-pay="0">Will pay later</button></div></div>
 <div class="field"><label class="label" for="dlA">Amount you received now (AED)</label><input class="input" id="dlA" inputmode="decimal" value="${rest}"></div>
 ${wh ? `<div class="note n-info small">Enter what the driver collected. The amount stays with the courier company and goes into your account with them, minus their fee of ${money(wh.price)}.</div><input type="hidden" id="dlM" value="Cash">` : `<div class="field"><label class="label" for="dlM">Method</label><select class="input" id="dlM">${FIN_METHODS.map(m => `<option>${m}</option>`).join('')}</select></div>`}
@@ -419,7 +419,7 @@ ${o.fulfillment === 'delivery' && !wh ? `<div class="field"><span class="label">
       e.preventDefault();
       const amt = parseNum($('#dlA', s.body).value) ?? 0;
       if (isNaN(amt) || amt < 0) return $('#dlE', s.body).textContent = "Enter a valid amount";
-      if (amt > rest + 0.01 && !await confirmBox(`The amount is more than the balance (${money(rest)}). Are you sure?`, "Yes")) return;
+      if (amt > rest + 0.01 && !await confirmBox(`The amount is more than the balance due (${money(rest)}). Are you sure?`, "Yes")) return;
       const b = e.submitter;
       const viaC = $('[name="dlW"]:checked', s.body)?.value === 'c';
       const cAmt = viaC ? parseNum($('#dlCA', s.body).value) ?? 0 : 0;

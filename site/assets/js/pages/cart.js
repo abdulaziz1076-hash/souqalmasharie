@@ -1,5 +1,5 @@
-import { sb, $, $$, esc, ic, chrome, money, moneyT, cart, toast, sheet, errMsg, busy, waLink, normPhone, localPhone, thumb, initial, siteUrl, track, MODES, FULFILL, ALLERGENS, myOrders, me, myRole, licBadge, CONFIGURED, exFor, kindOf, ABU, EMIRATES, regionName, emirateOf, feeFor, openInfo, deliveryDates, etaText, slotText, dayAr, payNames, payChips, canPickup, canDeliver, dlvUnset, feeText, pubRows, optPrice, optOk, dayFull, contactOf, copy, copyNow, DL } from '../core.js?v=55';
-import { gmaps } from '../map.js?v=55';
+import { sb, $, $$, esc, ic, chrome, money, moneyT, cart, toast, sheet, errMsg, busy, waLink, normPhone, localPhone, thumb, initial, siteUrl, track, MODES, FULFILL, ALLERGENS, myOrders, me, myRole, licBadge, CONFIGURED, exFor, kindOf, ABU, EMIRATES, regionName, emirateOf, feeFor, openInfo, deliveryDates, etaText, slotText, dayAr, payNames, payChips, canPickup, canDeliver, dlvUnset, feeText, pubRows, optPrice, optOk, dayFull, contactOf, copy, copyNow, DL } from '../core.js?v=56';
+import { gmaps } from '../map.js?v=56';
 
 chrome({ tab: 'cart', search: false });
 const app = $('#app');
@@ -103,7 +103,7 @@ function bindRefs(sid) {
     const L = [...e.target.files]; e.target.value = ''; if (!L.length) return;
     if (L.length + refsOf(sid).length > 3) toast('الحد 3 صور لكل طلب', true);
     if (a) { a.disabled = true; $('span', a).textContent = 'نجهزها…'; }
-    const { compress } = await import('../image.js?v=55');
+    const { compress } = await import('../image.js?v=56');
     for (const file of L.slice(0, 3 - refsOf(sid).length)) {
       try { const { full } = await compress(file, { max: 1400, thumb: 0, limit: 450e3 }); refsOf(sid).push(await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(full); })); }
       catch (er) { toast(errMsg(er), true); }

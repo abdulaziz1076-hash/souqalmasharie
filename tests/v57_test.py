@@ -1,7 +1,7 @@
 """57: ملاحظات الجودة على 56.
 1) الاسم الإنجليزي مربوط برقم المتجر أو المنتج: متجر ما يقدر يغير اسم متجر ثاني.
 2) الحفظ من اللوحات الإنجليزية ما يغير نص كتبه المتجر أو الشريك أو الإدارة.
-وبعدها 3 إلى 8."""
+وبعدها 3 إلى 9."""
 import json,os,re,time
 from harness import B,BASE,overflow
 import psycopg2
@@ -98,7 +98,7 @@ ok('2: الإدارة: سبب الحالة بالنص الأصلي',ad.locator('
 pp=q("select id from posts where slug='discussion-plans'")[0][0]; q("update posts set title='محتوى',excerpt='هدايا' where id=%s",pp); o=row('posts',pp); go(ad,'admin/blog',2400)
 ad.click(f'[data-pe="{pp}"]'); ad.wait_for_timeout(900); fs=fields(ad,'.ovl'); ok('2: الإدارة: المقال بالنص الأصلي','محتوى' in fs and 'هدايا' in fs and o['body'] in fs,fs[:4]); ad.locator('.ovl form .btn-p,.ovl .btn-p').last.click(); ad.wait_for_timeout(1500); same('2: المقال: الحفظ ما غير شي','posts',pp,o)
 
-# ==== 3 إلى 8 ====
+# ==== 3 إلى 9 ====
 q("update partners set rates='{\"دبي\":25}',emirates='{}' where id=%s",di); ac=q("insert into partners(kind,name,is_active,takes,price_from) values('accountant','مكتب الحساب',true,true,300) returning id")[0][0]
 go(m,'dashboard/partners',2600); seen=m.inner_text('#view')
 for k in m.locator('#view .pt-tabs button').all(): k.click(); m.wait_for_timeout(1100); seen+='\n'+m.inner_text('#view')
@@ -112,6 +112,13 @@ go(c,'store/'+sl,2000); z=pos(c); ok('7: الإمارة أول والسعر بع
 for kind in ('accountant','sponsor','supplier','delivery'):
     if kind=='accountant': u=q("insert into auth.users(email,encrypted_password,raw_user_meta_data,email_confirmed_at) select %s,encrypted_password,'{}',now() from auth.users where email='merchant@test.ae' returning id",f'acc{N}@t.ae')[0][0]; q("insert into partner_accounts(partner_id,user_id) values(%s,%s)",ac,u)
     p=user(f"{'acc' if kind=='accountant' else kind}{N}@t.ae",'en',390); go(p,'partner',2400); h=p.evaluate("()=>[...document.querySelectorAll('.botnav a,.botnav button')].map(e=>{const t=[...e.childNodes].find(n=>n.nodeType==3&&n.data.trim()),r=document.createRange();r.selectNodeContents(t);return [t.data.trim(),new Set([...r.getClientRects()].map(x=>Math.round(x.top))).size]})"); ok(f'8: الشريط السفلي سطر واحد: {kind}',len(h)>=4 and all(x[1]==1 for x in h),h); p.close()
+# 9 كلمات القاموس المعتمدة: Balance due وDelivery or pickup time. وملف الطلب عند الإدارة
+oid=q("select id::text from orders where customer_name=%s",'Gifts '+N)[0][0]; m3=user('merchant@test.ae','en',390); go(m3,'dashboard/orders',2600); lb=m3.locator(f'label[for="due{oid}"]'); ok('9: شاشة التأكيد',lb.count()==1 and lb.inner_text().startswith('Delivery or pickup time'),lb.count() and lb.inner_text()); ok('9: بدون طفح على الجوال',not overflow(m3),overflow(m3))
+q("set session_replication_role=replica"); q("update orders set status='ready',due_at=now()+interval '1 day',customer_location='https://maps.google.com/?q=25,55' where id=%s",oid)
+go(m3,'dashboard/orders',2600); b9=m3.locator(f'[data-act="delivered"][data-o="{oid}"]')
+m3.click('[data-t="active"]'); m3.wait_for_timeout(1400)
+b9.first.click(); m3.wait_for_timeout(700); ok('9: شاشة تسجيل الدفعة','balance due' in m3.inner_text('.ovl'),m3.inner_text('.ovl')[:200]); m3.close()
+go(ad,'admin/orders',2600); ad.click(f'[data-o="{oid}"]'); ad.wait_for_timeout(800); t=ad.inner_text('.ovl'); ok('9 و4: ملف الطلب عند الإدارة','Delivery or pickup time' in t and 'Location' in t and 'Website' not in t,t[:500])
 er=lambda p:[x for x in p.errors if '404' not in x]
 for n,p in (('المتجر',m),('المورد',s),('التوصيل',dl),('الداعم',sp),('الإدارة',ad),('العميل',c)): ok('بدون أخطاء: '+n,not er(p),er(p)[:2])
 print('=== FAIL',len(F),F)

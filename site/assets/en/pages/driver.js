@@ -1,7 +1,7 @@
 
-import { sb, $, esc, ic, money, qs, toast, busy, errMsg, waLink, localPhone, brand, setTitle, CONFIGURED, dayAr, whenAr, regionName, slotText, confirmBox, langBtn } from '../core.js?v=55';
-import { gmaps } from '../map.js?v=55';
-import { doneSheet, reasonSheet } from './pt-ui.js?v=55';
+import { sb, $, esc, ic, money, qs, toast, busy, errMsg, waLink, localPhone, brand, setTitle, CONFIGURED, dayAr, whenAr, regionName, slotText, confirmBox, langBtn } from '../core.js?v=56';
+import { gmaps } from '../map.js?v=56';
+import { doneSheet, reasonSheet } from './pt-ui.js?v=56';
 
 const app = $('#app'), K = qs('k') || '';
 setTitle("Order delivery");

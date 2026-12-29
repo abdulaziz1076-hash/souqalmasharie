@@ -1,7 +1,7 @@
 
-import { createClient } from '../vendor/supabase.js?v=55';
-import * as CFG from '../js/config.js?v=55';
-import { enFetch, enData, ar, tr, out, countAr, arNew } from './lang.js?v=55';
+import { createClient } from '../vendor/supabase.js?v=56';
+import * as CFG from '../js/config.js?v=56';
+import { enFetch, enData, ar, tr, out, countAr, arNew } from './lang.js?v=56';
 export { countAr, arNew, tr };
 const { SUPABASE_URL, SUPABASE_ANON_KEY, SUPPORT_WHATSAPP, SUPPORT_EMAIL, SITE_URL, ADSENSE_CLIENT, GOOGLE_LOGIN } = CFG;
 
@@ -249,7 +249,7 @@ const ERR = {
   own_store: "You can’t review your own store", review_limit: "You reviewed this store today. Try again tomorrow", too_many_open: "You have 3 orders waiting for this store’s reply. Wait for a reply or cancel one",
   too_many_orders: "You’ve reached the order limit. Try again in a while", bad_location: "The location link isn’t valid. Press “Send my current location” again",
   proposal_pending: "A change is waiting for the customer’s approval", bad_transition: "This step doesn’t fit the order’s current status",
-  due_required: "Set the delivery time", reason_required: "Enter the reason", cannot_review: "You can leave a review after delivery, for 14 days",
+  due_required: "Set the delivery or pickup time", reason_required: "Enter the reason", cannot_review: "You can leave a review after delivery, for 14 days",
   already_reviewed: "You already reviewed this order", case_exists: "There’s already an open issue on this order",
   cannot_open_case: "You can open an issue within 48 hours of delivery, or if the order is late",
   details_required: "Enter the details", cannot_escalate: "You can pass it to the Souq team after the store replies, or after 48 hours",

@@ -1,5 +1,5 @@
 
-import { sb, $, $$, esc, ic, n, money, ago, dateAr, toast, sheet, confirmBox, busy, errMsg, waLink, normPhone, copy, siteUrl, countAr, FIN_METHODS, DH, parseNum, optGroups, pricedGroup, SHIP_ST, invDue } from '../core.js?v=55';
+import { sb, $, $$, esc, ic, n, money, ago, dateAr, toast, sheet, confirmBox, busy, errMsg, waLink, normPhone, copy, siteUrl, countAr, FIN_METHODS, DH, parseNum, optGroups, pricedGroup, SHIP_ST, invDue } from '../core.js?v=56';
 
 let X; // سياق اللوحة: المتجر والصلاحيات وأدوات العرض
 export const init = ctx => { X = ctx; };
@@ -99,7 +99,7 @@ ${full && open ? `${v.source === 'site' && Number(v.delivery_fee) > 0 && v.order
   const cx = $('#invCsv', box); if (cx) cx.onclick = async () => {
     busy(cx, true); const { data: all } = await sb.rpc('store_invoices', { p_limit: 500, ...inSup() }); busy(cx, false);
     const D = { none: "Non-tax invoice", simplified: "Simplified tax invoice", full: "Tax invoice" };
-    const rows = [["Document", "Number", "Date", "Point of sale", "Order", "Customer", "Amount before VAT", "VAT", "Total", "Paid", "Balance", "Status", "Invoice reference"]]
+    const rows = [["Document", "Number", "Date", "Point of sale", "Order", "Customer", "Amount before VAT", "VAT", "Total", "Paid", "Balance due", "Status", "Invoice reference"]]
       .concat((all || []).map(v => [D[v.tax_mode], v.number, String(v.issued_at).slice(0, 10), v.source === 'site' ? "From the site" : v.channel, v.order_number || '', v.customer_name, (v.total - v.vat_amount).toFixed(2), Number(v.vat_amount).toFixed(2), v.total, v.paid, v.status === 'issued' ? invDue(v) : 0, INV_ST(v)[0], '']))
       .concat((CN || []).map(c => ["Credit note", c.number, String(c.issued_at).slice(0, 10), '', '', '', (-(c.amount - c.vat_amount)).toFixed(2), (-c.vat_amount).toFixed(2), -c.amount, '', '', c.reason || '', c.invoice_number]));
     const csv = '\ufeff' + rows.map(r => r.map(x => { x = String(x ?? ''); if (/^[=+@\-]/.test(x) && isNaN(x)) x = "'" + x; return `"${x.replace(/"/g, '""')}"`; }).join(',')).join('\n');
