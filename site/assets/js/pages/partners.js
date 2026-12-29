@@ -1,5 +1,5 @@
-import { sb, $, $$, esc, ic, chrome, qs, EMIRATES, errMsg, busy, toast, waLink, setTitle, CONFIGURED, myRole } from '../core.js?v=53';
-import { pic, site } from './pt-ui.js?v=53';
+import { sb, $, $$, esc, ic, chrome, qs, EMIRATES, errMsg, busy, toast, waLink, setTitle, CONFIGURED, myRole } from '../core.js?v=54';
+import { pic, site } from './pt-ui.js?v=54';
 
 chrome({ active: 'partners', tab: 'acct', search: false, ad: true });
 setTitle('الشركاء');

@@ -1,9 +1,9 @@
-import { sb, $, $$, esc, ic, qs, money, errMsg, setTitle, localPhone, storeUrl, share, CONFIGURED, payNames, invDue } from '../core.js?v=53';
+import { sb, $, $$, esc, ic, qs, money, errMsg, setTitle, localPhone, storeUrl, share, CONFIGURED, payNames, invDue, DL } from '../core.js?v=54';
 // الفاتورة: 4 مقاسات (رول 58 و 80 ملم، A5، A4) بهوية المتجر. تنفتح من رابط الطلب أو رابط الفاتورة اليدوية
 const app = $('#app');
 const token = qs('t'), demo = qs('demo');
 const SIZES = { 58: ['رول 58', 58], 80: ['رول 80', 80], a5: ['A5', 148], a4: ['A4', 210] };
-const dOnly = d => new Date(String(d).length === 10 ? d + 'T12:00:00' : d).toLocaleDateString('ar-AE', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Dubai' });
+const dOnly = d => new Date(String(d).length === 10 ? d + 'T12:00:00' : d).toLocaleDateString(DL, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Dubai' });
 const r2 = v => Math.round(v * 100) / 100;
 let V, size;
 

@@ -1,8 +1,8 @@
-import { sb, $, esc, ic, qs, errMsg, busy, loadCats, EMIRATES, normPhone, siteUrl, toast, brand, CONFIGURED, countAr, GOOGLE_LOGIN, GOOGLE_ICON, localPhone, IN_APP, inAppNote, openStore } from '../core.js?v=53';
-import { confirmWait, waiting, stopWaiting } from '../confirm-wait.js?v=53';
+import { sb, $, esc, ic, qs, errMsg, busy, loadCats, EMIRATES, normPhone, siteUrl, toast, brand, CONFIGURED, countAr, GOOGLE_LOGIN, GOOGLE_ICON, localPhone, IN_APP, inAppNote, openStore, langBtn, LANG } from '../core.js?v=54';
+import { confirmWait, waiting, stopWaiting } from '../confirm-wait.js?v=54';
 
 // صفحة بدون هيدر كامل: تركيز على التسجيل
-document.body.insertAdjacentHTML('afterbegin', `<header class="hdr"><div class="wrap"><div class="hdr-in">${brand('افتح متجرك')}<span class="grow"></span><a class="acct" href="/login?next=${encodeURIComponent('/signup' + location.search)}">${ic('user', 18)}<span>عندي حساب</span></a></div></div></header>`);
+document.body.insertAdjacentHTML('afterbegin', `<header class="hdr"><div class="wrap"><div class="hdr-in">${brand('افتح متجرك')}<span class="grow"></span>${langBtn()}<a class="acct" href="/login?next=${encodeURIComponent('/signup' + location.search)}">${ic('user', 18)}<span>عندي حساب</span></a></div></div></header>`);
 const app = $('#app');
 const claim = (qs('claim') || '').trim().toUpperCase();
 const PK = 'sq_pending_store';
@@ -91,7 +91,7 @@ function stepAccount() {
     const b = ev.submitter; busy(b, true, 'نسوي حسابك…'); $('#er').textContent = '';
     localStorage.setItem(PK, JSON.stringify(claim ? { claim, email } : { ...data, email }));
     const pend = claim ? { claim } : { name: data.name, category: data.category, emirate: data.emirate, whatsapp: data.whatsapp, instagram: data.instagram };
-    const { data: res, error } = await sb.auth.signUp({ email, password, options: { emailRedirectTo: siteUrl() + 'confirmed', data: { pending_store: pend } } });
+    const { data: res, error } = await sb.auth.signUp({ email, password, options: { emailRedirectTo: siteUrl() + 'confirmed', data: { pending_store: pend, ...(LANG === 'ar' ? {} : { lang: LANG }) } } });
     busy(b, false);
     if (error) { $('#er').textContent = errMsg(error); return; }
     if (res.user && Array.isArray(res.user.identities) && !res.user.identities.length) { $('#er').innerHTML = `هذا الإيميل عنده حساب من قبل، فما نرسل له رسالة تأكيد. <a href="/login?next=${encodeURIComponent('/signup')}&em=${encodeURIComponent(email)}">ادخل بحسابك</a> وبعدها تفتح متجرك، أو اكتب إيميل ثاني.`; return; }
@@ -147,7 +147,7 @@ function claimForm() {
     if (password.length < 8) return $('#er').textContent = 'كلمة المرور لازم 8 أحرف أو أكثر';
     const b = ev.submitter; busy(b, true, 'نجهز حسابك…'); $('#er').textContent = '';
     localStorage.setItem(PK, JSON.stringify({ claim, email }));
-    const { data: res, error } = await sb.auth.signUp({ email, password, options: { emailRedirectTo: siteUrl() + 'confirmed', data: { pending_store: { claim } } } });
+    const { data: res, error } = await sb.auth.signUp({ email, password, options: { emailRedirectTo: siteUrl() + 'confirmed', data: { pending_store: { claim }, ...(LANG === 'ar' ? {} : { lang: LANG }) } } });
     busy(b, false);
     if (error) { $('#er').innerHTML = /already|registered/i.test(error.message) ? `هذا الإيميل مسجل من قبل. <a href="/login?next=${encodeURIComponent('/signup?claim=' + claim)}">ادخل بحسابك</a> وبعدها تستلم المتجر.` : esc(errMsg(error)); return; }
     if (res.user && Array.isArray(res.user.identities) && !res.user.identities.length) { $('#er').innerHTML = `هذا الإيميل مسجل من قبل. <a href="/login?next=${encodeURIComponent('/signup?claim=' + claim)}">ادخل بحسابك</a> (وإذا نسيت كلمة المرور، من صفحة الدخول اضغط "نسيت كلمة المرور").`; return; }

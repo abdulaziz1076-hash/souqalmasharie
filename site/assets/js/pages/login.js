@@ -1,7 +1,7 @@
-import { sb, $, $$, esc, ic, qs, errMsg, busy, siteUrl, toast, brand, myRole, homeFor, me, normPhone, GOOGLE_LOGIN, GOOGLE_ICON, CONFIGURED, RECOVERY, SUPPORT_WHATSAPP, IN_APP, inAppNote } from '../core.js?v=53';
-import { confirmWait, waiting, stopWaiting } from '../confirm-wait.js?v=53';
+import { sb, $, $$, esc, ic, qs, errMsg, busy, siteUrl, toast, brand, myRole, homeFor, me, normPhone, GOOGLE_LOGIN, GOOGLE_ICON, CONFIGURED, RECOVERY, SUPPORT_WHATSAPP, IN_APP, inAppNote, langBtn, LANG } from '../core.js?v=54';
+import { confirmWait, waiting, stopWaiting } from '../confirm-wait.js?v=54';
 
-document.body.insertAdjacentHTML('afterbegin', `<header class="hdr"><div class="wrap"><div class="hdr-in">${brand('الدخول')}<span class="grow"></span><a class="acct" href="/">${ic('home', 18)}<span>الرئيسية</span></a></div></div></header>`);
+document.body.insertAdjacentHTML('afterbegin', `<header class="hdr"><div class="wrap"><div class="hdr-in">${brand('الدخول')}<span class="grow"></span>${langBtn()}<a class="acct" href="/">${ic('home', 18)}<span>الرئيسية</span></a></div></div></header>`);
 const app = $('#app');
 const rawNext = qs('next') || '';
 const next = rawNext && (/^\/(?!\/)[a-z0-9_\-\/]*([?#][^\s]*)?$/i.test(rawNext) || /^[a-z0-9_-]+\.html([?#][^\s]*)?$/i.test(rawNext)) ? rawNext : '';
@@ -53,7 +53,7 @@ function form() {
       if (name.length < 2) return $('#er').textContent = 'اكتب اسمك';
       if (password.length < 8) return $('#er').textContent = 'كلمة المرور لازم 8 أحرف أو أكثر';
       busy(b, true, 'نسوي حسابك…'); me.set('name', name);
-      const { data, error } = await sb.auth.signUp({ email, password, options: { data: { name }, emailRedirectTo: siteUrl() + 'confirmed' + (next ? '?next=' + encodeURIComponent(next) : '') } });
+      const { data, error } = await sb.auth.signUp({ email, password, options: { data: { name, ...(LANG === 'ar' ? {} : { lang: LANG }) }, emailRedirectTo: siteUrl() + 'confirmed' + (next ? '?next=' + encodeURIComponent(next) : '') } });
       busy(b, false);
       if (error) return $('#er').textContent = errMsg(error);
       if (data.user && Array.isArray(data.user.identities) && !data.user.identities.length) { mode = 'login'; form(); $('#em').value = email; $('#pw').focus(); return $('#er').textContent = 'هذا الإيميل عنده حساب من قبل، فما نرسل له رسالة تأكيد. إذا سجلت بـ Google اضغط "ادخل بحساب Google". وإذا لا، اكتب كلمة المرور أو اضغط "نسيت كلمة المرور؟"'; }

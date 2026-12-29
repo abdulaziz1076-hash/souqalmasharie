@@ -1,5 +1,5 @@
-import { sb, $, $$, esc, ic, chrome, money, img, initial, tint, cart, toast, sheet, share, track, waLink, qs, catName, loadCats, MODES, visitor, errMsg, busy, storeUrl, setTitle, prodCard, bindAdds, favBtn, bindFavs, licBadge, levelBadge, stars, productUrl, CONFIGURED, countAr, pathParam, openInfo, DAYS_AR, timeAr, returnText, payText, payNames, deliveryHtml, pageData, skelCards, dlvHead, matchAr, dayFull, contactOf, localPhone } from '../core.js?v=53';
-import { showMap, gmaps } from '../map.js?v=53';
+import { sb, $, $$, esc, ic, chrome, money, img, initial, tint, cart, toast, sheet, share, track, waLink, qs, catName, loadCats, MODES, visitor, errMsg, busy, storeUrl, setTitle, prodCard, bindAdds, favBtn, bindFavs, licBadge, levelBadge, stars, productUrl, CONFIGURED, countAr, pathParam, openInfo, DAYS_AR, timeAr, returnText, payText, payNames, deliveryHtml, pageData, skelCards, dlvHead, matchAr, dayFull, contactOf, localPhone, DL } from '../core.js?v=54';
+import { showMap, gmaps } from '../map.js?v=54';
 
 chrome({ active: 'market', tab: 'market', search: false });
 const app = $('#app');
@@ -59,7 +59,7 @@ function render() {
       </div>
     </div>
     ${S.tagline ? `<p class="lead" style="margin:0">${esc(S.tagline)}</p>` : ''}
-    ${S.notice || S.mode !== 'open' ? `<div class="note ${S.mode === 'closed' ? 'n-bad' : 'n-warn'}">${S.no_wa ? 'المتجر ما يستقبل طلبات للحين. تقدر تتصفح منتجاته وتحفظه في المفضلة.' : S.mode === 'closed' ? `المتجر مغلق مؤقتاً${S.closed_until ? ' ويرجع يوم ' + new Date(S.closed_until).toLocaleDateString('ar-AE', { day: 'numeric', month: 'long' }) : ''}. تقدر تتصفح، بس الطلبات متوقفة.` : S.mode === 'busy' ? 'عليه ضغط طلبات الحين، يمكن يتأخر التجهيز.' : ''}${S.notice ? `<div>${esc(S.notice)}</div>` : ''}</div>` : ''}
+    ${S.notice || S.mode !== 'open' ? `<div class="note ${S.mode === 'closed' ? 'n-bad' : 'n-warn'}">${S.no_wa ? 'المتجر ما يستقبل طلبات للحين. تقدر تتصفح منتجاته وتحفظه في المفضلة.' : S.mode === 'closed' ? `المتجر مغلق مؤقتاً${S.closed_until ? ' ويرجع يوم ' + new Date(S.closed_until).toLocaleDateString(DL, { day: 'numeric', month: 'long' }) : ''}. تقدر تتصفح، بس الطلبات متوقفة.` : S.mode === 'busy' ? 'عليه ضغط طلبات الحين، يمكن يتأخر التجهيز.' : ''}${S.notice ? `<div>${esc(S.notice)}</div>` : ''}</div>` : ''}
     <div class="row wrapx small muted" style="gap:6px 16px">${info.map(([i, t]) => `<span class="row" style="gap:5px">${i}${esc(t)}</span>`).join('')}${S.orders_done ? `<span class="row" style="gap:5px">${ic('check', 16)}${countAr(S.orders_done, 'طلب')} مكتمل</span>` : ''}</div>
     <div class="row wrapx st-act" style="gap:8px">
       ${(C => C ? `<a class="btn ${C.k === 'wa' ? 'btn-wa' : 'btn-o'} grow" style="min-width:130px" href="${esc(C.h)}" target="_blank" rel="noopener" data-contact ${C.a}>${ic(C.i)} اسأل المتجر${C.k === 'wa' ? '' : ' ' + C.on}</a>` : '')(contactOf(S, `السلام عليكم، شفت متجركم "${S.name}" في سوق المشاريع`))}
@@ -90,7 +90,7 @@ function render() {
     ${S.about ? `<div class="card pad col" style="gap:8px"><h2 class="h3">عن المتجر</h2><p style="margin:0;white-space:pre-line;font-size:14.5px;line-height:1.9;color:var(--ink2)">${esc(S.about)}</p></div>` : ''}
     ${LOC ? `<div class="card pad col" style="gap:10px"><h2 class="h3">الموقع</h2><div class="mapbox" id="map" role="img" aria-label="موقع المتجر على الخريطة"></div>${LOC.note ? `<span class="small muted">${esc(LOC.note)}</span>` : ''}<a class="btn btn-o btn-sm" href="${gmaps(LOC.lat, LOC.lng)}" target="_blank" rel="noopener">${ic('pin', 16)} افتح في الخرائط</a></div>` : ''}
     ${socials.length ? `<div class="card pad col" style="gap:4px"><h2 class="h3">حسابات المتجر</h2><div class="menu-list">${socials.map(([i, t, h]) => `<a href="${esc(h)}" target="_blank" rel="noopener">${ic(i)}<span class="grow clamp1" dir="auto">${esc(t)}</span>${ic('fwd', 16)}</a>`).join('')}</div></div>` : ''}
-    <div class="small muted" style="padding:0 4px">في السوق منذ ${new Date(S.created_at).toLocaleDateString('ar-AE', { month: 'long', year: 'numeric' })} · <button class="link small" id="report" style="color:var(--mute)">${ic('flag', 13)} بلّغ عن المتجر</button></div>
+    <div class="small muted" style="padding:0 4px">في السوق منذ ${new Date(S.created_at).toLocaleDateString(DL, { month: 'long', year: 'numeric' })} · <button class="link small" id="report" style="color:var(--mute)">${ic('flag', 13)} بلّغ عن المتجر</button></div>
   </aside>
 </div>
 <div id="cartbar"></div>`;

@@ -1,7 +1,7 @@
-import { sb, $, ic, brand, CONFIGURED } from '../core.js?v=53';
+import { sb, $, ic, brand, CONFIGURED, langBtn } from '../core.js?v=54';
 
 // الصفحة اللي يفتحها رابط تأكيد الإيميل
-document.body.insertAdjacentHTML('afterbegin', `<header class="hdr"><div class="wrap"><div class="hdr-in">${brand('')}</div></div></header>`);
+document.body.insertAdjacentHTML('afterbegin', `<header class="hdr"><div class="wrap"><div class="hdr-in">${brand('')}<span class="grow"></span>${langBtn()}</div></div></header>`);
 const app = $('#app');
 const h = new URLSearchParams(location.hash.slice(1)), q = new URLSearchParams(location.search);
 const next = q.get('next'), cont = '/login' + (next ? '?next=' + encodeURIComponent(next) : '');

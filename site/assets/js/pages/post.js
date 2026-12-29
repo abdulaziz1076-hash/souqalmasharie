@@ -1,4 +1,4 @@
-import { sb, $, $$, esc, ic, chrome, qs, ago, n, md, toast, busy, errMsg, myRole, share, confirmBox, setTitle, CONFIGURED, pathParam } from '../core.js?v=53';
+import { sb, $, $$, esc, ic, chrome, qs, ago, n, md, toast, busy, errMsg, myRole, share, confirmBox, setTitle, CONFIGURED, pathParam, DL } from '../core.js?v=54';
 
 chrome({ active: 'blog', tab: 'acct', search: false, ad: true });
 const app = $('#app');
@@ -25,7 +25,7 @@ ${ROLE ? '<span class="tiny muted">تقدر تغير صوتك أي وقت، وا
 function render() {
   app.innerHTML = `<article class="wrap col" style="max-width:820px;padding-block:18px;gap:14px">
 <nav class="small muted"><a href="/blog">المدونة</a> / ${K[P.kind][0]}</nav>
-<header class="col" style="gap:8px"><div class="row wrapx" style="gap:6px"><span class="badge ${K[P.kind][1]}">${K[P.kind][0]}</span><span class="tiny muted">${new Date(P.published_at || P.created_at).toLocaleDateString('ar-AE', { day: 'numeric', month: 'long', year: 'numeric' })} · ${n(P.views)} مشاهدة</span></div>
+<header class="col" style="gap:8px"><div class="row wrapx" style="gap:6px"><span class="badge ${K[P.kind][1]}">${K[P.kind][0]}</span><span class="tiny muted">${new Date(P.published_at || P.created_at).toLocaleDateString(DL, { day: 'numeric', month: 'long', year: 'numeric' })} · ${n(P.views)} مشاهدة</span></div>
 <h1 class="h1" style="font-size:26px;line-height:1.5">${esc(P.title)}</h1>${P.excerpt ? `<p class="lead" style="margin:0">${esc(P.excerpt)}</p>` : ''}</header>
 ${P.cover_url ? `<img src="${esc(P.cover_url)}" alt="" style="width:100%;border-radius:16px">` : ''}
 <div class="card pad prose">${md(P.body)}</div>

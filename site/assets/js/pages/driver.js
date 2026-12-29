@@ -1,11 +1,11 @@
 // صفحة السايق: رابط بدون حساب. يشوف من وين يستلم ووين يوصل وكم يحصّل، ويضغط بعد كل خطوة
-import { sb, $, esc, ic, money, qs, toast, busy, errMsg, waLink, localPhone, brand, setTitle, CONFIGURED, dayAr, whenAr, regionName, slotText, confirmBox } from '../core.js?v=53';
-import { gmaps } from '../map.js?v=53';
-import { doneSheet, reasonSheet } from './pt-ui.js?v=53';
+import { sb, $, esc, ic, money, qs, toast, busy, errMsg, waLink, localPhone, brand, setTitle, CONFIGURED, dayAr, whenAr, regionName, slotText, confirmBox, langBtn } from '../core.js?v=54';
+import { gmaps } from '../map.js?v=54';
+import { doneSheet, reasonSheet } from './pt-ui.js?v=54';
 
 const app = $('#app'), K = qs('k') || '';
 setTitle('توصيل طلب');
-document.body.insertAdjacentHTML('afterbegin', `<header class="hdr"><div class="wrap"><div class="hdr-in">${brand('التوصيل')}<span class="grow"></span></div></div></header>`);
+document.body.insertAdjacentHTML('afterbegin', `<header class="hdr"><div class="wrap"><div class="hdr-in">${brand('التوصيل')}<span class="grow"></span>${langBtn()}</div></div></header>`);
 const box = h => app.innerHTML = `<div class="wrap col" style="max-width:520px;padding-block:16px;gap:14px">${h}</div>`;
 const end = (t, d) => box(`<div class="card empty"><h1 class="h3">${t}</h1>${d}</div>`);
 async function load() {

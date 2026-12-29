@@ -1,6 +1,6 @@
 // لوحة الشريك الداعم: برامجه، والمتاجر اللي سجلت فيها
-import { sb, $, $$, esc, ic, n, ago, dateAr, toast, sheet, confirmBox, busy, errMsg, waLink, countAr, thumb, parseNum, storeUrl } from '../core.js?v=53';
-import { kpi, empty, pic, tabsH, PROG, G_ST, J_ST, field, emChips, saveExcel, safe } from './pt-ui.js?v=53';
+import { sb, $, $$, esc, ic, n, ago, dateAr, toast, sheet, confirmBox, busy, errMsg, waLink, countAr, thumb, parseNum, storeUrl } from '../core.js?v=54';
+import { kpi, empty, pic, tabsH, PROG, G_ST, J_ST, field, emChips, saveExcel, safe } from './pt-ui.js?v=54';
 
 let X, L = [], J = [], jf = '';
 const today = () => new Date(Date.now() + 4 * 36e5).toISOString().slice(0, 10), over = g => g.deadline && g.deadline < today();
@@ -30,7 +30,7 @@ ${field('g1', 'اسم البرنامج', g?.title, 'maxlength="100" placeholder=
 <div class="field"><span class="label">الإمارات (فاضي = كل الإمارات)</span>${emChips(g?.emirates)}</div><div class="row" style="gap:12px"><span id="gp">${pic(img, 'image', 84, 16)}</span><div class="col" style="gap:4px"><label class="btn btn-l btn-sm" for="gi">${img ? 'غيّر الصورة' : 'أضف صورة'}</label><input type="file" id="gi" accept="image/*" class="sr"><span class="tiny muted">اختياري</span></div></div>
 <div class="note n-info small">${g && ['live', 'closed'].includes(g.status) ? 'إذا غيرت الاسم أو التفاصيل أو الرابط، يرجع للإدارة تراجعه. الموعد والمقاعد والإمارات يتغيرون على طول.' : 'الإدارة تراجعه وبعدها يطلع للمتاجر.'}</div><div class="err" id="ge" role="alert"></div><button class="btn btn-p">${g ? 'احفظ' : 'أرسله للمراجعة'}</button></form>`);
   const kd = () => $('[name=gk]:checked', s.body).value, sync = () => $('#gcB', s.body).hidden = kd() !== 'discount'; sync(); $$('[name=gk]', s.body).forEach(r => r.onchange = sync);
-  $('#gi', s.body).onchange = e => { const f = e.target.files[0]; if (!f) return; const lb = $('label[for=gi]', s.body); lb.textContent = 'نرفع الصورة…'; up = (async () => { try { const { uploadImage } = await import('../image.js?v=53'); img = await uploadImage('pt' + X.P.id, f, { folder: 'g', max: 1000, thumb: 0 }); $('#gp', s.body).innerHTML = pic(img, 'image', 84, 16); lb.textContent = 'غيّر الصورة'; } catch (er) { lb.textContent = 'أضف صورة'; toast(errMsg(er), true); } })(); };
+  $('#gi', s.body).onchange = e => { const f = e.target.files[0]; if (!f) return; const lb = $('label[for=gi]', s.body); lb.textContent = 'نرفع الصورة…'; up = (async () => { try { const { uploadImage } = await import('../image.js?v=54'); img = await uploadImage('pt' + X.P.id, f, { folder: 'g', max: 1000, thumb: 0 }); $('#gp', s.body).innerHTML = pic(img, 'image', 84, 16); lb.textContent = 'غيّر الصورة'; } catch (er) { lb.textContent = 'أضف صورة'; toast(errMsg(er), true); } })(); };
   $('#gf', s.body).onsubmit = async e => {
     e.preventDefault(); const er = $('#ge', s.body), v = x => $(x, s.body).value.trim(), se = v('#g6') ? parseNum(v('#g6')) : null;
     if (v('#g1').length < 3) return er.textContent = 'اكتب اسم البرنامج'; if (v('#g2').length < 10) return er.textContent = 'اكتب تفاصيل أكثر'; if (kd() === 'discount' && !v('#g4')) return er.textContent = 'اكتب كود الخصم'; if (v('#g7') && !safe(v('#g7'))) return er.textContent = 'الرابط لازم يبدأ بـ https://'; if (se != null && (!Number.isInteger(se) || se < 1)) return er.textContent = 'عدد المقاعد لازم رقم صحيح';

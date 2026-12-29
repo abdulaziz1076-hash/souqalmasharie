@@ -1,5 +1,5 @@
-import { sb, $, $$, esc, ic, chrome, money, moneyT, cart, toast, sheet, errMsg, busy, waLink, normPhone, localPhone, thumb, initial, siteUrl, track, MODES, FULFILL, ALLERGENS, myOrders, me, myRole, licBadge, CONFIGURED, exFor, kindOf, ABU, EMIRATES, regionName, emirateOf, feeFor, openInfo, deliveryDates, etaText, slotText, dayAr, payNames, payChips, canPickup, canDeliver, dlvUnset, feeText, pubRows, optPrice, optOk, dayFull, contactOf, copy, copyNow } from '../core.js?v=53';
-import { gmaps } from '../map.js?v=53';
+import { sb, $, $$, esc, ic, chrome, money, moneyT, cart, toast, sheet, errMsg, busy, waLink, normPhone, localPhone, thumb, initial, siteUrl, track, MODES, FULFILL, ALLERGENS, myOrders, me, myRole, licBadge, CONFIGURED, exFor, kindOf, ABU, EMIRATES, regionName, emirateOf, feeFor, openInfo, deliveryDates, etaText, slotText, dayAr, payNames, payChips, canPickup, canDeliver, dlvUnset, feeText, pubRows, optPrice, optOk, dayFull, contactOf, copy, copyNow, DL } from '../core.js?v=54';
+import { gmaps } from '../map.js?v=54';
 
 chrome({ tab: 'cart', search: false });
 const app = $('#app');
@@ -103,7 +103,7 @@ function bindRefs(sid) {
     const L = [...e.target.files]; e.target.value = ''; if (!L.length) return;
     if (L.length + refsOf(sid).length > 3) toast('الحد 3 صور لكل طلب', true);
     if (a) { a.disabled = true; $('span', a).textContent = 'نجهزها…'; }
-    const { compress } = await import('../image.js?v=53');
+    const { compress } = await import('../image.js?v=54');
     for (const file of L.slice(0, 3 - refsOf(sid).length)) {
       try { const { full } = await compress(file, { max: 1400, thumb: 0, limit: 450e3 }); refsOf(sid).push(await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(full); })); }
       catch (er) { toast(errMsg(er), true); }
@@ -157,7 +157,7 @@ function group(sid, list) {
   }).join('')}</div>
 <div class="pad col" style="gap:12px">
 ${algs.length ? `<div class="row wrapx" style="gap:6px"><span class="small">يحتوي على:</span>${algs.map(a => `<span class="alg">${ALLERGENS[a] || esc(a)}</span>`).join('')}</div>` : ''}
-${prep ? `<div class="note n-gold small">${ic('clock', 14)} فيه منتجات تحتاج ${prep} ${prep === 1 ? 'يوم' : 'أيام'} تحضير، فأقرب موعد ${new Date(Date.now() + prep * 864e5).toLocaleDateString('ar-AE', { weekday: 'long', day: 'numeric', month: 'long' })}.</div>` : ''}
+${prep ? `<div class="note n-gold small">${ic('clock', 14)} فيه منتجات تحتاج ${prep} ${prep === 1 ? 'يوم' : 'أيام'} تحضير، فأقرب موعد ${new Date(Date.now() + prep * 864e5).toLocaleDateString(DL, { weekday: 'long', day: 'numeric', month: 'long' })}.</div>` : ''}
 ${opts.length ? `<fieldset style="border:0;padding:0;margin:0" class="col"><legend class="label">طريقة الاستلام</legend><div class="col" style="gap:8px">${opts.map(k => {
     const d = { delivery: delivText(s, total), pickup: s.pickup_note || 'مجاناً. الموقع يوصلك بعد ما يأكد المتجر' }[k];
     return `<label class="choice"><input type="radio" name="f${sid}" value="${k}" ${k === f ? 'checked' : ''}><span class="grow col" style="gap:2px"><b style="font-size:14px">${FULFILL[k]}</b><span class="small muted">${esc(d)}</span></span></label>`;

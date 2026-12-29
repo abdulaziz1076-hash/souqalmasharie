@@ -1,0 +1,406 @@
+# X = نصوص ثابتة تنحفظ في القاعدة بالعربي: تتحول في الاتجاهين. الباقي للعرض بس
+X|أبوظبي|Abu Dhabi
+X|العين|Al Ain
+X|الغربية|Al Dhafra
+X|دبي|Dubai
+X|الشارقة|Sharjah
+X|عجمان|Ajman
+X|أم القيوين|Umm Al Quwain
+X|رأس الخيمة|Ras Al Khaimah
+X|الفجيرة|Fujairah
+X|مبيعات طلب|Order sale
+X|مبيعات خارج الموقع|Sale outside the site
+X|عربون|Deposit
+X|رأس مال|Capital
+X|سلفة|Loan
+X|أخرى|Other
+X|مواد خام|Raw materials
+X|تغليف|Packaging
+X|توصيل|Delivery
+X|إعلانات|Advertising
+X|أدوات ومعدات|Tools and equipment
+X|رسوم ورخص|Fees and licences
+X|مرتجعات|Refunds
+X|كاش|Cash
+X|تحويل بنكي|Bank transfer
+X|بطاقة|Card
+X|مع شركة التوصيل|With the courier company
+X|كمية جديدة|New stock
+X|تالف أو منتهي|Damaged or expired
+X|عينة أو هدية|Sample or gift
+X|جرد|Stock count
+X|واتساب|WhatsApp
+X|انستقرام|Instagram
+X|تيك توك|TikTok
+X|المحل أو البيت|Shop or home
+X|معرض أو سوق|Exhibition or market
+X|بائع|Salesperson
+X|مجهز طلبات|Order preparer
+X|محاسب|Accountant
+X|مدير|Manager
+X|دعم فني|Support agent
+X|مراجع رخص|Licence reviewer
+X|محتوى|Content
+X|منسق توصيل|Delivery coordinator
+X|محاسب مساعد|Assistant accountant
+X|مبيعات|Sales
+X|منسق|Coordinator
+X|حبة|piece
+X|خلصت الكمية|Out of stock
+X|ما أقدر ألحق على الموعد|I can’t make it in time
+X|ما أوصل لمنطقتك|I don’t deliver to your area
+X|المتجر مقفل هالفترة|The store is closed at the moment
+X|إلغاء بالاتفاق مع العميل|Cancelled in agreement with the customer
+X|العميل طلب الإلغاء|The customer asked to cancel
+X|ظرف طارئ|An emergency
+X|تعذر التوصيل|Couldn’t be delivered
+X|ما رد على الاتصال|Didn’t answer calls
+X|رفض الاستلام|Refused to receive it
+X|العنوان غلط|Wrong address
+X|السعر غالي|The price is high
+X|التوصيل بعيد|Delivery takes too long
+X|لقيت مورد ثاني|I found another supplier
+X|ما وصل|It didn’t arrive
+X|وصل غلط ورجعته|It arrived wrong and I returned it
+X|ما عاد أحتاجه|I no longer need it
+X|تأخر المورد|The supplier is late
+X|العميل ما يرد|The customer isn’t answering
+X|العميل طلب موعد ثاني|The customer asked for another time
+X|العميل رفض يستلم|The customer refused to receive it
+X|ما عندي وقت لمتاجر جديدة|I don’t have time for new stores
+X|نوع النشاط ما يناسبني|This type of business doesn’t suit me
+X|ما اتفقنا على الأتعاب|We didn’t agree on fees
+X|انتهى الاتفاق|The agreement ended
+X|ما عندي وقت|I don’t have time
+X|ما عندنا سايق متوفر|No driver available
+X|المنطقة بعيدة|The area is too far
+X|الموعد ما يناسب|The time doesn’t suit us
+X|ما قدرنا نوصل للعميل|We couldn’t reach the customer
+X|الكمية أقل من الحد|The quantity is below the minimum
+X|ما نوصل لهالمنطقة|We don’t deliver to this area
+X|الصنف خلص عندنا|We’ve run out of this item
+X|المتجر ما استلم|The store didn’t receive it
+X|رجع لنا الطلب|The order was returned to us
+X|الصنف خلص|The item ran out
+X|تأخر علينا التوريد|Our supply is late
+X|المبلغ غلط|The amount is wrong
+X|الكمية غلط|The quantity is wrong
+X|العميل ما دفع أو دفع ناقص|The customer didn’t pay or paid less
+X|العميل رجّع شي|The customer returned something
+X|مسجلة مرتين|Recorded twice
+X|غيره|Something else
+X|طلب حذف الحساب والمتجر|Request to delete account and store
+X|تقدر تلغي قبل ما نأكد الطلب. بعد التأكيد ما نقدر نلغي لأننا نبدأ التحضير.|You can cancel before we confirm the order. After confirmation we can’t cancel because we start preparing.
+X|تقدر تلغي لين قبل الموعد بيوم. الطلبات الخاصة (مناسبات، تصميم خاص) ما تنلغي بعد التأكيد.|You can cancel up to one day before the delivery time. Special orders (events, custom designs) can’t be cancelled after confirmation.
+X|الإلغاء بالاتفاق معنا في أي وقت قبل التحضير.|Cancel by agreement with us at any time before preparation starts.
+X|إذا وصلك المنتج تالف أو مختلف عن الوصف، كلمنا خلال 48 ساعة مع صورة ونعوضك أو نرجع المبلغ.|If the product arrives damaged or different from its description, contact us within 48 hours with a photo and we’ll make it up to you or refund you.
+X|الأكل ما يسترجع بعد الاستلام، بس إذا فيه مشكلة في الجودة كلمنا خلال يوم ونحلها.|Food can’t be returned after you receive it, but if there’s a quality problem, contact us within a day and we’ll solve it.
+X|إذا فيه مشكلة في المنتج، كلمنا خلال 48 ساعة من الاستلام مع صورة، ونستبدله أو نرجّع المبلغ.|If there’s a problem with the product, contact us within 48 hours of receiving it with a photo, and we’ll replace it or refund you.
+# التصنيفات
+M|حلويات|Sweets
+M|أكل بيت|Homemade food
+M|مشروبات وقهوة|Drinks & coffee
+M|عطور وبخور|Perfume & incense
+M|عناية وتجميل|Beauty & care
+M|ملابس وأزياء|Fashion
+M|يدويات|Handmade
+M|هدايا|Gifts
+M|عطارة|Herbs & spices
+M|فنون|Art
+M|نباتات|Plants
+M|ألعاب وترفيه|Toys & games
+M|خدمات رقمية|Digital services
+M|أدوات ومستلزمات|Tools & supplies
+# نصوص تكتبها القاعدة
+M|عروض|Offers
+M|عرض|Offer
+M|العروض|Offers
+M|تصحيح|Correction
+M|تصحيح محاسب|Accountant correction
+M|عميل|Customer
+M|إدارة سوق المشاريع|Souq Almasharie team
+M|النوع|Type
+M|المندوب|Courier
+M|المتجر أوقف الربط|The store ended the link
+M|الإدارة أوقفت حساب المحاسب|The Souq team suspended the accountant’s account
+M|الإدارة أوقفت حساب المورد|The Souq team suspended the supplier’s account
+M|السعر المتفق عليه|Agreed price
+M|فرق السعر المتفق عليه|Agreed price difference
+M|انحلت مع المتجر|Solved with the store
+M|فاتورة يدوية|Manual invoice
+M|خلصت أيام التجربة على حسابك. ارفع رخصتك ويرجع متجرك يظهر|Your account’s trial days are over. Upload your licence and your store will appear again
+M|ألغى العميل|Cancelled by the customer
+M|العميل عدّل طلبه|The customer changed the order
+M|ما وصل رد العميل على تعديل المتجر خلال 24 ساعة|The customer didn’t reply to the store’s change within 24 hours
+M|ما رد المتجر خلال 24 ساعة|The store didn’t reply within 24 hours
+M|انتهت فترة التجربة بدون اعتماد الرخصة|The trial ended without an approved licence
+M|طلب من الموقع|Site order
+M|العميل ما استلم|The customer didn’t collect it
+M|ما رد المورد خلال 14 يوم|The supplier didn’t reply within 14 days
+M|انتهت مدة العرض|The quote expired
+M|المتجر ألغى الطلب|The store cancelled the request
+M|رجعت من فاتورة ملغية|Returned from a voided invoice
+M|رجعت من طلب|Returned from an order
+M|من الموقع|From the site
+M|المتجر ألغى|Cancelled by the store
+M|ما ردت الشركة خلال 12 ساعة|The company didn’t reply within 12 hours
+M|المتجر كمّل الطلب بنفسه|The store completed the order itself
+M|المتجر أقفل الطلب بنفسه|The store closed the order itself
+M|تعديل من صفحة المنتج|Changed on the product page
+M|فيه أصناف بدون سعر|Some items have no price
+M|مجموع الفاتورة صفر|The invoice total is zero
+M|أغلق الدعم التذكرة|Support closed the ticket
+M|أغلق صاحب التذكرة التذكرة|The ticket owner closed the ticket
+M|طلب حذف الحساب|Account deletion request
+M|طلب حذف حساب|Account deletion request
+M|مشكلة في الحساب|Account problem
+M|مشكلة في طلب|Order problem
+M|سؤال عن المتجر|Store question
+M|خلل في الموقع|Site problem
+M|سؤال|Question
+M|حذفنا حسابك وبياناتك نهائياً. شكراً لك.|We permanently deleted your account and data. Thank you.
+M|صورة|a photo
+M|وصف واضح|a clear description
+M|السعر|the price
+M|الخامات|the materials
+M|المكونات|the ingredients
+# سجل حركة الموظفين
+M|أكد الطلب|Confirmed the order
+M|بدأ تحضير الطلب|Started preparing the order
+M|جهّز الطلب|Marked the order as ready
+M|طلّع الطلب للتوصيل|Sent the order out for delivery
+M|سلّم الطلب|Delivered the order
+M|اعتذر عن الطلب|Declined the order
+M|ألغى الطلب|Cancelled the order
+M|سجّل إن العميل ما استلم|Recorded that the customer didn’t collect
+M|اقترح تعديل على الطلب|Suggested a change to the order
+M|أضاف منتج|Added a product
+M|حذف منتج|Deleted a product
+M|عدّل منتج|Edited a product
+P|غيّر سعر منتج من {0} إلى {1}|Changed a product price from {0} to {1}
+M|بدون|none
+P|غيّر حالة المتجر إلى {0}|Changed the store status to: {0}
+M|يستقبل طلبات|taking orders
+M|مشغول|busy
+M|مغلق مؤقتاً|closed for now
+M|عدّل بيانات المتجر|Edited the store details
+P|أصدر فاتورة بمبلغ {0}|Issued an invoice for {0}
+P|ألغى فاتورة بمبلغ {0}|Voided an invoice for {0}
+M|علّم فاتورة فيها خطأ|Marked an invoice as having a mistake
+P|أرسل الطلب لشركة {0}|Sent the order to {0}
+M|انضم للمتجر|Joined the store
+# مراجع وسندات
+P|الفاتورة {0#}|Invoice {0}
+P|فاتورة {0#}|Invoice {0}
+P|إشعار دائن {0#}|Credit note {0}
+P|سند قبض {0#}|Receipt voucher {0}
+P|سند صرف {0#}|Payment voucher {0}
+P|سند {0#}|Voucher {0}
+P|عربون فاتورة {0#}|Deposit for invoice {0}
+P|تحصيل فاتورة {0#}|Payment for invoice {0}
+P|سداد فاتورة {0#} · طلب {1#}|Payment for invoice {0} · order {1}
+P|سداد فاتورة {0#}|Payment for invoice {0}
+P|تحصيل طلب {0#} بعد التصحيح|Collection for order {0} after correction
+P|تحصيل طلب {0#}|Collection for order {0}
+P|توصيل طلب {0#}|Delivery of order {0}
+P|رسوم رجوع طلب {0#}|Return fee for order {0}
+P|استرجاع مبلغ طلب {0#}|Refund for order {0}
+P|إرجاع مبلغ فاتورة {0#}|Refund for invoice {0}
+P|طلب توريد {0#}|Supply request {0}
+P|انلغى مع الفاتورة {0#}|Voided with invoice {0}
+P|من المحاسب: {0}|From the accountant: {0}
+P|تصحيح مبلغ السايق: {0}|Driver amount correction: {0}
+P|إلغاء الفاتورة: {0}|Invoice voided: {0}
+P|مرتجع: {0}|Return: {0}
+P|ألغى العميل: {0}|Cancelled by the customer: {0}
+P|المورد: {0}|Supplier: {0}
+P|المتجر: {0}. كلمه على الواتساب|Store: {0}. Message them on WhatsApp
+P|المتجر: {0}|Store: {0}
+P|تنتهي: {0#}|Expires: {0}
+P|{0} · وصل مع تسوية {1}|{0} · received with settlement {1}
+P|فرق الكاش {0#} · فرق الحساب {1#}|Cash difference {0} · account difference {1}
+P|فرق الكاش {0#}|Cash difference {0}
+P|فرق الحساب {0#}|Account difference {0}
+# التنبيهات
+P|{0} صار محاسب متجرك|{0} is now your store’s accountant
+M|يشوف فواتيرك وسنداتك، وما يقدر يعدلها|They can see your invoices and vouchers but can’t edit them
+P|{0} اعتذر عن محاسبة متجرك|{0} declined to be your store’s accountant
+M|محاسبك أنهى العمل مع متجرك|Your accountant ended work with your store
+P|ملاحظة من محاسبك على {0}|Note from your accountant on: {0}
+M|ملاحظة من محاسبك|Note from your accountant
+M|المتجر رد على ملاحظتك|The store replied to your note
+M|متجر يبيك محاسب له|A store wants you as its accountant
+P|محاسبك راجع شهر {0} ✓|Your accountant reviewed {0} ✓
+M|المتجر ألغى طلبه|The store cancelled its request
+M|المتجر أوقف الربط معك|The store ended the link with you
+M|برنامجكم طلع للمتاجر ✓|Stores can now see your programme ✓
+M|برنامجكم يحتاج تعديل|Your programme needs changes
+M|اكتمل حد الطلبات اليوم|Today’s order limit is reached
+P|اكتمل حد الطلبات ليوم {0}|The order limit for {0} is reached
+P|وصلك {0}، وما نستقبل غيرها لهذا اليوم. تقدر تزيد الحد من الحالة وساعات العمل|You received {0}, and we won’t take more for this day. You can raise the limit under Status and working hours
+M|فاتورة يدوية بمبلغ كبير|Manual invoice for a large amount
+P|{0} · {1} درهم|{0} · AED {1}
+M|معاملة مالية فيها خطأ|A transaction has a mistake
+P|انقبلت في: {0}|You were accepted in: {0}
+P|ما انقبل طلبك في: {0}|You weren’t accepted in: {0}
+P|رد على تسجيلك في: {0}|Reply to your registration in: {0}
+P|شريك فتح لوحته: {0}|A partner opened their dashboard: {0}
+P|{0} حولت لك {1} درهم|{0} transferred AED {1} to you
+P|{0} سجّلت إنك دفعت {1} درهم|{0} recorded that you paid AED {1}
+M|أكّد من المالية|Confirm it in Finance
+M|تذكير: طلب عرض سعر ينتظر ردك|Reminder: a quote request is waiting for your reply
+M|متجر أخذ الخصم|A store took the discount
+M|متجر سجل في برنامجكم|A store registered in your programme
+P|برنامج ينتظر موافقتك: {0}|A programme is waiting for your approval: {0}
+M|فترة التجربة تخلص بعد يومين|Your trial ends in two days
+M|ارفع رخصتك عشان يبقى متجرك ظاهر|Upload your licence to keep your store visible
+P|رخصتك تنتهي بعد {0#} يوم|Your licence expires in {0} days
+M|جدّدها وارفعها من لوحتك|Renew it and upload it from your dashboard
+P|تذكير: طلب {0} ينتظرك|Reminder: order {0} is waiting for you
+M|الطلب ينتهي إذا ما رديت خلال 24 ساعة|The order expires if you don’t reply within 24 hours
+M|المتجر ما شاف طلبك للحين|The store hasn’t seen your order yet
+M|أرسل له الطلب على الواتساب من صفحة الطلب|Send them the order on WhatsApp from the order page
+P|طلب {0} ما أحد شافه من نص ساعة|Nobody has opened order {0} for half an hour
+P|{0} وافق على عرضك ✓|{0} accepted your quote ✓
+P|الإجمالي {0} درهم. جهّز الطلب|Total AED {0}. Prepare the order
+P|الإجمالي {0} درهم|Total AED {0}
+P|{0} ما ناسبه العرض|Your quote didn’t suit {0}
+P|{0} ألغى طلبه|{0} cancelled their request
+P|{0} استلم الطلب ✓|{0} received the order ✓
+P|{0} اعتذر عن طلبك|{0} declined your request
+M|طلب التوريد في الطريق|Your supply order is on its way
+P|{0}. أول ما يوصلك اضغط "استلمته"|{0}. Press “I received it” when it arrives
+P|{0} ألغى طلب التوريد|{0} cancelled the supply order
+P|طلب عرض سعر من {0}|Quote request from {0}
+P|{0} أصناف · {1}|{0} items · {1}
+P|{0} أصناف|{0} items
+P|{0}، أقل كمية {1}|{0}, minimum quantity {1}
+P|وصلك عرض سعر من {0}|You received a quote from {0}
+M|متجرك رجع يستقبل طلبات|Your store is taking orders again
+M|خلصت مدة الإغلاق اللي حددتها، وفتحناه لك|The closing period you set is over, so we opened it for you
+P|طلب إرجاع على {0}|Return request on {0}
+M|رقم ضريبي يحتاج مراجعة|A tax number needs review
+M|المتجر قبل الإرجاع|The store accepted the return
+M|رجّع المنتج للمتجر، وبعدها يرجّع لك المبلغ|Return the product to the store, then they refund you
+M|المتجر رفض الإرجاع|The store rejected the return
+M|المتجر رجّع لك المبلغ|The store refunded you
+M|المتجر أكمل الإرجاع|The store completed the return
+M|أكد إنه وصلك من صفحة الطلب|Confirm you received it on the order page
+M|ما كان فيه مبلغ مدفوع يرجع|There was no paid amount to refund
+M|مرتجع تصعّد للإدارة|A return was passed to the Souq team
+M|الإدارة ردت على المرتجع|The Souq team replied about the return
+M|متأخر في إرجاع مبلغ|A refund is overdue
+M|فيه مرتجع مقبول وما رجّعت المبلغ للحين|You accepted a return but haven’t refunded the amount yet
+M|انعتمد رقمك الضريبي|Your tax number was approved
+M|رقمك الضريبي يحتاج تعديل|Your tax number needs changes
+M|فواتيرك من الحين تطلع فاتورة ضريبية مبسطة|From now on your invoices are simplified tax invoices
+P|رقم شحنة طلبك {0}|Tracking number for your order {0}
+M|المتجر أكّد الحساب ✓|The store confirmed the account ✓
+M|المتجر يقول الحساب مب صحيح|The store says the account isn’t correct
+M|المتجر ألغى طلب التوصيل|The store cancelled the delivery request
+P|{0} صححت مبلغ {1}|{0} corrected the amount of {1}
+P|من {0} إلى {1} درهم. {2}|From {0} to {1} AED. {2}
+P|{0} قبلت توصيل {1}|{0} accepted the delivery of {1}
+P|{0} اعتذرت عن توصيل {1}|{0} declined the delivery of {1}
+P|{0}. اختر شركة ثانية|{0}. Choose another company
+P|طلبك في الطريق مرة ثانية {0}|Your order {0} is on its way again
+P|{0} استلمت الطلب {1}|{0} picked up order {1}
+M|وهو في الطريق للعميل|It’s on its way to the customer
+P|تسلّم الطلب {0}|Order {0} was delivered
+M|بدون تحصيل|Nothing to collect
+P|والسايق حصّل {0} درهم|The driver collected AED {0}
+P|السايق حصّل {0} بدل {1} درهم|The driver collected {0} instead of {1} AED
+P|ما تسلّم الطلب {0}|Order {0} wasn’t delivered
+P|{0}. الشركة بتحاول مرة ثانية أو ترجعه لك|{0}. The company will try again or return it to you
+P|رجع لك الطلب {0}|Order {0} was returned to you
+M|أرسله مرة ثانية، أو سجّل إن العميل ما استلم|Send it again, or record that the customer didn’t collect it
+M|طلب توصيل جديد|New delivery request
+P|{0} إلى {1@}|{0} to {1}
+P|{0} ما ردت على توصيل {1}|{0} didn’t reply about the delivery of {1}
+M|انلغى طلب التوصيل، اختر شركة ثانية|The delivery request was cancelled. Choose another company
+P|{0} ما ردت للحين على {1}|{0} hasn’t replied yet about {1}
+M|تقدر تلغي وتختار غيرها|You can cancel and choose another
+M|تذكير: طلب توصيل ينتظر ردك|Reminder: a delivery request is waiting for your reply
+P|{0} انضم لمتجرك|{0} joined your store
+P|{0} انضم لفريقك|{0} joined your team
+M|تقدر تعدل صلاحياته من الموظفين|You can change their permissions under Staff
+M|فرق في صندوق متجر|A difference in a store’s cash box
+M|التنبيهات شغالة ✓|Notifications are working ✓
+M|كذا بيوصلك التنبيه لما يجيك طلب أو رد|This is how you’ll be notified when you get an order or a reply
+M|الإدارة راجعت معاملة في ماليتك|The Souq team reviewed one of your transactions
+M|انلغت|Voided
+M|انعتمدت|Approved
+P|انلغت: {0}|Voided: {0}
+P|انعتمدت: {0}|Approved: {0}
+M|مشكلة على طلب|An issue on an order
+M|مشكلة جديدة على طلب|New issue on an order
+M|مشكلة تصعّدت للإدارة|An issue was passed to the Souq team
+M|العميل حوّل المشكلة للإدارة|The customer passed the issue to the Souq team
+M|الإدارة ردت على مشكلتك|The Souq team replied to your issue
+M|قرار الإدارة في مشكلة طلب|The Souq team’s decision on an order issue
+M|العميل قال إن المشكلة انحلت ✓|The customer said the issue is solved ✓
+M|المتجر رد على مشكلتك|The store replied to your issue
+M|الدعم رد على تذكرتك|Support replied to your ticket
+M|تذكرة دعم جديدة|New support ticket
+M|رد جديد على تذكرة|New reply on a ticket
+M|اقتراح جديد|New suggestion
+M|شكوى جديدة|New complaint
+M|بلاغ جديد|New report
+M|رخصة جديدة للمراجعة|New licence to review
+M|انقبلت رخصتك ✓|Your licence was approved ✓
+M|رخصتك تحتاج تعديل|Your licence needs changes
+M|طلب شراكة جديد|New partner request
+M|متجرك انوقف من الإدارة|The Souq team suspended your store
+M|متجرك رجع للسوق ✓|Your store is back in the market ✓
+M|العملاء يشوفونه من الحين|Customers can see it now
+P|تقييم جديد: {0} من 5|New review: {0} out of 5
+P|تقدر ترجّع المنتج: {0}|You can bring back the product: {0}
+P|الإدارة أخفت منتج: {0}|The Souq team hid a product: {0}
+M|انشال الإيقاف. خله متوفر من صفحة المنتجات|It’s no longer hidden. Make it available from the products page
+P|طلب جديد {0}|New order {0}
+P|{0} · {1} درهم مع التوصيل|{0} · AED {1} with delivery
+P|{0} · {1} درهم، ومعه أصناف حسب الاتفاق|{0} · AED {1}, plus items priced on request
+P|{0} · السعر حسب الاتفاق|{0} · price on request
+P|العميل ألغى الطلب {0}|The customer cancelled order {0}
+P|المتجر قبل طلبك {0}|The store accepted your order {0}
+P|طلبك قيد التجهيز {0}|Your order {0} is being prepared
+P|طلبك جاهز للاستلام {0}|Your order {0} is ready for pickup
+P|طلبك جاهز {0}|Your order {0} is ready
+P|طلبك في الطريق {0}|Your order {0} is on its way
+P|تم تسليم طلبك، قيّم التجربة {0}|Your order {0} was delivered. Leave a review
+P|المتجر اعتذر عن طلبك {0}|The store declined your order {0}
+P|المتجر ألغى طلبك {0}|The store cancelled your order {0}
+P|انتهت مهلة طلبك {0}|Your order {0} expired
+M|المتجر قبل طلبك|The store accepted your order
+M|طلبك قيد التجهيز|Your order is being prepared
+M|طلبك جاهز للاستلام|Your order is ready for pickup
+M|طلبك جاهز|Your order is ready
+M|طلبك في الطريق|Your order is on its way
+M|تم تسليم طلبك، قيّم التجربة|Your order was delivered. Leave a review
+M|المتجر اعتذر عن طلبك|The store declined your order
+M|المتجر ألغى طلبك|The store cancelled your order
+M|انتهت مهلة طلبك|Your order expired
+P|انتهت مهلة الطلب {0}|Order {0} expired
+M|العميل ما رد على التعديل خلال 24 ساعة، فانلغى بروحه|The customer didn’t reply to the change within 24 hours, so it was cancelled automatically
+M|ما انرد عليه خلال 24 ساعة، فانلغى بروحه. كلم العميل إذا تقدر تجهزه|There was no reply within 24 hours, so it was cancelled automatically. Contact the customer if you can prepare it
+P|المتجر اقترح تعديل على طلبك {0}|The store suggested a change to your order {0}
+M|افتح الطلب ووافق أو ارفض|Open the order to agree or reject
+P|المتجر سجّل موافقتك على تعديل {0}|The store recorded your approval of the change to {0}
+M|إذا ما وافقت، كلم المتجر أو افتح مشكلة من صفحة الطلب|If you didn’t agree, contact the store or open an issue from the order page
+P|العميل وافق على التعديل {0}|The customer agreed to the change to {0}
+P|العميل رفض التعديل {0}|The customer rejected the change to {0}
+P|العميل عدّل الطلب {0}|The customer changed order {0}
+P|تغيّر المبلغ في {0}|The amount changed for {0}
+P|السايق يحصّل {0} بدل {1} درهم|The driver collects {0} instead of {1} AED
+P|المتجر يعدّل الطلب {0}|The store is changing order {0}
+M|لا تستلمونه لين يوافق العميل|Don’t pick it up until the customer agrees
+P|المتجر أقفل الطلب {0}|The store closed order {0}
+M|ما عاد يحتاج توصيل منكم|It no longer needs delivery from you
+P|كتب إنكم حصّلتوا {0} درهم. إذا المبلغ غلط صححوه من الحساب|They wrote that you collected AED {0}. If the amount is wrong, correct it in Accounts
+M|كتب إنه ما تسلّم. رجّعوه له، وتنحسب لكم رسوم الرجوع|They wrote that it wasn’t delivered. Return it to them, and the return fee is counted for you
+P|خلصت كمية {0}|Out of stock: {0}
+P|قربت تخلص كمية {0}|Running low: {0}
+M|ما يقدر العميل يطلبه لين تزيد الكمية|Customers can’t order it until you add stock
+P|باقي {0#}|{0} left
+M|إلغاء فواتير كثير|Many voided invoices
+P|{0} · {1} فواتير في أسبوع|{0} · {1} invoices in a week

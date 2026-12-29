@@ -1,6 +1,6 @@
-import { sb, $, $$, esc, ic, md, copy, money, n, ago, dateAr, toast, sheet, confirmBox, busy, errMsg, waLink, siteUrl, storeUrl, trackUrl, debounce, brand, logout, myRole, stars, EMIRATES, ORDER_STATUS, LEVELS, CASE_KINDS, setTitle, CONFIGURED, countAr, viewRouter, pushCard, deliveryGroups, regionsText, planText, feeText, refsSheet, SHIP_ST, partnerUrl } from '../core.js?v=53';
-import { TICKET_KINDS } from '../support.js?v=53';
-import { uploadImage } from '../image.js?v=53';
+import { sb, $, $$, esc, ic, md, copy, money, n, ago, dateAr, toast, sheet, confirmBox, busy, errMsg, waLink, siteUrl, storeUrl, trackUrl, debounce, brand, logout, myRole, stars, EMIRATES, ORDER_STATUS, LEVELS, CASE_KINDS, setTitle, CONFIGURED, countAr, viewRouter, pushCard, deliveryGroups, regionsText, planText, feeText, refsSheet, SHIP_ST, partnerUrl, langBtn } from '../core.js?v=54';
+import { TICKET_KINDS } from '../support.js?v=54';
+import { uploadImage } from '../image.js?v=54';
 
 const app = $('#app');
 const TABS = [['home', 'نظرة عامة', 'chart'], ['stores', 'المتاجر', 'store'], ['licenses', 'الرخص', 'shield'], ['orders', 'الطلبات', 'orders'], ['cases', 'المشاكل', 'alert'], ['finance', 'المالية', 'wallet'], ['reviews', 'التقييمات', 'star'], ['partners', 'الشركاء', 'users'], ['blog', 'المدونة', 'edit'], ['tickets', 'التذاكر', 'help'], ['reports', 'البلاغات', 'flag'], ['team', 'الموظفين', 'users'], ['log', 'السجل والنسخ', 'lock'], ['deletions', 'حذف الحسابات', 'trash']];
@@ -20,7 +20,7 @@ async function boot() {
   const { data: me } = await sb.from('admin_users').select('*').eq('user_id', session.user.id).maybeSingle();
   if (!me) { app.innerHTML = `<div class="wrap sec" style="max-width:560px"><div class="card empty"><b>هذي الصفحة للإدارة بس</b>حسابك (${esc(session.user.email)}) ما عنده صلاحية إدارة.<div style="margin-top:12px"><a class="btn btn-p" href="/dashboard">لوحة متجري</a></div></div></div>`; return; }
   AP = me.perms || null;
-  document.body.insertAdjacentHTML('afterbegin', `<header class="hdr"><div class="wrap"><div class="hdr-in">${brand('الإدارة')}<span class="grow"></span><button class="acct" id="lo">${ic('logout', 16)}<span>خروج</span></button></div></div></header>`);
+  document.body.insertAdjacentHTML('afterbegin', `<header class="hdr"><div class="wrap"><div class="hdr-in">${brand('الإدارة')}<span class="grow"></span>${langBtn()}<button class="acct" id="lo">${ic('logout', 16)}<span>خروج</span></button></div></div></header>`);
   $('#lo').onclick = () => logout();
   if (!await mfaGate()) return;
   app.innerHTML = `<div class="wrap dash"><nav class="dnav">${TABS.filter(t => allow(t[0])).map(([k, l, i]) => `<a href="#${k}" data-nav="${k}">${ic(i, 19)}<span>${l}</span><span class="dot" data-b="${k}"></span></a>`).join('')}</nav>
@@ -284,7 +284,7 @@ async function vReports() {
   const sm = Object.fromEntries(st.map(s => [s.id, s]));
   const R = { quality: 'مشكلة في الجودة', no_reply: 'ما يرد على الطلبات', wrong_info: 'معلومات أو صور غلط', unlicensed: 'يشك إنه غير مرخص', other: 'شكوى', suggestion: 'اقتراح' };
   const S = { new: ['جديد', 'b-warn'], reviewed: ['تمت المراجعة', 'b-new'], closed: ['مغلق', 'b-ok'] };
-  const kind = r => r.reason === 'suggestion' ? ['اقتراح', 'b-feat'] : !r.store_id ? ['شكوى عامة', 'b-gold'] : /^\[منتج:/.test(r.details || '') ? ['بلاغ عن منتج', 'b-bad'] : ['بلاغ عن متجر', 'b-bad'];
+  const kind = r => r.reason === 'suggestion' ? ['اقتراح', 'b-feat'] : !r.store_id ? ['شكوى عامة', 'b-gold'] : /^\[(منتج|Product):/.test(r.details || '') ? ['بلاغ عن منتج', 'b-bad'] : ['بلاغ عن متجر', 'b-bad'];
   const contact = c => { if (!c) return ''; const ph = c.replace(/\D/g, ''); return /@/.test(c) ? `<span dir="ltr">${esc(c)}</span>` : ph.length >= 9 ? `<a href="${waLink(ph.startsWith('05') ? '971' + ph.slice(1) : ph)}" target="_blank" rel="noopener" dir="ltr">${ic('wa', 14)} ${esc(c)}</a>` : esc(c); };
   $('#view').innerHTML = `${H('البلاغات والشكاوي والاقتراحات', 'كل اللي يرسله الزوار والعملاء عن المتاجر والمنتجات والموقع')}
 <div class="scroll-x" style="margin-bottom:12px">${[['new', 'الجديدة'], ['all', 'الكل'], ['general', 'الشكاوي العامة'], ['suggestion', 'الاقتراحات']].map(([k, l]) => `<button class="chip${RF === k ? ' on' : ''}" data-rf="${k}">${l}</button>`).join('')}</div>
@@ -483,11 +483,11 @@ async function vBlog() {
 <div class="col" style="gap:8px">${bTab === 'posts' ? posts.map(p => `<button class="card row" data-pe="${p.id}" style="padding:10px 12px;gap:10px;text-align:right;cursor:pointer;width:100%"><span class="grow col" style="gap:2px"><b class="clamp1">${esc(p.title)}</b><span class="tiny muted">${PKIND[p.kind]} · ${n(p.views)} مشاهدة · ${n(p.comments_count)} تعليق${p.kind === 'discussion' ? ` · ${n(p.votes_up)} يؤيد / ${n(p.votes_down)} ما يؤيد` : ''}</span></span>${p.pinned ? '<span class="badge b-feat">مثبت</span>' : ''}<span class="badge ${p.status === 'published' ? 'b-ok' : 'b-warn'}">${p.status === 'published' ? 'منشور' : 'مسودة'}</span></button>`).join('')
       : cms.length ? cms.map(c => `<div class="card pad col" style="gap:4px"><div class="row between wrapx"><span class="small"><b>${esc(c.author)}</b> على <a href="/post/${encodeURIComponent(pm[c.post_id]?.slug || '')}" target="_blank" rel="noopener">${esc(pm[c.post_id]?.title || '')}</a> ${c.hidden ? '<span class="badge b-bad">مخفي</span>' : ''}</span><span class="tiny muted">${ago(c.created_at)}</span></div><p class="small" style="margin:0;white-space:pre-line">${esc(c.body)}</p><button class="link small" data-hc="${c.id}" data-h="${c.hidden ? 0 : 1}" style="align-self:flex-start">${c.hidden ? 'أظهره' : 'أخفِه'}</button></div>`).join('') : '<div class="card empty"><b>ما فيه تعليقات</b></div>'}</div>`;
   $$('[data-bt]').forEach(b => b.onclick = () => { bTab = b.dataset.bt; vBlog(); });
-  $('#np').onclick = () => postSheet(null);
-  $$('[data-pe]').forEach(b => b.onclick = () => postSheet(posts.find(p => p.id == b.dataset.pe)));
+  const EN = !!posts[0] && 'title_en' in posts[0]; $('#np').onclick = () => postSheet(null, EN);
+  $$('[data-pe]').forEach(b => b.onclick = () => postSheet(posts.find(p => p.id == b.dataset.pe), EN));
   $$('[data-hc]').forEach(b => b.onclick = async () => { const { error } = await sb.rpc('admin_hide_comment', { p_comment: +b.dataset.hc, p_hidden: b.dataset.h === '1' }); if (error) return toast(errMsg(error), true); toast('انحفظ'); vBlog(); });
 }
-function postSheet(p) {
+function postSheet(p, EN = false) {
   const s = sheet(p ? 'تعديل الموضوع' : 'موضوع جديد', `<form class="col" id="bf" novalidate>
 <div class="g sm-2" style="gap:10px"><div class="field"><label class="label" for="bk">النوع</label><select class="select" id="bk">${Object.entries(PKIND).map(([k, l]) => `<option value="${k}" ${k === (p?.kind || 'article') ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
 <div class="field"><label class="label" for="bs">الحالة</label><select class="select" id="bs"><option value="published" ${p?.status !== 'draft' ? 'selected' : ''}>منشور</option><option value="draft" ${p?.status === 'draft' ? 'selected' : ''}>مسودة</option></select></div></div>
@@ -496,6 +496,7 @@ function postSheet(p) {
 <div class="field"><label class="label" for="be">ملخص قصير</label><input class="input" id="be" maxlength="300" value="${esc(p?.excerpt || '')}"></div>
 <div class="field"><label class="label" for="bb">النص</label><textarea class="textarea" id="bb" style="min-height:260px;font-size:14px" maxlength="60000">${esc(p?.body || '')}</textarea>
 <span class="hint">## عنوان · ### عنوان فرعي · - نقطة · **عريض** · [نص](https://رابط) · سطر فاضي بين الفقرات · الجداول: | عمود | عمود |</span></div>
+${EN ? `<details class="card pad" ${p?.title_en ? 'open' : ''}><summary class="small" style="cursor:pointer"><b>بالإنجليزي</b> <span class="muted">(اختياري)</span></summary><div class="col" style="gap:10px;margin-top:10px"><div class="field"><label class="label" for="btE">العنوان بالإنجليزي</label><input class="input" id="btE" dir="ltr" lang="en" maxlength="160" value="${esc(p?.title_en || '')}"></div><div class="field"><label class="label" for="beE">الملخص بالإنجليزي</label><input class="input" id="beE" dir="ltr" lang="en" maxlength="300" value="${esc(p?.excerpt_en || '')}"></div><div class="field"><label class="label" for="bbE">النص بالإنجليزي</label><textarea class="textarea" id="bbE" dir="ltr" lang="en" style="min-height:200px;font-size:14px" maxlength="60000">${esc(p?.body_en || '')}</textarea></div><span class="hint">إذا تركتها فاضية، يطلع العربي في النسخة الإنجليزية.</span></div></details>` : ''}
 <details><summary class="small" style="cursor:pointer;font-weight:800">معاينة</summary><div class="card pad prose" id="bpv" style="margin-top:8px"></div></details>
 <label class="switch"><input type="checkbox" id="bp" ${p?.pinned ? 'checked' : ''}><span class="tr"></span><span>مثبت أول المدونة</span></label>
 <label class="switch"><input type="checkbox" id="bc" ${p?.allow_comments !== false ? 'checked' : ''}><span class="tr"></span><span>التعليقات مفتوحة</span></label>
@@ -508,7 +509,8 @@ function postSheet(p) {
   $('#bf', s.body).onsubmit = async e => {
     e.preventDefault();
     const row = { kind: $('#bk', s.body).value, status: $('#bs', s.body).value, title: $('#bt', s.body).value.trim(), slug: $('#bsl', s.body).value.trim().toLowerCase(),
-      excerpt: $('#be', s.body).value.trim() || null, body: $('#bb', s.body).value, pinned: $('#bp', s.body).checked, allow_comments: $('#bc', s.body).checked, updated_at: new Date().toISOString() };
+      excerpt: $('#be', s.body).value.trim() || null, body: $('#bb', s.body).value, pinned: $('#bp', s.body).checked, allow_comments: $('#bc', s.body).checked, updated_at: new Date().toISOString(),
+      ...(EN ? { title_en: $('#btE', s.body).value.trim() || null, excerpt_en: $('#beE', s.body).value.trim() || null, body_en: $('#bbE', s.body).value.trim() || null } : {}) };
     if (row.title.length < 3) return $('#ber', s.body).textContent = 'اكتب العنوان';
     if (!/^[a-z0-9][a-z0-9-]{2,79}$/.test(row.slug)) return $('#ber', s.body).textContent = 'الرابط لازم حروف إنجليزية صغيرة وأرقام وشرطة (3 أحرف أو أكثر)';
     if (row.status === 'published' && !p?.published_at) row.published_at = new Date().toISOString();
@@ -608,7 +610,7 @@ async function vFinance() {
   $$('[data-rc]').forEach(b => b.onclick = async () => { const note = prompt('القرار (يوصل للعميل)'); if (!note) return; const { error } = await sb.rpc('return_action', { p_id: +b.dataset.rc, p_action: 'close', p_note: note }); if (error) return toast(errMsg(error), true); toast('تم'); vFinance(); });
 }
 
-async function vTeam() { const m = await import('./dash-extra.js?v=53'); await m.staffView('platform', (t, s, a = '') => `<div class="row between wrapx" style="gap:10px;margin-bottom:14px"><div><h1 class="h2">${t}</h1><p class="small muted" style="margin:2px 0 0">${s}</p></div>${a}</div>`, 'فريق سوق المشاريع'); }
+async function vTeam() { const m = await import('./dash-extra.js?v=54'); await m.staffView('platform', (t, s, a = '') => `<div class="row between wrapx" style="gap:10px;margin-bottom:14px"><div><h1 class="h2">${t}</h1><p class="small muted" style="margin:2px 0 0">${s}</p></div>${a}</div>`, 'فريق سوق المشاريع'); }
 const V = { team: vTeam, finance: vFinance, home: vHome, stores: vStores, licenses: vLicenses, orders: vOrders, cases: vCases, reviews: vReviews, partners: vPartners, blog: vBlog, tickets: vTickets, reports: vReports, log: vLog, deletions: vDeletions };
 boot();
 

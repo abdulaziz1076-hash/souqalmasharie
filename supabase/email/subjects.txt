@@ -1,0 +1,17 @@
+Confirm sign up
+{{ if .Data.lang }}Confirm your email on Souq Almasharie{{ else }}أكّد إيميلك في سوق المشاريع{{ end }}
+
+Invite user
+{{ if .Data.lang }}Your invitation to join Souq Almasharie{{ else }}دعوتك للانضمام إلى سوق المشاريع{{ end }}
+
+Magic link or OTP
+{{ if .Data.lang }}Your login link for Souq Almasharie{{ else }}رابط دخولك إلى سوق المشاريع{{ end }}
+
+Change email address
+{{ if .Data.lang }}Confirm your new email on Souq Almasharie{{ else }}أكّد تغيير إيميلك في سوق المشاريع{{ end }}
+
+Reset password
+{{ if .Data.lang }}Choose a new password{{ else }}اختر كلمة مرور جديدة{{ end }}
+
+Reauthentication
+{{ if .Data.lang }}Your Souq Almasharie verification code{{ else }}رمز التحقق من سوق المشاريع{{ end }}

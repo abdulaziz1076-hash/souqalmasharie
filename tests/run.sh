@@ -1,7 +1,7 @@
 #!/bin/bash
 # يبني قاعدة اختبار نظيفة من supabase/install_original.sql، ويشغل نسخة محلية من الموقع، ويجرب المسار الأساسي كامل.
 # ما يلمس القاعدة الحية ولا الموقع الحي. التشغيل: bash tests/run.sh
-set -u; cd "$(dirname "$0")"; DB=souq3; P="psql -q -d $DB -v ON_ERROR_STOP=1"; export DB AUTOCONFIRM=1; W=$(mktemp -d)
+set -u; cd "$(dirname "$0")"; node ../tools/en/build.mjs --check || { echo "النسخة الإنجليزية قديمة أو ناقصها ترجمة: شغّل node tools/en/build.mjs"; exit 1; }; DB=souq3; P="psql -q -d $DB -v ON_ERROR_STOP=1"; export DB AUTOCONFIRM=1; W=$(mktemp -d)
 dropdb --if-exists --force $DB 2>/dev/null; createdb $DB || exit 1
 $P -f base.sql >/dev/null 2>&1 || { echo "ما انبنت الأساسيات"; exit 1; }
 # بدايل محلية للأشياء اللي ما توجد إلا في Supabase
@@ -22,6 +22,6 @@ $P >/dev/null -f seed.sql || exit 1
 cp -r ../site $W/site; python3 gateway.py $W/site 8801 > $W/gw.log 2>&1 & G=$!; trap 'kill $G 2>/dev/null; rm -rf $W anon.txt' EXIT; sleep 3; head -1 $W/gw.log | awk '{print $2}' > anon.txt
 K=$(cat anon.txt); sed -i -E "s#https://[a-z]+\.supabase\.co/rest#http://127.0.0.1:8801/rest#; s#K='eyJ[^']+'#K='$K'#" $W/site/*.html
 # e2e أول دايماً: هو اللي يسوي حسابات التجربة
-S="${*:-v502_test v52_test v53_test v54_test v55_test}"; F=0; for t in e2e ${S//e2e/}; do
+S="${*:-v502_test v52_test v53_test v54_test v55_test v56_test}"; F=0; for t in e2e ${S//e2e/}; do
   timeout 600 python3 $t.py > $W/$t.log 2>&1; if { [ $t = e2e ] && grep -q '^ERRORS \[\]' $W/$t.log; } || grep -q '^=== FAIL 0' $W/$t.log; then echo "✓ $t"; else echo "✗ $t"; grep -E '^FAIL|^ERR|SQLERR|Error' $W/$t.log | cut -c1-300 | head -20; tail -3 $W/$t.log | cut -c1-300; F=1; fi
 done; exit $F

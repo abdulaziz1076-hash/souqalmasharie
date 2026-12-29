@@ -1,5 +1,5 @@
 // أجزاء مشتركة بين لوحات الشركاء ولوحة المتجر
-import { $, $$, esc, ic, sheet, confirmBox, busy, parseNum, toast, money, EMIRATES } from '../core.js?v=53';
+import { $, $$, esc, ic, sheet, confirmBox, busy, parseNum, toast, money, EMIRATES } from '../core.js?v=54';
 
 export const KINDS = { delivery: ['شركة توصيل', 'truck'], courier: ['مندوب مستقل', 'truck'], accountant: ['محاسب مستقل', 'chart'], supplier: ['مورد', 'box'], sponsor: ['شريك داعم', 'gift'] };
 export const Q_ST = { asked: ['ينتظر السعر', 'b-gold'], offered: ['وصل العرض', 'b-new'], accepted: ['يتجهز', 'b-new'], sent: ['في الطريق', 'b-ok'], done: ['تم الاستلام', 'b-ok'], rejected: ['المورد اعتذر', 'b-bad'], declined: ['ما ناسب المتجر', 'b-bad'], cancelled: ['ملغي', 'b-bad'], expired: ['انتهت مدته', 'b-bad'] };

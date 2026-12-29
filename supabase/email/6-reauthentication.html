@@ -1,0 +1,41 @@
+{{ if .Data.lang }}<link href="https://fonts.googleapis.com/css2?family=Almarai:wght@400;700;800&display=swap" rel="stylesheet">
+<div style="display:none;max-height:0;overflow:hidden">A code to confirm that this is your account.</div>
+<div dir="ltr" style="margin:0;padding:24px 12px;background:#F8F5F0;font-family:'Almarai',Tahoma,Arial,sans-serif;text-align:left">
+  <div style="max-width:520px;margin:0 auto;background:#FFFFFF;border:1px solid #E8E4DD;border-radius:18px;overflow:hidden">
+    <div style="background:#0F3D2E;padding:22px 24px;text-align:center">
+      <a href="{{ .SiteURL }}" style="text-decoration:none"><img src="{{ .SiteURL }}/assets/img/logo-email.png" alt="Souq Almasharie" width="120" style="display:inline-block;width:120px;height:auto;border:0;color:#FFFFFF"></a>
+    </div>
+    <div style="height:4px;background:#D4AF37"></div>
+    <div style="padding:28px 24px">
+      <h1 style="margin:0 0 14px;color:#0F3D2E;font-size:22px;line-height:1.5">Verification code</h1>
+      <p style="margin:0 0 16px;color:#1F2A26;font-size:16px;line-height:1.9">To protect your account, we want to make sure it’s you before we continue. Enter this code in the page you have open:</p><div dir="ltr" style="margin:22px 0;background:#F8F5F0;border:1px solid #E8E4DD;border-radius:14px;padding:18px;text-align:center;color:#0F3D2E;font-size:32px;font-weight:bold;letter-spacing:8px">{{ .Token }}</div><div style="background:#FBF4DC;border-radius:12px;padding:12px 16px;color:#5A4708;font-size:14px;line-height:1.9"><b>Don’t give the code to anyone.</b> The Souq Almasharie team never asks for the code or your password, on WhatsApp or by phone.</div>
+      <p style="margin:22px 0 0;color:#1F2A26;font-size:15px;line-height:1.8">Best regards,<br><b style="color:#0F3D2E">The Souq Almasharie team</b></p>
+      <p style="margin:18px 0 0;padding-top:14px;border-top:1px solid #E8E4DD;color:#5E6B65;font-size:13px;line-height:1.8">If you didn’t ask for this code, change your password right away.</p>
+    </div>
+    <div style="background:#EFE9DE;padding:14px 24px;text-align:center;color:#4A5752;font-size:13px;line-height:1.9">
+      Need help? <a href="https://wa.me/971564703284" style="color:#0F3D2E;font-weight:bold">Message us on WhatsApp</a><br>
+      <a href="{{ .SiteURL }}" style="color:#0F3D2E;font-weight:bold;text-decoration:none">Souq Almasharie</a> · Products from home businesses in the UAE
+    </div>
+  </div>
+</div>
+{{ else }}<link href="https://fonts.googleapis.com/css2?family=Almarai:wght@400;700;800&display=swap" rel="stylesheet">
+<div style="display:none;max-height:0;overflow:hidden">رمز التحقق لتأكيد إنك صاحب الحساب.</div>
+<div dir="rtl" style="margin:0;padding:24px 12px;background:#F8F5F0;font-family:'Almarai',Tahoma,Arial,sans-serif;text-align:right">
+  <div style="max-width:520px;margin:0 auto;background:#FFFFFF;border:1px solid #E8E4DD;border-radius:18px;overflow:hidden">
+    <div style="background:#0F3D2E;padding:22px 24px;text-align:center">
+      <a href="{{ .SiteURL }}" style="text-decoration:none"><img src="{{ .SiteURL }}/assets/img/logo-email.png" alt="سوق المشاريع" width="120" style="display:inline-block;width:120px;height:auto;border:0;color:#FFFFFF"></a>
+    </div>
+    <div style="height:4px;background:#D4AF37"></div>
+    <div style="padding:28px 24px">
+      <h1 style="margin:0 0 14px;color:#0F3D2E;font-size:22px;line-height:1.5">رمز التحقق</h1>
+      <p style="margin:0 0 16px;color:#1F2A26;font-size:16px;line-height:1.9">عشان نحمي حسابك، نبي نتأكد إنك أنت قبل ما نكمل طلبك. اكتب هذا الرمز في الصفحة المفتوحة عندك:</p><div dir="ltr" style="margin:22px 0;background:#F8F5F0;border:1px solid #E8E4DD;border-radius:14px;padding:18px;text-align:center;color:#0F3D2E;font-size:32px;font-weight:bold;letter-spacing:8px">{{ .Token }}</div><div style="background:#FBF4DC;border-radius:12px;padding:12px 16px;color:#5A4708;font-size:14px;line-height:1.9"><b>لا تعطي الرمز لأحد.</b> فريق سوق المشاريع ما يطلب منك الرمز ولا كلمة المرور أبداً، لا بالواتساب ولا بالمكالمة.</div>
+      <p style="margin:22px 0 0;color:#1F2A26;font-size:15px;line-height:1.8">مع التحية،<br><b style="color:#0F3D2E">فريق سوق المشاريع</b></p>
+      <p style="margin:18px 0 0;padding-top:14px;border-top:1px solid #E8E4DD;color:#5E6B65;font-size:13px;line-height:1.8">إذا مب أنت اللي طلبت الرمز، غيّر كلمة مرورك على طول.</p>
+    </div>
+    <div style="background:#EFE9DE;padding:14px 24px;text-align:center;color:#4A5752;font-size:13px;line-height:1.9">
+      تحتاج مساعدة؟ <a href="https://wa.me/971564703284" style="color:#0F3D2E;font-weight:bold">كلمنا على الواتساب</a><br>
+      <a href="{{ .SiteURL }}" style="color:#0F3D2E;font-weight:bold;text-decoration:none">سوق المشاريع</a> · منتجات المشاريع المنزلية في الإمارات
+    </div>
+  </div>
+</div>
+{{ end }}

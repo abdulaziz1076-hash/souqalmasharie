@@ -1,22 +1,41 @@
-<link href="https://fonts.googleapis.com/css2?family=Almarai:wght@400;700;800&display=swap" rel="stylesheet">
-<style>@import url('https://fonts.googleapis.com/css2?family=Almarai:wght@400;700;800&display=swap');</style>
-<div dir="rtl" style="margin:0;padding:24px 12px;background:#F8F5F0;font-family:'Almarai',Tahoma,Arial,sans-serif;text-align:right">
+{{ if .Data.lang }}<link href="https://fonts.googleapis.com/css2?family=Almarai:wght@400;700;800&display=swap" rel="stylesheet">
+<div style="display:none;max-height:0;overflow:hidden">One step left: confirm your email.</div>
+<div dir="ltr" style="margin:0;padding:24px 12px;background:#F8F5F0;font-family:'Almarai',Tahoma,Arial,sans-serif;text-align:left">
   <div style="max-width:520px;margin:0 auto;background:#FFFFFF;border:1px solid #E8E4DD;border-radius:18px;overflow:hidden">
     <div style="background:#0F3D2E;padding:22px 24px;text-align:center">
-      <a href="{{ .SiteURL }}" style="text-decoration:none"><img src="{{ .SiteURL }}/assets/img/logo-email.png" alt="سوق المشاريع" width="120" style="display:inline-block;width:120px;height:auto;border:0"></a>
+      <a href="{{ .SiteURL }}" style="text-decoration:none"><img src="{{ .SiteURL }}/assets/img/logo-email.png" alt="Souq Almasharie" width="120" style="display:inline-block;width:120px;height:auto;border:0;color:#FFFFFF"></a>
     </div>
     <div style="height:4px;background:#D4AF37"></div>
     <div style="padding:28px 24px">
-      <h1 style="margin:0 0 12px;color:#0F3D2E;font-size:22px;line-height:1.5">أهلاً فيك في سوق المشاريع</h1>
-      <p style="margin:0 0 24px;color:#1F2A26;font-size:16px;line-height:1.9">باقي خطوة وحدة: اضغط الزر تحت عشان نأكد إيميلك، وبعدها ارجع للصفحة اللي سجلت منها وبتلقى متجرك جاهز.</p>
-      <div style="text-align:center;margin:0 0 24px">
-        <a href="{{ .SiteURL }}/confirmed.html?token_hash={{ .TokenHash }}&type=email" style="display:inline-block;background:#0F3D2E;color:#FFFFFF;text-decoration:none;font-weight:bold;font-size:17px;padding:14px 36px;border-radius:12px">أكّد إيميلي</a>
-      </div>
-      <p style="margin:0;color:#5E6B65;font-size:13px;line-height:1.8">إذا ما سجلت في سوق المشاريع، تجاهل هالرسالة.</p>
+      <h1 style="margin:0 0 14px;color:#0F3D2E;font-size:22px;line-height:1.5">Welcome to Souq Almasharie</h1>
+      <p style="margin:0 0 16px;color:#1F2A26;font-size:16px;line-height:1.9">{{ if .Data.pending_store }}We’re happy to have your business with us. One step left before we open your store: confirm your email with the button below.{{ else }}We’re happy to have you with us. One step left before we open your account: confirm your email with the button below.{{ end }}</p><table role="presentation" align="center" cellpadding="0" cellspacing="0" style="margin:26px auto"><tr><td style="background:#0F3D2E;border-radius:12px"><a href="{{ .SiteURL }}/confirmed.html?token_hash={{ .TokenHash }}&type=email" style="display:inline-block;color:#FFFFFF;text-decoration:none;font-weight:bold;font-size:17px;padding:14px 36px">Confirm my email</a></td></tr></table><p style="margin:0 0 16px;color:#1F2A26;font-size:16px;line-height:1.9">Then go back to the page you signed up from, and you’ll find {{ if .Data.pending_store }}your store ready{{ else }}your account open{{ end }}.</p><div style="background:#FBF4DC;border-radius:12px;padding:12px 16px;color:#5A4708;font-size:14px;line-height:1.9"><b>The button doesn’t work?</b> If this message is in Junk or Spam, move it to your inbox first. If you received more than one message, use the latest.</div>
+      <p style="margin:22px 0 0;color:#1F2A26;font-size:15px;line-height:1.8">Best regards,<br><b style="color:#0F3D2E">The Souq Almasharie team</b></p>
+      <p style="margin:18px 0 0;padding-top:14px;border-top:1px solid #E8E4DD;color:#5E6B65;font-size:13px;line-height:1.8">You received this message because someone signed up with the email <b dir="ltr" style="display:inline-block;max-width:100%;overflow-wrap:break-word">{{ .Email }}</b>. If it wasn’t you, ignore it.</p>
     </div>
-    <div style="background:#EFE9DE;padding:14px 24px;text-align:center;color:#4A5752;font-size:12px;line-height:1.8">
-      سوق المشاريع · منتجات المشاريع المنزلية في الإمارات<br>
-      <a href="{{ .SiteURL }}" style="color:#0F3D2E;font-weight:bold;text-decoration:none">souqalmasharie.onrender.com</a>
+    <div style="background:#EFE9DE;padding:14px 24px;text-align:center;color:#4A5752;font-size:13px;line-height:1.9">
+      Need help? <a href="https://wa.me/971564703284" style="color:#0F3D2E;font-weight:bold">Message us on WhatsApp</a><br>
+      <a href="{{ .SiteURL }}" style="color:#0F3D2E;font-weight:bold;text-decoration:none">Souq Almasharie</a> · Products from home businesses in the UAE
     </div>
   </div>
 </div>
+{{ else }}<link href="https://fonts.googleapis.com/css2?family=Almarai:wght@400;700;800&display=swap" rel="stylesheet">
+<div style="display:none;max-height:0;overflow:hidden">باقي خطوة وحدة: أكّد إيميلك.</div>
+<div dir="rtl" style="margin:0;padding:24px 12px;background:#F8F5F0;font-family:'Almarai',Tahoma,Arial,sans-serif;text-align:right">
+  <div style="max-width:520px;margin:0 auto;background:#FFFFFF;border:1px solid #E8E4DD;border-radius:18px;overflow:hidden">
+    <div style="background:#0F3D2E;padding:22px 24px;text-align:center">
+      <a href="{{ .SiteURL }}" style="text-decoration:none"><img src="{{ .SiteURL }}/assets/img/logo-email.png" alt="سوق المشاريع" width="120" style="display:inline-block;width:120px;height:auto;border:0;color:#FFFFFF"></a>
+    </div>
+    <div style="height:4px;background:#D4AF37"></div>
+    <div style="padding:28px 24px">
+      <h1 style="margin:0 0 14px;color:#0F3D2E;font-size:22px;line-height:1.5">أهلاً فيك في سوق المشاريع</h1>
+      <p style="margin:0 0 16px;color:#1F2A26;font-size:16px;line-height:1.9">{{ if .Data.pending_store }}سعيدين بانضمام مشروعك لنا. باقي خطوة وحدة عشان نفتح لك متجرك: أكّد إيميلك من الزر تحت.{{ else }}سعيدين فيك معنا. باقي خطوة وحدة عشان نفتح حسابك: أكّد إيميلك من الزر تحت.{{ end }}</p><table role="presentation" align="center" cellpadding="0" cellspacing="0" style="margin:26px auto"><tr><td style="background:#0F3D2E;border-radius:12px"><a href="{{ .SiteURL }}/confirmed.html?token_hash={{ .TokenHash }}&type=email" style="display:inline-block;color:#FFFFFF;text-decoration:none;font-weight:bold;font-size:17px;padding:14px 36px">أكّد إيميلي</a></td></tr></table><p style="margin:0 0 16px;color:#1F2A26;font-size:16px;line-height:1.9">بعدها ارجع للصفحة اللي سجلت منها، وبتلقى {{ if .Data.pending_store }}متجرك جاهز{{ else }}حسابك مفتوح{{ end }}.</p><div style="background:#FBF4DC;border-radius:12px;padding:12px 16px;color:#5A4708;font-size:14px;line-height:1.9"><b>الزر ما اشتغل؟</b> إذا الرسالة في البريد غير المهم (Junk أو Spam)، انقلها للوارد أول. وإذا وصلتك أكثر من رسالة، استخدم آخر وحدة.</div>
+      <p style="margin:22px 0 0;color:#1F2A26;font-size:15px;line-height:1.8">مع التحية،<br><b style="color:#0F3D2E">فريق سوق المشاريع</b></p>
+      <p style="margin:18px 0 0;padding-top:14px;border-top:1px solid #E8E4DD;color:#5E6B65;font-size:13px;line-height:1.8">وصلتك هذي الرسالة لأن أحد سجل بالإيميل <b dir="ltr" style="display:inline-block;max-width:100%;overflow-wrap:break-word">{{ .Email }}</b>. إذا مب أنت، تجاهلها.</p>
+    </div>
+    <div style="background:#EFE9DE;padding:14px 24px;text-align:center;color:#4A5752;font-size:13px;line-height:1.9">
+      تحتاج مساعدة؟ <a href="https://wa.me/971564703284" style="color:#0F3D2E;font-weight:bold">كلمنا على الواتساب</a><br>
+      <a href="{{ .SiteURL }}" style="color:#0F3D2E;font-weight:bold;text-decoration:none">سوق المشاريع</a> · منتجات المشاريع المنزلية في الإمارات
+    </div>
+  </div>
+</div>
+{{ end }}

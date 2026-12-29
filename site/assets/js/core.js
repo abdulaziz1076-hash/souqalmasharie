@@ -1,6 +1,6 @@
 // سوق المشاريع — الأساسيات المشتركة لكل الصفحات (النسخة 2.1)
-import { createClient } from '../vendor/supabase.js?v=53';
-import * as CFG from './config.js?v=53';
+import { createClient } from '../vendor/supabase.js?v=54';
+import * as CFG from './config.js?v=54';
 const { SUPABASE_URL, SUPABASE_ANON_KEY, SUPPORT_WHATSAPP, SUPPORT_EMAIL, SITE_URL, ADSENSE_CLIENT, GOOGLE_LOGIN } = CFG;
 // أي شي ثانوي (إحصائيات، إعلانات، تخزين) ينتظر لين تخلص الصفحة، عشان ما يبطّئ أول فتحة
 export const later = (fn, ms = 1500) => { const go = () => setTimeout(() => (window.requestIdleCallback || setTimeout)(fn), ms); document.readyState === 'complete' ? go() : addEventListener('load', go, { once: true }); };
@@ -71,6 +71,27 @@ export async function pageData(fn, args = {}) {
   if (error) throw error;
   return data;
 }
+// ---------- اللغة ----------
+// النسخة الإنجليزية تتولد من هالملفات (tools/en) في assets/en. رأس الصفحة يختار الملفات حسب لغة الزائر
+export const LANG = 'ar', DL = LANG === 'ar' ? 'ar-AE' : 'en-AE';
+const OTHER = LANG === 'ar' ? ['en', 'English'] : ['ar', 'العربية'];
+export const langBtn = (cls = 'acct') => `<button type="button" class="${cls}" data-lang lang="${OTHER[0]}">${cls === 'acct' ? '' : ic('globe')}<span${cls === 'acct' ? '' : ' class="grow"'}>${OTHER[1]}</span></button>`;
+document.addEventListener('click', e => {
+  if (!e.target.closest?.('[data-lang]')) return;
+  const u = new URL(location.href); u.searchParams.delete('lang');
+  try { localStorage.setItem('sq_lang', OTHER[0]); } catch { u.searchParams.set('lang', OTHER[0]); }
+  u.href === location.href ? location.reload() : location.replace(u.href);
+});
+// التنبيهات والإيميلات تطلع بنفس لغة الموقع عنده
+async function langSync() {
+  let was = 'ar'; try { was = localStorage.getItem('sq_lang_s') || 'ar'; } catch { return; }
+  if (was === LANG) return;
+  const s = PUSH.can() ? await PUSH.sub().catch(() => null) : null, { data: { session } } = await sb.auth.getSession();
+  if (s) { const { error } = await sb.rpc('push_lang', { p_endpoint: s.endpoint, p_lang: LANG }); if (error) return; }
+  if (session && (session.user.user_metadata?.lang || 'ar') !== LANG) { const { error } = await sb.auth.updateUser({ data: { lang: LANG === 'ar' ? null : LANG } }); if (error) return; }
+  localStorage.setItem('sq_lang_s', LANG);
+}
+later(() => langSync().catch(() => { }), 4000);
 export const VERSION_NOTE = 'نسخة تجريبية للتطوير';
 
 // ---------- أدوات صغيرة ----------
@@ -97,11 +118,11 @@ export const ago = d => {
   if (s < 3600) return `قبل ${Math.floor(s / 60)} د`;
   if (s < 86400) return s < 7200 ? 'قبل ساعة' : `قبل ${countAr(Math.floor(s / 3600), 'ساعة')}`;
   if (s < 86400 * 7) return s < 172800 ? 'أمس' : `قبل ${countAr(Math.floor(s / 86400), 'يوم')}`;
-  return new Date(d).toLocaleDateString('ar-AE', { day: 'numeric', month: 'short' });
+  return new Date(d).toLocaleDateString(DL, { day: 'numeric', month: 'short' });
 };
-export const dateAr = d => d ? new Date(d).toLocaleDateString('ar-AE', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
-export const whenAr = d => d ? new Date(d).toLocaleString('ar-AE', { weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' }) : '';
-export const dayAr = d => d ? new Date(d).toLocaleDateString('ar-AE', { weekday: 'long', day: 'numeric', month: 'long' }) : '';
+export const dateAr = d => d ? new Date(d).toLocaleDateString(DL, { day: 'numeric', month: 'long', year: 'numeric' }) : '';
+export const whenAr = d => d ? new Date(d).toLocaleString(DL, { weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' }) : '';
+export const dayAr = d => d ? new Date(d).toLocaleDateString(DL, { weekday: 'long', day: 'numeric', month: 'long' }) : '';
 
 export const EMIRATES = ['أبوظبي', 'دبي', 'الشارقة', 'عجمان', 'أم القيوين', 'رأس الخيمة', 'الفجيرة'];
 export const MODES = { open: ['يستقبل طلبات', 'b-ok'], busy: ['مشغول (الطلبات تتأخر)', 'b-warn'], closed: ['مغلق مؤقتاً', 'b-bad'] };
@@ -647,6 +668,7 @@ ${brand()}
 <a href="/favorites" class="ibtn md-up" aria-label="المفضلة">${ic('heart')}<span class="cnt" data-fav-count></span></a>
 <a href="/orders" class="ibtn md-up" aria-label="طلباتي">${ic('orders')}</a>
 <a href="/cart" class="ibtn md-up" aria-label="السلة">${ic('cart')}<span class="cnt" data-cart-count></span></a>
+${langBtn()}
 <a class="acct" href="/login" data-acct>${ic('user', 18)}<span>دخول</span></a>
 </div>${search ? `<form class="lt-lg" action="/market" role="search" style="padding-bottom:12px"><div class="hsearch grow">${ic('search', 18)}<label class="sr" for="hq2">ابحث</label><input id="hq2" name="q" value="${q}" placeholder="ابحث عن منتج أو متجر أو قسم" enterkeyhint="search"></div></form>` : ''}</div>`;
   document.body.prepend(hdr);
@@ -701,7 +723,7 @@ export function storeCard(s, { sizes } = {}) {
 <span class="row" style="gap:4px;flex-wrap:wrap;margin-top:4px">${licBadge(lic)}${levelBadge(s.level)}${s.rating ? `<span class="badge b-gold">${ic('star', 12, 'fill="currentColor"')} ${s.rating}</span>` : ''}${!lic && !s.rating && s.level === 'new' ? '<span class="badge b-new">جديد</span>' : ''}</span></div></a>`;
 }
 // العرض: عليه خصم، أو المتجر حطه في قسم العروض (هدية، باقة…)
-export const isOffer = p => (p.old_price && p.price && p.old_price > p.price) || /^(ال)?عرو?ض$/.test((p.section || '').trim());
+export const isOffer = p => (p.old_price && p.price && p.old_price > p.price) || /^((ال)?عرو?ض|offers?)$/i.test((p.section || '').trim());
 // بطاقة منتج من browse_products
 export function prodCard(p, { sizes = '(min-width:1100px) 22vw, (min-width:700px) 33vw, 50vw', showStore = true, eager = false } = {}) {
   const s = p.store || {};
@@ -882,6 +904,7 @@ export const PUSH = {
     const j = s.toJSON();
     const { error } = await PUSH.step('save', sb.rpc('save_push', { p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth, p_order_token: orderToken }));
     if (error) throw Object.assign(new Error(error.message), { step: 'save' });
+    if (LANG !== 'ar') await sb.rpc('push_lang', { p_endpoint: j.endpoint, p_lang: LANG });
   },
   // الجوال ممكن يغيّر رقم الجهاز أو يشيله بروحه: نتأكد مرة في اليوم إنه للحين مسجل عندنا
   async keep() {
@@ -929,7 +952,7 @@ export async function pushCard(el, { title = 'تنبيه الطلبات على �
     off: `<p class="small muted" style="margin:0">${why}</p><button class="btn btn-p" id="pOn" style="margin-top:8px">${ic('bell', 16)} فعّل التنبيه</button><div id="pRes" role="status"></div>`,
     blocked: `<p class="small" style="margin:0;line-height:1.9">${PUSH.ios() ? 'التنبيهات مقفلة. افتح <b>الإعدادات › الإشعارات › سوق المشاريع</b> وشغّل السماح بالإشعارات، وارجع افتح الموقع من الأيقونة.' : 'التنبيهات مقفلة من المتصفح. افتح إعدادات الموقع في المتصفح (القفل جنب الرابط) › الإشعارات › سماح، وبعدها حدّث الصفحة.'}</p>`,
     install: `<p class="small muted" style="margin:0">${why}. في الآيفون لازم تضيف الموقع للشاشة الرئيسية أول:</p>${steps}`,
-    old: `<p class="small" style="margin:0;line-height:1.8">جوالك يحتاج <b>iOS 16.4 أو أحدث</b> عشان التنبيهات (آيفون 8 وفوق). حدّث النظام إذا تقدر، أو فعّلها من جوال ثاني أو من Chrome في الكمبيوتر.</p>${/الطلبات/.test(title) ? '<p class="small muted" style="margin:0;line-height:1.8">لين ذاك الوقت: إذا تأخرت على طلب 10 دقايق، العميل يرسل لك الطلب على الواتساب.</p>' : ''}`,
+    old: `<p class="small" style="margin:0;line-height:1.8">جوالك يحتاج <b>iOS 16.4 أو أحدث</b> عشان التنبيهات (آيفون 8 وفوق). حدّث النظام إذا تقدر، أو فعّلها من جوال ثاني أو من Chrome في الكمبيوتر.</p>${/الطلبات|Order/.test(title) ? '<p class="small muted" style="margin:0;line-height:1.8">لين ذاك الوقت: إذا تأخرت على طلب 10 دقايق، العميل يرسل لك الطلب على الواتساب.</p>' : ''}`,
     none: `<p class="small muted" style="margin:0">هذا المتصفح ما يدعم التنبيهات. جرّب Chrome في أندرويد، أو Safari في الآيفون بعد ما تضيف الموقع للشاشة الرئيسية.</p>`
   }[st];
   el.hidden = false;
@@ -991,7 +1014,7 @@ export function deliveryDates(s, region, prep = 0, max = 6) {
   const from = Math.max(lead + (cut && hm >= cut ? 1 : 0), prep), out = [];
   for (let i = from; i <= 60 && out.length < max; i++) {
     const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + i));
-    if ((p.d || []).includes(d.getUTCDay()) && !(s.full_days || []).includes(d.toISOString().slice(0, 10))) out.push({ iso: d.toISOString().slice(0, 10), day: i === 0 ? 'اليوم' : i === 1 ? 'بكرة' : DAYS_AR[d.getUTCDay()], date: d.toLocaleDateString('ar-AE', { day: 'numeric', month: 'long', timeZone: 'UTC' }) });
+    if ((p.d || []).includes(d.getUTCDay()) && !(s.full_days || []).includes(d.toISOString().slice(0, 10))) out.push({ iso: d.toISOString().slice(0, 10), day: i === 0 ? 'اليوم' : i === 1 ? 'بكرة' : DAYS_AR[d.getUTCDay()], date: d.toLocaleDateString(DL, { day: 'numeric', month: 'long', timeZone: 'UTC' }) });
   }
   return out;
 }

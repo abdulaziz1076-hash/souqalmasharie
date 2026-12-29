@@ -1,7 +1,7 @@
-import { myRole, sb, $, $$, esc, ic, qs, money, n, ago, dateAr, whenAr, dayAr, toast, sheet, confirmBox, share, copy, busy, errMsg, waLink, waShare, normPhone, localPhone, thumb, initial, loadCats, brand, logout as doLogout, EMIRATES, MODES, ORDER_STATUS, OPEN_STATUSES, FULFILL, LEVELS, ALLERGENS, FOOD_CATS, CASE_KINDS, kindOf, EX, exFor, optGroups, missingInfo, storeUrl, trackUrl, levelBadge, stars, SUPPORT_WHATSAPP, setTitle, CONFIGURED, countAr, viewRouter, pushCard, ding, REGIONS, ABU, regionName, emirateOf, DAYS_AR, FIN_CATS, FIN_METHODS, RET_STATUS, returnText, deliveryGroups, deliveryHtml, regionsText, slotText, PAY, payNames, SOON, partnersOpen, parseNum, localDay, feeText, priceHtml, pricedGroup, refsSheet, CH, openStore } from '../core.js?v=53';
-import { uploadImage, removeImage, compress } from '../image.js?v=53';
-import { pickMap, gmaps } from '../map.js?v=53';
-import { supportList, newTicket } from '../support.js?v=53';
+import { myRole, sb, $, $$, esc, ic, qs, money, n, ago, dateAr, whenAr, dayAr, toast, sheet, confirmBox, share, copy, busy, errMsg, waLink, waShare, normPhone, localPhone, thumb, initial, loadCats, brand, logout as doLogout, EMIRATES, MODES, ORDER_STATUS, OPEN_STATUSES, FULFILL, LEVELS, ALLERGENS, FOOD_CATS, CASE_KINDS, kindOf, EX, exFor, optGroups, missingInfo, storeUrl, trackUrl, levelBadge, stars, SUPPORT_WHATSAPP, setTitle, CONFIGURED, countAr, viewRouter, pushCard, ding, REGIONS, ABU, regionName, emirateOf, DAYS_AR, FIN_CATS, FIN_METHODS, RET_STATUS, returnText, deliveryGroups, deliveryHtml, regionsText, slotText, PAY, payNames, SOON, partnersOpen, parseNum, localDay, feeText, priceHtml, pricedGroup, refsSheet, CH, openStore, DL, langBtn } from '../core.js?v=54';
+import { uploadImage, removeImage, compress } from '../image.js?v=54';
+import { pickMap, gmaps } from '../map.js?v=54';
+import { supportList, newTicket } from '../support.js?v=54';
 
 const app = $('#app');
 let U, S, LOC, CATS = [], COUNTS = {};
@@ -16,9 +16,9 @@ const allow = v => !NEED[v] || NEED[v].some(has);
 const navOf = v => SETUP.some(x => x[0] === v) || v === 'license' || v === 'ops' ? 'setup' : v;
 const BOTTOM = ['home', 'orders', 'products', 'finance'];
 // الأجزاء الثقيلة تتحمل وقت الحاجة بس
-const extra = async () => { const m = await import('./dash-extra.js?v=53'); m.init({ get S() { return S; }, get sup() { return SUPPORT; }, supBlock, has, errSheet, voucherSheet, saveStore, refresh: () => { if (CUR() === 'finance') vFinance(); else if (CUR() === 'home') vHome(); }, reload: loadStore }); return m; };
+const extra = async () => { const m = await import('./dash-extra.js?v=54'); m.init({ get S() { return S; }, get sup() { return SUPPORT; }, supBlock, has, errSheet, voucherSheet, saveStore, refresh: () => { if (CUR() === 'finance') vFinance(); else if (CUR() === 'home') vHome(); }, reload: loadStore }); return m; };
 // الشركاء: توصيل وموردين ومحاسبين وبرامج دعم
-const partnersMod = async () => { const m = await import('./dash-partners.js?v=53'); m.init({ get S() { return S; }, get SUPPORT() { return SUPPORT; }, has, owner: () => !PERMS && !SUPPORT, CUR: () => CUR(), H, count: ptCounts }); return m; };
+const partnersMod = async () => { const m = await import('./dash-partners.js?v=54'); m.init({ get S() { return S; }, get SUPPORT() { return SUPPORT; }, has, owner: () => !PERMS && !SUPPORT, CUR: () => CUR(), H, count: ptCounts }); return m; };
 let PTC = {};
 async function ptCounts() {
   if (SUPPORT) return; const { data: d } = await sb.rpc('store_partners'); PTC = d || {}; COUNTS.partners = PTC.offers || 0; $$('[data-badge=partners]').forEach(e => e.textContent = COUNTS.partners || '');
@@ -91,7 +91,7 @@ function frame() {
   setTitle('لوحة ' + S.name);
   if (SUPPORT) {
     const ok = S.support_until && new Date(S.support_until) > new Date();
-    document.body.insertAdjacentHTML('afterbegin', `<div style="position:sticky;top:0;z-index:60;background:${ok ? '#0F3D2E' : '#8A1F1F'};color:#fff;padding:8px 14px;font-size:13px;text-align:center">${ok ? `وضع الدعم: تعدل متجر "${esc(S.name)}" بإذن صاحبه لين ${new Date(S.support_until).toLocaleString('ar-AE', { hour: 'numeric', minute: '2-digit', day: 'numeric', month: 'short' })}. كل تعديل ينسجل باسمك.` : `ما عندك إذن تعدل متجر "${esc(S.name)}". تقدر تشوف بس، واطلب من صاحبه يسمح للدعم من لوحته.`} <a href="/admin/stores" style="color:#fff;text-decoration:underline">ارجع للإدارة</a></div>`);
+    document.body.insertAdjacentHTML('afterbegin', `<div style="position:sticky;top:0;z-index:60;background:${ok ? '#0F3D2E' : '#8A1F1F'};color:#fff;padding:8px 14px;font-size:13px;text-align:center">${ok ? `وضع الدعم: تعدل متجر "${esc(S.name)}" بإذن صاحبه لين ${new Date(S.support_until).toLocaleString(DL, { hour: 'numeric', minute: '2-digit', day: 'numeric', month: 'short' })}. كل تعديل ينسجل باسمك.` : `ما عندك إذن تعدل متجر "${esc(S.name)}". تقدر تشوف بس، واطلب من صاحبه يسمح للدعم من لوحته.`} <a href="/admin/stores" style="color:#fff;text-decoration:underline">ارجع للإدارة</a></div>`);
   }
   document.body.insertAdjacentHTML('afterbegin', `<header class="hdr"><div class="wrap"><div class="hdr-in">
 ${brand('لوحة المتجر')}
@@ -102,7 +102,7 @@ ${brand('لوحة المتجر')}
   const badge = k => ['orders', 'support', 'reviews', 'partners'].includes(k) ? `<span class="dot" data-badge="${k}"></span>` : '';
   app.innerHTML = `<div class="wrap dash">
 <nav class="dnav" aria-label="أقسام اللوحة">${NAV.filter(x => allow(x[0])).map(([k, l, i]) => `<a href="#${k}" data-nav="${k}">${ic(i, 19)}<span>${l}</span>${badge(k)}</a>`).join('')}
-<div class="hr" style="margin:8px 0"></div><a href="/account">${ic('user', 19)}<span>حسابي كعميل</span></a><button id="lo1">${ic('logout', 19)}<span>خروج</span></button></nav>
+<div class="hr" style="margin:8px 0"></div>${langBtn('')}<a href="/account">${ic('user', 19)}<span>حسابي كعميل</span></a><button id="lo1">${ic('logout', 19)}<span>خروج</span></button></nav>
 <div><nav class="scroll-x dash-tabs" style="display:none;margin-bottom:14px" aria-label="أقسام اللوحة">${NAV.filter(x => allow(x[0])).map(([k, l]) => `<a class="chip" href="#${k}" data-nav="${k}">${l}${badge(k).replace('class="dot"', 'class="cnt" style="position:static"')}</a>`).join('')}</nav>
 <section id="view" aria-live="polite"></section></div></div>
 <nav class="botnav" aria-label="التنقل">${[['home', 'الرئيسية', 'home'], ['orders', 'الطلبات', 'orders'], ['products', 'المنتجات', 'box'], ['finance', 'المالية', 'wallet']].filter(x => allow(x[0])).map(([k, l, i]) => `<a href="#${k}" data-nav="${k}">${ic(i, 22)}${k === 'orders' ? '<span class="cnt" data-badge="orders"></span>' : ''}${l}</a>`).join('')}<button id="moreBtn" data-nav="more">${ic('more', 22)}<span class="cnt" data-badge="reviews"></span>المزيد</button></nav>`;
@@ -112,7 +112,7 @@ ${brand('لوحة المتجر')}
     const s = sheet('المزيد', `${[NAV.filter(x => !BOTTOM.includes(x[0]) && allow(x[0]))].map(L => `<div class="menu-list">${L.map(([k, l, i]) => `<a href="#${k}">${ic(i)}<span class="grow">${l}</span>${COUNTS[k] ? `<span class="badge b-warn">${COUNTS[k]}</span>` : ''}</a>`).join('')}</div>`).join('')}<div class="menu-list" style="margin-top:12px">
       <a href="${storeUrl(S.slug)}" target="_blank" rel="noopener">${ic('eye')}<span class="grow">عرض متجري</span></a>
       <a href="${waLink(SUPPORT_WHATSAPP, 'السلام عليكم، أنا من متجر ' + S.name + ' في سوق المشاريع')}" target="_blank" rel="noopener">${ic('wa')}<span class="grow">كلم الإدارة على واتساب</span></a>
-      <a href="/account">${ic('user')}<span class="grow">حسابي كعميل</span></a>
+      ${langBtn('')}<a href="/account">${ic('user')}<span class="grow">حسابي كعميل</span></a>
       <button id="lo2">${ic('logout')}<span class="grow">خروج</span></button></div>`);
     $$('a[href^="#"]', s.body).forEach(a => a.addEventListener('click', () => s.close()));
     $('#lo2', s.body).onclick = logout;
@@ -628,6 +628,7 @@ function editProduct(p, turnOn = false) {
   <div class="field"><label class="label" for="ps">القسم</label><input class="input" id="ps" list="secl" maxlength="40" value="${esc(p?.section || '')}" placeholder="${esc(ex().sec)}"><datalist id="secl">${sections.map(x => `<option value="${esc(x)}">`).join('')}</datalist></div>
   <div class="field"><label class="label" for="pcat">يطلع في السوق تحت</label><select class="select" id="pcat"><option value="">نفس تصنيف المتجر (${esc(CATS.find(c => c.slug === S.category)?.name || '')})</option>${CATS.filter(c => c.slug !== S.category).map(c => `<option value="${c.slug}" ${p?.category === c.slug ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select><span class="hint">مثلاً كيكة في مطعم: اختر "حلويات" عشان تطلع لعملاء الحلويات.</span></div>
   <div class="field"><label class="label" for="pd">الوصف <span style="color:var(--bad)">*</span></label><textarea class="textarea" id="pd" maxlength="600" placeholder="${esc(ex().desc)}">${esc(p?.description || '')}</textarea></div>
+  ${'name_en' in S ? `<details class="card pad" ${p?.name_en ? 'open' : ''}><summary class="small" style="cursor:pointer"><b>الاسم والوصف بالإنجليزي</b> <span class="muted">(اختياري)</span></summary><div class="col" style="gap:10px;margin-top:10px"><div class="field"><label class="label" for="pnE">اسم المنتج بالإنجليزي</label><input class="input" id="pnE" dir="ltr" lang="en" maxlength="80" value="${esc(p?.name_en || '')}" placeholder="Chocolate cake"></div><div class="field"><label class="label" for="pdE">الوصف بالإنجليزي</label><textarea class="textarea" id="pdE" dir="ltr" lang="en" maxlength="600">${esc(p?.description_en || '')}</textarea></div><span class="hint">يطلع للي فاتح الموقع بالإنجليزي. إذا تركته فاضي، يشوف العربي.</span></div></details>` : ''}
   <div class="card pad col" id="ingBox" style="gap:10px;background:#FFFBF2;border-color:#F1DEB0"></div>
   <div class="card pad col" style="gap:10px"><div><b class="h3" style="font-size:15px">خيارات المنتج <span class="small muted" style="font-weight:400">(اختياري)</span></b><p class="tiny muted" style="margin:4px 0 0">كل خيار له اختياراته، والعميل يختار وحدة من كل خيار. مثلاً: <b>الحجم</b> (صغير، وسط، كبير) و<b>النكهة</b> (حار، عادي).</p></div>
     <div class="col" id="ogs" style="gap:10px"></div>
@@ -716,6 +717,7 @@ ${g.on ? `<div class="g sm-2" style="gap:8px">${V2.map((v, k) => `<div class="fi
       description: $('#pd', s.body).value.trim() || null, is_available: $('#pa', s.body).checked, images: imgs,
       ingredients: ingV.trim() || null, allergens: (kd() === 'food' || kd() === 'care') ? algV : [],
       option_groups: og, option_name: null, option_values: [],
+      ...('name_en' in S ? { name_en: $('#pnE', s.body).value.trim() || null, description_en: $('#pdE', s.body).value.trim() || null } : {}),
       prep_days: +$('#ppd', s.body).value, stock: num($('#pst', s.body).value), category: $('#pcat', s.body).value || null
     };
     const miss = row.is_available ? missingInfo(row, pcat) : [];
@@ -768,6 +770,7 @@ async function vStore() {
   ${f('sn', 'اسم المشروع', S.name, 'maxlength="60" required')}
   <div class="field"><label class="label" for="sl">رابط متجرك</label><div class="row" style="gap:0;direction:ltr"><span class="small muted" style="padding:0 10px;white-space:nowrap;border:1px solid var(--line2);border-right:0;border-radius:12px 0 0 12px;min-height:48px;display:flex;align-items:center;background:var(--cream)">store/</span><input class="input" id="sl" value="${esc(S.slug)}" style="border-radius:0 12px 12px 0;text-align:left" maxlength="40" pattern="[a-z0-9-]+"></div><span class="hint">إنجليزي صغير وأرقام وشرطة (-) بس. مثال: um-salem. إذا غيّرته، الرابط القديم والـ QR المطبوع يبقون شغالين.</span></div>
   ${f('st', 'وصف قصير (يطلع تحت الاسم)', S.tagline, 'maxlength="120"')}
+  ${'name_en' in S ? `<div class="g sm-1 md-2" style="gap:10px">${f('snE', 'اسم المشروع بالإنجليزي (اختياري)', S.name_en, 'maxlength="60" dir="ltr" lang="en"')}${f('stE', 'الوصف القصير بالإنجليزي (اختياري)', S.tagline_en, 'maxlength="120" dir="ltr" lang="en"')}</div><span class="hint" style="margin-top:-6px">يطلعون للي فاتح الموقع بالإنجليزي. إذا تركتهم فاضيين، يشوف العربي.</span>` : ''}
   <div class="field"><label class="label" for="sa">عن المتجر</label><textarea class="textarea" id="sa" maxlength="1500">${esc(S.about || '')}</textarea></div>
   <div class="g sm-2" style="gap:10px">
     <div class="field"><label class="label" for="sc">التصنيف</label><select class="select" id="sc">${CATS.map(c => `<option value="${c.slug}" ${c.slug === S.category ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></div>
@@ -818,7 +821,7 @@ async function vStore() {
     const web = v('#sweb'), mail = v('#sem');
     const row = { name: v('#sn'), slug: v('#sl').toLowerCase(), tagline: v('#st') || null, about: v('#sa') || null, category: v('#sc'), emirate: v('#se'), area: v('#sar') || null,
       whatsapp: wa || null, phone: v('#sp') || null, instagram: user('#si'),
-      tiktok: user('#stt'), snapchat: user('#ssc'), website: web || null, public_email: mail || null };
+      tiktok: user('#stt'), snapchat: user('#ssc'), website: web || null, public_email: mail || null, ...('name_en' in S ? { name_en: v('#snE') || null, tagline_en: v('#stE') || null } : {}) };
     const er = row.name.length < 2 ? 'اكتب اسم المشروع' : !/^[a-z0-9][a-z0-9-]{2,39}$/.test(row.slug) ? 'الرابط لازم 3 أحرف أو أكثر، إنجليزي صغير وأرقام وشرطة بس' : !CH.some(c => row[c]) ? 'اكتب طريقة تواصل وحدة على الأقل: واتساب أو انستقرام أو غيرها' : wa && (isUAE ? !/^9715\d{8}$/.test(wa) : !/^[1-9]\d{10,14}$/.test(wa)) ? 'رقم الواتساب غير صحيح. الإماراتي مثل 0501234567، وغيره مع مفتاح الدولة مثل 00966…'
       : web && !/^(https?:\/\/)?([a-z0-9\u0600-\u06ff-]+\.)+[a-z\u0600-\u06ff]{2,}(:\d+)?([\/?#]\S*)?$/i.test(web) ? 'رابط الموقع غير صحيح، مثل example.com' : mail && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(mail) ? 'الإيميل العام غير صحيح' : '';
     if (er) return $('#serr').textContent = er;
@@ -1059,7 +1062,7 @@ async function vStatus() {
 
 // ---------- المالية: الفواتير والسندات والمرتجعات والملخص ----------
 let finTab = 'sum', finMonth = 0, entKind = '';
-const monthRange = k => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - k); const a = new Date(d), b = new Date(d); b.setMonth(b.getMonth() + 1); const f = x => `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; return [f(a), f(b), a.toLocaleDateString('ar-AE', { month: 'long', year: 'numeric' })]; };
+const monthRange = k => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - k); const a = new Date(d), b = new Date(d); b.setMonth(b.getMonth() + 1); const f = x => `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; return [f(a), f(b), a.toLocaleDateString(DL, { month: 'long', year: 'numeric' })]; };
 const sumOf = (rows, f = () => true) => rows.filter(f).reduce((a, r) => a + Number(r.amount || 0), 0);
 async function vFinance() {
   const X = await extra(), nb = `<button class="btn btn-p" id="niF">${ic(SUPPORT ? 'lock' : 'plus', 18)} فاتورة بدون طلب</button>`;
@@ -1469,7 +1472,7 @@ async function vSupport() {
   $('#view').innerHTML = `${H('الدعم الفني', 'نرد عليك هنا وعادة خلال يوم عمل', '<button class="btn btn-p" id="nt">' + ic('plus', 18) + ' تذكرة جديدة</button>')}<div id="tl">${'<div class="card" style="height:70px"></div>'}</div>`;
   const sa = () => { const ok = S.support_until && new Date(S.support_until) > new Date();
     return `<div class="card pad col" style="gap:8px;margin-bottom:14px"><b>${ic('lock', 16)} دخول الدعم لمتجرك</b><p class="small muted" style="margin:0">إذا تبي الدعم يعدل لك شي في متجرك أو منتجاتك، اسمح له مؤقتاً. كل تعديل يسويه ينسجل باسمه، والإذن ينتهي بروحه.</p>
-${ok ? `<div class="note n-ok small">الدعم يقدر يعدل متجرك لين ${new Date(S.support_until).toLocaleString('ar-AE', { hour: 'numeric', minute: '2-digit', day: 'numeric', month: 'short' })}</div><button class="btn btn-l btn-sm" id="sa0" style="align-self:flex-start">ألغِ الإذن الحين</button>`
+${ok ? `<div class="note n-ok small">الدعم يقدر يعدل متجرك لين ${new Date(S.support_until).toLocaleString(DL, { hour: 'numeric', minute: '2-digit', day: 'numeric', month: 'short' })}</div><button class="btn btn-l btn-sm" id="sa0" style="align-self:flex-start">ألغِ الإذن الحين</button>`
      : `<div class="row wrapx" style="gap:8px"><button class="btn btn-l btn-sm" data-sa="24">اسمح 24 ساعة</button><button class="btn btn-l btn-sm" data-sa="72">اسمح 3 أيام</button></div>`}</div>`; };
   const bindSa = () => {
     $$('[data-sa]').forEach(b => b.onclick = async () => { const { data, error } = await sb.rpc('grant_support', { p_hours: +b.dataset.sa }); if (error) return toast(errMsg(error), true); S.support_until = data; $('#sab').innerHTML = sa(); bindSa(); toast('سمحت للدعم'); });
