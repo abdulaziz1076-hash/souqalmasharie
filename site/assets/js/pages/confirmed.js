@@ -1,4 +1,4 @@
-import { sb, $, ic, brand, CONFIGURED } from '../core.js?v=52';
+import { sb, $, ic, brand, CONFIGURED } from '../core.js?v=53';
 
 // الصفحة اللي يفتحها رابط تأكيد الإيميل
 document.body.insertAdjacentHTML('afterbegin', `<header class="hdr"><div class="wrap"><div class="hdr-in">${brand('')}</div></div></header>`);

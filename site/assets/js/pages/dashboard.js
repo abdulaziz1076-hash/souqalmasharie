@@ -1,7 +1,7 @@
-import { myRole, sb, $, $$, esc, ic, qs, money, n, ago, dateAr, whenAr, dayAr, toast, sheet, confirmBox, share, copy, busy, errMsg, waLink, waShare, normPhone, localPhone, thumb, initial, loadCats, brand, logout as doLogout, EMIRATES, MODES, ORDER_STATUS, OPEN_STATUSES, FULFILL, LEVELS, ALLERGENS, FOOD_CATS, CASE_KINDS, kindOf, EX, exFor, optGroups, missingInfo, storeUrl, trackUrl, levelBadge, stars, SUPPORT_WHATSAPP, setTitle, CONFIGURED, countAr, viewRouter, pushCard, ding, REGIONS, ABU, regionName, emirateOf, DAYS_AR, FIN_CATS, FIN_METHODS, RET_STATUS, returnText, deliveryGroups, deliveryHtml, regionsText, slotText, PAY, payNames, SOON, partnersOpen, parseNum, localDay, feeText, priceHtml, pricedGroup, refsSheet, CH, openStore } from '../core.js?v=52';
-import { uploadImage, removeImage, compress } from '../image.js?v=52';
-import { pickMap, gmaps } from '../map.js?v=52';
-import { supportList, newTicket } from '../support.js?v=52';
+import { myRole, sb, $, $$, esc, ic, qs, money, n, ago, dateAr, whenAr, dayAr, toast, sheet, confirmBox, share, copy, busy, errMsg, waLink, waShare, normPhone, localPhone, thumb, initial, loadCats, brand, logout as doLogout, EMIRATES, MODES, ORDER_STATUS, OPEN_STATUSES, FULFILL, LEVELS, ALLERGENS, FOOD_CATS, CASE_KINDS, kindOf, EX, exFor, optGroups, missingInfo, storeUrl, trackUrl, levelBadge, stars, SUPPORT_WHATSAPP, setTitle, CONFIGURED, countAr, viewRouter, pushCard, ding, REGIONS, ABU, regionName, emirateOf, DAYS_AR, FIN_CATS, FIN_METHODS, RET_STATUS, returnText, deliveryGroups, deliveryHtml, regionsText, slotText, PAY, payNames, SOON, partnersOpen, parseNum, localDay, feeText, priceHtml, pricedGroup, refsSheet, CH, openStore } from '../core.js?v=53';
+import { uploadImage, removeImage, compress } from '../image.js?v=53';
+import { pickMap, gmaps } from '../map.js?v=53';
+import { supportList, newTicket } from '../support.js?v=53';
 
 const app = $('#app');
 let U, S, LOC, CATS = [], COUNTS = {};
@@ -16,9 +16,9 @@ const allow = v => !NEED[v] || NEED[v].some(has);
 const navOf = v => SETUP.some(x => x[0] === v) || v === 'license' || v === 'ops' ? 'setup' : v;
 const BOTTOM = ['home', 'orders', 'products', 'finance'];
 // الأجزاء الثقيلة تتحمل وقت الحاجة بس
-const extra = async () => { const m = await import('./dash-extra.js?v=52'); m.init({ get S() { return S; }, get sup() { return SUPPORT; }, supBlock, has, errSheet, voucherSheet, saveStore, refresh: () => { if (CUR() === 'finance') vFinance(); else if (CUR() === 'home') vHome(); }, reload: loadStore }); return m; };
+const extra = async () => { const m = await import('./dash-extra.js?v=53'); m.init({ get S() { return S; }, get sup() { return SUPPORT; }, supBlock, has, errSheet, voucherSheet, saveStore, refresh: () => { if (CUR() === 'finance') vFinance(); else if (CUR() === 'home') vHome(); }, reload: loadStore }); return m; };
 // الشركاء: توصيل وموردين ومحاسبين وبرامج دعم
-const partnersMod = async () => { const m = await import('./dash-partners.js?v=52'); m.init({ get S() { return S; }, get SUPPORT() { return SUPPORT; }, has, owner: () => !PERMS && !SUPPORT, CUR: () => CUR(), H, count: ptCounts }); return m; };
+const partnersMod = async () => { const m = await import('./dash-partners.js?v=53'); m.init({ get S() { return S; }, get SUPPORT() { return SUPPORT; }, has, owner: () => !PERMS && !SUPPORT, CUR: () => CUR(), H, count: ptCounts }); return m; };
 let PTC = {};
 async function ptCounts() {
   if (SUPPORT) return; const { data: d } = await sb.rpc('store_partners'); PTC = d || {}; COUNTS.partners = PTC.offers || 0; $$('[data-badge=partners]').forEach(e => e.textContent = COUNTS.partners || '');
@@ -206,7 +206,7 @@ ${st.cases_open && has('reviews') ? `<a class="lvlcard" href="#reviews" style="m
 ${H('نظرة سريعة', '', isPaid() ? `<div class="seg" style="min-width:210px">${[7, 30, 90].map(d => `<button data-days="${d}" class="${d === days ? 'on' : ''}">${countAr(d, 'يوم')}</button>`).join('')}</div>` : '')}
 <div class="g sm-2 lg-4" style="gap:12px;margin-bottom:14px">
   <a class="card kpi" href="#orders" style="text-decoration:none"><span>طلبات جارية</span><b class="num">${n(st.orders_open)}</b><span class="tiny muted">${countAr(st.orders, 'طلب')} آخر ${days} أيام</span></a>
-  <div class="card kpi"><span>تم التسليم</span><b class="num">${n(st.delivered)}</b><span class="tiny muted">${st.revenue ? money(st.revenue) + ' مبيعات' : 'آخر ' + days + ' أيام'}</span></div>
+  <div class="card kpi"><span>تم التسليم</span><b class="num">${n(st.delivered)}</b><span class="tiny muted">${st.revenue ? money(st.revenue) + ' مبيعات بدون التوصيل' : 'آخر ' + days + ' أيام'}</span></div>
   <div class="card kpi"><span>الزيارات</span><b class="num">${n(st.views)}</b>${tr != null ? `<span class="trend ${tr >= 0 ? 'up' : 'dn'}">${tr >= 0 ? '▲' : '▼'} ${Math.abs(tr)}% عن الفترة اللي قبل</span>` : `<span class="tiny muted">${countAr(st.visitors, 'زائر')} مختلف</span>`}</div>
   <div class="card kpi"><span>التقييم</span><b class="num">${S.rating_count ? (S.rating_sum / S.rating_count).toFixed(1) : '—'}</b><span class="tiny muted">${S.rating_count ? n(S.rating_count) + ' تقييم' : 'من الطلبات المكتملة'}</span></div>
 </div>

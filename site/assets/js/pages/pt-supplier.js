@@ -1,7 +1,7 @@
 // لوحة المورد: طلبات عروض السعر من المتاجر، وقائمة منتجاته
-import { sb, $, $$, esc, ic, money, n, ago, dateAr, toast, sheet, confirmBox, busy, errMsg, waLink, countAr, thumb, parseNum, storeUrl } from '../core.js?v=52';
-import { gmaps } from '../map.js?v=52';
-import { reasonSheet, kpi, empty, pic, tabsH, Q_ST, linesH, field, saveExcel } from './pt-ui.js?v=52';
+import { sb, $, $$, esc, ic, money, n, ago, dateAr, toast, sheet, confirmBox, busy, errMsg, waLink, countAr, thumb, parseNum, storeUrl } from '../core.js?v=53';
+import { gmaps } from '../map.js?v=53';
+import { reasonSheet, kpi, empty, pic, tabsH, Q_ST, linesH, field, saveExcel } from './pt-ui.js?v=53';
 
 let X, tab = 'new', L = [];
 const r2 = x => Math.round(x * 100) / 100, day = k => new Date(Date.now() + 4 * 36e5 + k * 864e5).toISOString().slice(0, 10);
@@ -67,7 +67,7 @@ ${field('i1', 'الاسم', i?.name, 'maxlength="80" placeholder="مثال: عل
 <div class="g sm-2" style="gap:10px">${field('i3', 'السعر (درهم)', i?.price ?? '', 'inputmode="decimal" placeholder="فاضي = حسب الطلب"')}${field('i4', 'الوحدة', i?.unit || 'حبة', 'maxlength="20" placeholder="حبة، كرتون، كيلو"')}</div>${field('i5', 'أقل كمية', i?.min_qty ?? 1, 'inputmode="numeric" style="max-width:180px"')}
 <div class="field"><label class="label" for="i6">الوصف (اختياري)</label><textarea class="textarea" id="i6" maxlength="300">${esc(i?.descr || '')}</textarea></div><label class="switch"><input type="checkbox" id="i7" ${!i || i.is_active ? 'checked' : ''}><span class="tr"></span><span>ظاهر للمتاجر</span></label>
 <div class="err" id="ie" role="alert"></div><button class="btn btn-p">احفظ</button>${i ? '<button type="button" class="btn btn-bad" id="ix">احذف المنتج</button>' : ''}</form>`);
-  $('#ii', s.body).onchange = e => { const f = e.target.files[0]; if (!f) return; const lb = $('label[for=ii]', s.body); lb.textContent = 'نرفع الصورة…'; up = (async () => { try { const { uploadImage } = await import('../image.js?v=52'); img = await uploadImage('pt' + X.P.id, f, { folder: 'i', max: 900, thumb: 480 }); $('#ip', s.body).innerHTML = pic(img, 'image', 84, 16); lb.textContent = 'غيّر الصورة'; } catch (er) { lb.textContent = 'أضف صورة'; toast(errMsg(er), true); } })(); };
+  $('#ii', s.body).onchange = e => { const f = e.target.files[0]; if (!f) return; const lb = $('label[for=ii]', s.body); lb.textContent = 'نرفع الصورة…'; up = (async () => { try { const { uploadImage } = await import('../image.js?v=53'); img = await uploadImage('pt' + X.P.id, f, { folder: 'i', max: 900, thumb: 480 }); $('#ip', s.body).innerHTML = pic(img, 'image', 84, 16); lb.textContent = 'غيّر الصورة'; } catch (er) { lb.textContent = 'أضف صورة'; toast(errMsg(er), true); } })(); };
   $('#if', s.body).onsubmit = async e => {
     e.preventDefault(); const er = $('#ie', s.body), v = x => $(x, s.body).value.trim(), pr = v('#i3') ? parseNum(v('#i3')) : null, mq = v('#i5') ? parseNum(v('#i5')) : 1;
     if (v('#i1').length < 2) return er.textContent = 'اكتب اسم المنتج'; if (pr != null && !(pr >= 0)) return er.textContent = 'السعر لازم رقم'; if (!Number.isInteger(mq) || mq < 1) return er.textContent = 'أقل كمية لازم رقم صحيح';
