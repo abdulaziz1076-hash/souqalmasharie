@@ -1,7 +1,7 @@
-import { myRole, sb, $, $$, esc, ic, qs, money, n, ago, dateAr, whenAr, dayAr, toast, sheet, confirmBox, share, copy, busy, errMsg, waLink, waShare, normPhone, localPhone, thumb, initial, loadCats, brand, logout as doLogout, EMIRATES, MODES, ORDER_STATUS, OPEN_STATUSES, FULFILL, LEVELS, ALLERGENS, FOOD_CATS, CASE_KINDS, kindOf, EX, exFor, optGroups, missingInfo, storeUrl, trackUrl, levelBadge, stars, SUPPORT_WHATSAPP, setTitle, CONFIGURED, countAr, viewRouter, pushCard, ding, REGIONS, ABU, regionName, emirateOf, DAYS_AR, FIN_CATS, FIN_METHODS, RET_STATUS, returnText, deliveryGroups, deliveryHtml, regionsText, slotText, PAY, payNames, SOON, partnersOpen, parseNum, localDay, feeText, priceHtml, pricedGroup, refsSheet } from '../core.js?v=50';
-import { uploadImage, removeImage, compress } from '../image.js?v=50';
-import { pickMap, gmaps } from '../map.js?v=50';
-import { supportList, newTicket } from '../support.js?v=50';
+import { myRole, sb, $, $$, esc, ic, qs, money, n, ago, dateAr, whenAr, dayAr, toast, sheet, confirmBox, share, copy, busy, errMsg, waLink, waShare, normPhone, localPhone, thumb, initial, loadCats, brand, logout as doLogout, EMIRATES, MODES, ORDER_STATUS, OPEN_STATUSES, FULFILL, LEVELS, ALLERGENS, FOOD_CATS, CASE_KINDS, kindOf, EX, exFor, optGroups, missingInfo, storeUrl, trackUrl, levelBadge, stars, SUPPORT_WHATSAPP, setTitle, CONFIGURED, countAr, viewRouter, pushCard, ding, REGIONS, ABU, regionName, emirateOf, DAYS_AR, FIN_CATS, FIN_METHODS, RET_STATUS, returnText, deliveryGroups, deliveryHtml, regionsText, slotText, PAY, payNames, SOON, partnersOpen, parseNum, localDay, feeText, priceHtml, pricedGroup, refsSheet, CH, openStore } from '../core.js?v=51';
+import { uploadImage, removeImage, compress } from '../image.js?v=51';
+import { pickMap, gmaps } from '../map.js?v=51';
+import { supportList, newTicket } from '../support.js?v=51';
 
 const app = $('#app');
 let U, S, LOC, CATS = [], COUNTS = {};
@@ -16,9 +16,9 @@ const allow = v => !NEED[v] || NEED[v].some(has);
 const navOf = v => SETUP.some(x => x[0] === v) || v === 'license' || v === 'ops' ? 'setup' : v;
 const BOTTOM = ['home', 'orders', 'products', 'finance'];
 // الأجزاء الثقيلة تتحمل وقت الحاجة بس
-const extra = async () => { const m = await import('./dash-extra.js?v=50'); m.init({ get S() { return S; }, get sup() { return SUPPORT; }, supBlock, has, errSheet, voucherSheet, saveStore, refresh: () => { if (CUR() === 'finance') vFinance(); else if (CUR() === 'home') vHome(); }, reload: loadStore }); return m; };
+const extra = async () => { const m = await import('./dash-extra.js?v=51'); m.init({ get S() { return S; }, get sup() { return SUPPORT; }, supBlock, has, errSheet, voucherSheet, saveStore, refresh: () => { if (CUR() === 'finance') vFinance(); else if (CUR() === 'home') vHome(); }, reload: loadStore }); return m; };
 // الشركاء: توصيل وموردين ومحاسبين وبرامج دعم
-const partnersMod = async () => { const m = await import('./dash-partners.js?v=50'); m.init({ get S() { return S; }, get SUPPORT() { return SUPPORT; }, has, owner: () => !PERMS && !SUPPORT, CUR: () => CUR(), H, count: ptCounts }); return m; };
+const partnersMod = async () => { const m = await import('./dash-partners.js?v=51'); m.init({ get S() { return S; }, get SUPPORT() { return SUPPORT; }, has, owner: () => !PERMS && !SUPPORT, CUR: () => CUR(), H, count: ptCounts }); return m; };
 let PTC = {};
 async function ptCounts() {
   if (SUPPORT) return; const { data: d } = await sb.rpc('store_partners'); PTC = d || {}; COUNTS.partners = PTC.offers || 0; $$('[data-badge=partners]').forEach(e => e.textContent = COUNTS.partners || '');
@@ -44,7 +44,7 @@ async function boot() {
     pending = pending || U.user_metadata?.pending_store || null;
     if (pending?.claim) { location.replace('/signup?auto=1&claim=' + encodeURIComponent(pending.claim)); return; }
     if (pending?.name) {
-      const { error } = await sb.rpc('create_my_store', { p_name: pending.name, p_category: pending.category, p_emirate: pending.emirate, p_whatsapp: pending.whatsapp });
+      const { error } = await openStore(pending);
       if (!error || /has_store/.test(error.message)) { localStorage.removeItem('sq_pending_store'); sessionStorage.removeItem('sq_role'); sb.auth.updateUser({ data: { pending_store: null } }).catch(() => {}); await loadStore(); history.replaceState(null, '', '/dashboard?welcome=1'); }
       else toast(errMsg(error), true);
     }
@@ -185,7 +185,7 @@ async function vHome() {
   $('#view').innerHTML = `
 <div id="pushBox" hidden style="margin-bottom:14px"></div>
 ${S.day_cap ? '<a class="note n-info small row" id="dayBox" href="#status" hidden style="margin-bottom:14px;gap:10px;text-decoration:none;width:100%"></a>' : ''}
-${!S.whatsapp ? `<a class="note n-bad row" href="#store" style="margin-bottom:14px;gap:10px;text-decoration:none">${ic('wa', 20)}<span class="grow"><b>متجرك ما يستقبل طلبات: رقم الواتساب ناقص</b><br>أضفه وترجع الطلبات على طول. العميل يحتاجه عشان يكلمك.</span>${ic('fwd', 16)}</a>` : ''}
+${!CH.some(c => S[c]) ? `<a class="note n-bad row" href="#store" style="margin-bottom:14px;gap:10px;text-decoration:none">${ic('wa', 20)}<span class="grow"><b>متجرك ما يستقبل طلبات: ما فيه طريقة تواصل</b><br>أضف واتساب أو انستقرام أو أي حساب، وترجع الطلبات على طول.</span>${ic('fwd', 16)}</a>` : ''}
 ${front.length && S.status === 'active' ? `<div class="note n-warn" style="margin-bottom:14px"><b>متجرك ما يطلع في الصفحة الرئيسية للحين.</b> ناقص: ${front.join('، ')}. رابطك والسوق يشتغلون عادي، وأول ما تكمّل يطلع بروحه.</div>` : ''}
 ${w ? `<div class="note n-ok" style="margin-bottom:14px">${w === 'claim' ? `مبروك! استلمت متجر <b>${esc(qs('n') || S.name)}</b>. راجع بياناته ومنتجاته، وكمّل إعدادات التوصيل.` : 'مبروك! متجرك جاهز. كمّل الخطوات تحت عشان يطلع بأحسن شكل للعملاء.'}</div>` : ''}
 ${S.status === 'expired' ? `<div class="note n-bad" style="margin-bottom:14px">متجرك مخفي من السوق لأن فترة التجربة خلصت بدون رخصة معتمدة. <a href="#license"><b>ارفع رخصتك</b></a> ويرجع يظهر بعد الاعتماد.</div>`
@@ -773,9 +773,9 @@ async function vStore() {
   <div class="g sm-2" style="gap:10px">${f('sar', 'المنطقة', S.area, 'maxlength="60" placeholder="مثال: الخوانيج"')}
     </div>
 </div>
-<div class="card pad col" style="gap:12px"><b class="h3">التواصل</b>
+<div class="card pad col" style="gap:12px"><b class="h3">التواصل</b><p class="small muted" style="margin:-6px 0 0;line-height:1.8">وحدة تكفي عشان تستقبل طلبات. الطلب يوصلك في لوحتك، وهذي عشان العميل يكلمك.</p>
   <div class="g sm-1 md-2" style="gap:10px">
-  ${f('sw', 'واتساب الطلبات', localPhone(S.whatsapp), 'inputmode="tel" dir="ltr" style="text-align:right" placeholder="05xxxxxxxx"')}
+  ${f('sw', 'واتساب الطلبات (أفضل طريقة)', localPhone(S.whatsapp), 'inputmode="tel" dir="ltr" style="text-align:right" placeholder="05xxxxxxxx"')}
   ${f('sp', 'رقم الاتصال (اختياري)', S.phone, 'inputmode="tel" dir="ltr" style="text-align:right"')}
   ${f('si', 'انستقرام', S.instagram, 'dir="ltr" style="text-align:right" placeholder="username"')}
   ${f('stt', 'تيك توك', S.tiktok, 'dir="ltr" style="text-align:right" placeholder="username"')}
@@ -817,7 +817,7 @@ async function vStore() {
     const row = { name: v('#sn'), slug: v('#sl').toLowerCase(), tagline: v('#st') || null, about: v('#sa') || null, category: v('#sc'), emirate: v('#se'), area: v('#sar') || null,
       whatsapp: wa || null, phone: v('#sp') || null, instagram: user('#si'),
       tiktok: user('#stt'), snapchat: user('#ssc'), website: web || null, public_email: mail || null };
-    const er = row.name.length < 2 ? 'اكتب اسم المشروع' : !/^[a-z0-9][a-z0-9-]{2,39}$/.test(row.slug) ? 'الرابط لازم 3 أحرف أو أكثر، إنجليزي صغير وأرقام وشرطة بس' : !wa ? 'اكتب رقم الواتساب، الطلبات توصلك عليه' : (isUAE ? !/^9715\d{8}$/.test(wa) : !/^[1-9]\d{10,14}$/.test(wa)) ? 'رقم الواتساب غير صحيح. الإماراتي مثل 0501234567، وغيره مع مفتاح الدولة مثل 00966…'
+    const er = row.name.length < 2 ? 'اكتب اسم المشروع' : !/^[a-z0-9][a-z0-9-]{2,39}$/.test(row.slug) ? 'الرابط لازم 3 أحرف أو أكثر، إنجليزي صغير وأرقام وشرطة بس' : !CH.some(c => row[c]) ? 'اكتب طريقة تواصل وحدة على الأقل: واتساب أو انستقرام أو غيرها' : wa && (isUAE ? !/^9715\d{8}$/.test(wa) : !/^[1-9]\d{10,14}$/.test(wa)) ? 'رقم الواتساب غير صحيح. الإماراتي مثل 0501234567، وغيره مع مفتاح الدولة مثل 00966…'
       : web && !/^(https?:\/\/)?([a-z0-9\u0600-\u06ff-]+\.)+[a-z\u0600-\u06ff]{2,}(:\d+)?([\/?#]\S*)?$/i.test(web) ? 'رابط الموقع غير صحيح، مثل example.com' : mail && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(mail) ? 'الإيميل العام غير صحيح' : '';
     if (er) return $('#serr').textContent = er;
     const b = ev.submitter; busy(b, true); $('#serr').textContent = '';

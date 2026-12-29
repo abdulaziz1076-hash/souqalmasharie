@@ -1,12 +1,12 @@
-import { sb, $, esc, ic, qs, errMsg, busy, loadCats, EMIRATES, normPhone, siteUrl, toast, brand, CONFIGURED, countAr, GOOGLE_LOGIN, GOOGLE_ICON, localPhone, IN_APP, inAppNote } from '../core.js?v=50';
-import { confirmWait, waiting, stopWaiting } from '../confirm-wait.js?v=50';
+import { sb, $, esc, ic, qs, errMsg, busy, loadCats, EMIRATES, normPhone, siteUrl, toast, brand, CONFIGURED, countAr, GOOGLE_LOGIN, GOOGLE_ICON, localPhone, IN_APP, inAppNote, openStore } from '../core.js?v=51';
+import { confirmWait, waiting, stopWaiting } from '../confirm-wait.js?v=51';
 
 // صفحة بدون هيدر كامل: تركيز على التسجيل
 document.body.insertAdjacentHTML('afterbegin', `<header class="hdr"><div class="wrap"><div class="hdr-in">${brand('افتح متجرك')}<span class="grow"></span><a class="acct" href="/login?next=${encodeURIComponent('/signup' + location.search)}">${ic('user', 18)}<span>عندي حساب</span></a></div></div></header>`);
 const app = $('#app');
 const claim = (qs('claim') || '').trim().toUpperCase();
 const PK = 'sq_pending_store';
-let data = { name: qs('name') || '', category: '', emirate: '', whatsapp: '' };
+let data = { name: qs('name') || '', category: '', emirate: '', whatsapp: '', instagram: '' };
 let CI = null; // بيانات المتجر اللي نسلمه
 
 async function start() {
@@ -50,16 +50,19 @@ async function stepStore(loggedIn, mail = '') {
     <div class="field"><label class="label" for="n">اسم المشروع</label><input class="input" id="n" required minlength="2" maxlength="60" value="${esc(data.name)}" placeholder="مثال: حلويات أم سالم"></div>
     <div class="field"><label class="label" for="c">التصنيف</label><select class="select" id="c" required><option value="">اختر التصنيف</option>${cats.map(c => `<option value="${c.slug}" ${data.category === c.slug ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></div>
     <div class="field"><label class="label" for="e">الإمارة</label><select class="select" id="e" required><option value="">اختر الإمارة</option>${EMIRATES.map(e => `<option ${data.emirate === e ? 'selected' : ''}>${e}</option>`).join('')}</select></div>
-    <div class="field"><label class="label" for="w">رقم واتساب الطلبات</label><input class="input" id="w" inputmode="tel" dir="ltr" style="text-align:right" placeholder="05xxxxxxxx" value="${esc(localPhone(data.whatsapp))}" required><span class="hint">الطلبات توصلك على هذا الرقم.</span></div>
+    <div class="field"><label class="label" for="ch">وين يكلمك العميل؟</label><select class="select" id="ch"><option value="w">واتساب</option><option value="i" ${data.instagram ? 'selected' : ''}>انستقرام</option></select></div>
+    <div class="field" id="fI" ${data.instagram ? '' : 'hidden'}><label class="label" for="ig">حسابك في انستقرام</label><input class="input" id="ig" dir="ltr" style="text-align:right" maxlength="60" placeholder="username" value="${esc(data.instagram)}"><span class="hint">الطلبات توصلك في لوحة متجرك. فعّل التنبيهات فيها عشان ما يفوتك طلب.</span></div>
+    <div class="field" id="fW" ${data.instagram ? 'hidden' : ''}><label class="label" for="w">رقم الواتساب</label><input class="input" id="w" inputmode="tel" dir="ltr" style="text-align:right" placeholder="05xxxxxxxx" value="${esc(localPhone(data.whatsapp))}" ><span class="hint">الطلبات توصلك في لوحة متجرك، والعميل يكلمك على هذا الرقم.</span></div>
     <div class="err" id="er" role="alert"></div>
     <button class="btn btn-p">${loggedIn ? 'افتح متجري' : 'التالي ←'}</button>
   </form>`);
   $('#n').focus();
+  $('#ch').onchange = e => { const i = e.target.value === 'i'; $('#fI').hidden = !i; $('#fW').hidden = i; $(i ? '#ig' : '#w').focus(); };
   if ($('#lo2')) $('#lo2').onclick = async e => { busy(e.target, true); await sb.auth.signOut(); location.reload(); };
   $('#f').onsubmit = async ev => {
     ev.preventDefault();
-    data = { name: $('#n').value.trim(), category: $('#c').value, emirate: $('#e').value, whatsapp: normPhone($('#w').value) };
-    const bad = data.name.length < 2 ? 'اكتب اسم المشروع' : !data.category ? 'اختر التصنيف' : !data.emirate ? 'اختر الإمارة' : !/^9715\d{8}$/.test(data.whatsapp) ? 'رقم الواتساب لازم يكون رقم جوال إماراتي، مثل 0501234567' : '';
+    data = { name: $('#n').value.trim(), category: $('#c').value, emirate: $('#e').value, ...($('#ch').value === 'i' ? { whatsapp: '', instagram: $('#ig').value.trim().replace(/^(https?:\/\/)?(www\.|m\.)?instagram\.com\//i, '').replace(/[?#\/].*$/, '').replace(/^@/, '') } : { whatsapp: normPhone($('#w').value), instagram: '' }) };
+    const bad = data.name.length < 2 ? 'اكتب اسم المشروع' : !data.category ? 'اختر التصنيف' : !data.emirate ? 'اختر الإمارة' : $('#ch').value === 'i' ? /^[\w.]{1,30}$/.test(data.instagram) ? '' : 'اكتب اسم حسابك في انستقرام صح، مثل glowtan.ae' : !/^9715\d{8}$/.test(data.whatsapp) ? 'رقم الواتساب لازم يكون رقم جوال إماراتي، مثل 0501234567' : '';
     if (bad) { $('#er').textContent = bad; return; }
     if (loggedIn) return createStore(ev.submitter);
     stepAccount();
@@ -87,7 +90,7 @@ function stepAccount() {
     if (password.length < 8) return $('#er').textContent = 'كلمة المرور لازم 8 أحرف أو أكثر';
     const b = ev.submitter; busy(b, true, 'نسوي حسابك…'); $('#er').textContent = '';
     localStorage.setItem(PK, JSON.stringify(claim ? { claim, email } : { ...data, email }));
-    const pend = claim ? { claim } : { name: data.name, category: data.category, emirate: data.emirate, whatsapp: data.whatsapp };
+    const pend = claim ? { claim } : { name: data.name, category: data.category, emirate: data.emirate, whatsapp: data.whatsapp, instagram: data.instagram };
     const { data: res, error } = await sb.auth.signUp({ email, password, options: { emailRedirectTo: siteUrl() + 'confirmed', data: { pending_store: pend } } });
     busy(b, false);
     if (error) { $('#er').textContent = errMsg(error); return; }
@@ -103,7 +106,7 @@ function checkEmail(email, password = '') {
 
 async function createStore(btn) {
   busy(btn, true, 'نجهز متجرك…');
-  const { error } = await sb.rpc('create_my_store', { p_name: data.name, p_category: data.category, p_emirate: data.emirate, p_whatsapp: data.whatsapp });
+  const { error } = await openStore(data);
   busy(btn, false);
   // بعد التأكيد ما فيه زر في الصفحة: اللوحة تكمّل فتح المتجر من بياناته المحفوظة
   if (error) { if (!btn) return location.replace('/dashboard'); toast(errMsg(error), true); return; }

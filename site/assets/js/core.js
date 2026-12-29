@@ -1,6 +1,6 @@
 // سوق المشاريع — الأساسيات المشتركة لكل الصفحات (النسخة 2.1)
-import { createClient } from '../vendor/supabase.js?v=50';
-import * as CFG from './config.js?v=50';
+import { createClient } from '../vendor/supabase.js?v=51';
+import * as CFG from './config.js?v=51';
 const { SUPABASE_URL, SUPABASE_ANON_KEY, SUPPORT_WHATSAPP, SUPPORT_EMAIL, SITE_URL, ADSENSE_CLIENT, GOOGLE_LOGIN } = CFG;
 // أي شي ثانوي (إحصائيات، إعلانات، تخزين) ينتظر لين تخلص الصفحة، عشان ما يبطّئ أول فتحة
 export const later = (fn, ms = 1500) => { const go = () => setTimeout(() => (window.requestIdleCallback || setTimeout)(fn), ms); document.readyState === 'complete' ? go() : addEventListener('load', go, { once: true }); };
@@ -203,6 +203,14 @@ export function normPhone(v) {
   return d;
 }
 export const localPhone = v => v && String(v).startsWith('971') ? '0' + String(v).slice(3) : (v || '');
+// أي قناة كتبها المتجر تكفي للتواصل. الواتساب يفتح الرسالة جاهزة، والباقي ننسخها للعميل ويلصقها
+export const CH = ['whatsapp', 'instagram', 'phone', 'snapchat', 'tiktok', 'public_email', 'website'];
+export function contactOf(s, text = '') {
+  if (!s) return null; const u = x => encodeURIComponent(String(x).trim().replace(/^@/, '')), k = CH.find(c => String(s[c] || '').trim()), v = s[k]; if (!k) return null;
+  const [i, on, h] = { whatsapp: ['wa', 'على الواتساب', () => waLink(v, text)], instagram: ['insta', 'على الانستا', () => 'https://ig.me/m/' + u(v)], phone: ['phone', 'بالهاتف', () => 'tel:' + String(v).replace(/[^\d+]/g, '')], snapchat: ['share', 'على السناب', () => 'https://www.snapchat.com/add/' + u(v)], tiktok: ['share', 'على التيك توك', () => 'https://www.tiktok.com/@' + u(v)], public_email: ['mail', 'بالإيميل', () => `mailto:${v}?body=${encodeURIComponent(text)}`], website: ['globe', 'من موقعه', () => /^https?:/.test(v) ? v : 'https://' + v] }[k];
+  return { k: k === 'whatsapp' ? 'wa' : k, i, on, h: h(), a: text && ['instagram', 'snapchat', 'tiktok', 'website'].includes(k) ? `data-cm="${esc(text)}"` : '' };
+}
+document.addEventListener('click', e => { const a = e.target.closest?.('[data-cm]'); if (a && copyNow(a.dataset.cm)) toast('نسخنا لك رسالة، الصقها للمتجر'); });
 export const waLink = (num, text) => `https://wa.me/${normPhone(num)}${text ? '?text=' + encodeURIComponent(text) : ''}`;
 export const waShare = text => 'https://wa.me/?text=' + encodeURIComponent(text);
 
@@ -232,7 +240,7 @@ const ERR = {
   lines_required: 'اختر صنف واحد على الأقل', item_gone: 'فيه صنف ما عاد متوفر. افتح القائمة من جديد', days_required: 'اكتب مدة التجهيز بالأيام', price_required: 'اكتب سعر صنف واحد على الأقل', offer_expired: 'انتهت مدة العرض. اطلب سعر جديد', title_required: 'اكتب اسم البرنامج', about_required: 'اكتب تفاصيل أكثر',
   bad_link: 'الرابط لازم يبدأ بـ https://', code_required: 'اكتب كود الخصم', program_off: 'هذا البرنامج ما عاد مفتوح', program_full: 'اكتمل العدد في هذا البرنامج', joined: 'متجرك مسجل فيه من قبل', not_worked: 'التقييم بعد ما تتعامل معه', partner_kind: 'النوع ما يتغير بعد ما تنربط اللوحة',
   over_collect: 'المبلغ أكبر من الباقي على العميل في هذا الطلب. راجع الرقم', proposal_wait: 'المتجر يعدّل الطلب وينتظر موافقة العميل. لا تستلمه لين يوافق', ship_settled: 'المبلغ داخل في تسوية. إذا المتجر اعترض عليها تقدر تصححه',
-  stock_short: 'الكمية عندك ما تكفي هذا الطلب. زد الكمية، أو اقترح تعديل، أو اعتذر عنه', min_qty: 'الكمية أقل من الحد عند المورد', store_no_wa: 'هذا المتجر ما يستقبل طلبات للحين',
+  stock_short: 'الكمية عندك ما تكفي هذا الطلب. زد الكمية، أو اقترح تعديل، أو اعتذر عنه', min_qty: 'الكمية أقل من الحد عند المورد', store_no_wa: 'هذا المتجر ما يستقبل طلبات للحين', contact_required: 'خل قناة تواصل وحدة على الأقل، عشان العميل يوصل لك',
   with_courier: 'الطلب مع شركة التوصيل، وهي اللي تقفله عند التسليم. إذا ما قفلته بعد 12 ساعة تقدر تقفله أنت', ship_exists: 'الطلب مرسل لشركة توصيل من قبل', partner_off: 'هذي الشركة ما تستقبل طلبات الحين. اختر غيرها',
   price_changed: 'الشركة غيّرت سعرها الحين. افتح القائمة من جديد', ship_late: 'الشركة استلمت الطلب، ما ينلغي من هني. كلمهم', partner_busy: 'عنده شحنات مفتوحة. لازم تتقفل أول', driver_required: 'اكتب اسم السايق وجواله صح',
   link_gone: 'الرابط وقف. كلم شركة التوصيل', rates_required: 'اكتبوا سعر منطقة وحدة على الأقل', nothing_due: 'ما فيه مبلغ مفتوح مع هذا المتجر', net_changed: 'انضاف طلب جديد وتغير المبلغ. حدّث الصفحة وراجعه', bad_amount: 'المبلغ مب صحيح',
@@ -542,10 +550,18 @@ export async function share(title, url, text = '') {
   if (navigator.share) { try { await navigator.share({ title, text, url }); return; } catch (e) { if (e.name === 'AbortError') return; } }
   copy(url, 'نسخنا الرابط');
 }
+// فتح المتجر من بيانات التسجيل، ومعه الانستا إذا اختاره
+export async function openStore(d) {
+  const r = await sb.rpc('create_my_store', { p_name: d.name, p_category: d.category, p_emirate: d.emirate, p_whatsapp: d.whatsapp || '' });
+  if (!r.error && d.instagram && r.data?.id) await sb.from('stores').update({ instagram: d.instagram }).eq('id', r.data.id);
+  return r;
+}
+// نسخ فوري داخل الضغطة نفسها، قبل ما ينفتح تطبيق ثاني
+export function copyNow(text) { try { const t = document.createElement('textarea'); t.value = text; t.setAttribute('readonly', ''); t.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(t); t.select(); const ok = document.execCommand('copy'); t.remove(); return ok; } catch { return false; } }
 export async function copy(text, msg = 'نسخناه') {
   try { await navigator.clipboard.writeText(text); return toast(msg); } catch { }
   try { const t = document.createElement('textarea'); t.value = text; t.setAttribute('readonly', ''); t.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(t); t.select(); const ok = document.execCommand('copy'); t.remove(); if (ok) return toast(msg); } catch { }
-  const s = sheet('انسخ', `<div class="col" style="gap:10px"><input class="input" dir="ltr" readonly value="${esc(text)}" id="cpx"><span class="tiny muted">اضغط على النص مطولاً واختر نسخ.</span></div>`);
+  const s = sheet('انسخ', `<div class="col" style="gap:10px">${/\n/.test(text) ? `<textarea class="textarea" readonly id="cpx" style="min-height:160px">${esc(text)}</textarea>` : `<input class="input" dir="ltr" readonly value="${esc(text)}" id="cpx">`}<span class="tiny muted">اضغط على النص مطولاً واختر نسخ.</span></div>`);
   const i = s.body.querySelector('#cpx'); i.focus(); i.select();
 }
 export function busy(btn, on, label) {

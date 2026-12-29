@@ -1,5 +1,5 @@
-import { sb, $, $$, esc, ic, chrome, money, moneyT, cart, toast, sheet, errMsg, busy, waLink, normPhone, localPhone, thumb, initial, siteUrl, track, MODES, FULFILL, ALLERGENS, myOrders, me, myRole, licBadge, CONFIGURED, exFor, kindOf, ABU, EMIRATES, regionName, emirateOf, feeFor, openInfo, deliveryDates, etaText, slotText, dayAr, payNames, payChips, canPickup, canDeliver, dlvUnset, feeText, pubRows, optPrice, optOk, dayFull } from '../core.js?v=50';
-import { gmaps } from '../map.js?v=50';
+import { sb, $, $$, esc, ic, chrome, money, moneyT, cart, toast, sheet, errMsg, busy, waLink, normPhone, localPhone, thumb, initial, siteUrl, track, MODES, FULFILL, ALLERGENS, myOrders, me, myRole, licBadge, CONFIGURED, exFor, kindOf, ABU, EMIRATES, regionName, emirateOf, feeFor, openInfo, deliveryDates, etaText, slotText, dayAr, payNames, payChips, canPickup, canDeliver, dlvUnset, feeText, pubRows, optPrice, optOk, dayFull, contactOf, copy, copyNow } from '../core.js?v=51';
+import { gmaps } from '../map.js?v=51';
 
 chrome({ tab: 'cart', search: false });
 const app = $('#app');
@@ -102,7 +102,7 @@ function bindRefs(sid) {
     const L = [...e.target.files]; e.target.value = ''; if (!L.length) return;
     if (L.length + refsOf(sid).length > 3) toast('الحد 3 صور لكل طلب', true);
     if (a) { a.disabled = true; $('span', a).textContent = 'نجهزها…'; }
-    const { compress } = await import('../image.js?v=50');
+    const { compress } = await import('../image.js?v=51');
     for (const file of L.slice(0, 3 - refsOf(sid).length)) {
       try { const { full } = await compress(file, { max: 1400, thumb: 0, limit: 450e3 }); refsOf(sid).push(await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(full); })); }
       catch (er) { toast(errMsg(er), true); }
@@ -178,9 +178,9 @@ ${oi && !oi.open && !closed ? `<div class="note n-gold small">${ic('clock', 14)}
 ${full && !closed ? `<div class="note n-warn small">${ic('clock', 14)} <b>اكتملت طلبات اليوم عند هذا المتجر.</b> سلتك محفوظة، وتقدر ترسل طلبك بكرة${f === 'pickup' && s.delivery_plan ? '، أو تختار توصيل في يوم ثاني' : ''}.</div>` : ''}
 ${below ? `<div class="note n-warn small">أقل طلب عند هذا المتجر ${money(s.min_order)}</div>` : ''}
 ${closed ? `<div class="note n-bad small">${s ? s.no_wa ? 'المتجر ما يستقبل طلبات للحين. سلتك محفوظة، ارجع له قريب.' : 'المتجر مغلق مؤقتاً وما يستقبل طلبات.' : 'المتجر غير متاح حالياً.'}</div>`
-      : `${payNames(s).length ? `<div class="note n-info small col" style="gap:6px"><b>طرق الدفع عند المتجر</b>${payChips(s)}<span>${s.pay_note ? esc(s.pay_note) + '. ' : ''}تدفع للمتجر مباشرة بعد ما يأكد طلبك.</span></div>` : `<div class="note n-info small">المتجر ما حدد طرق الدفع للحين. اسأله على الواتساب قبل ما تدفع.</div>`}<label class="check small"><input type="checkbox" data-agree="${sid}"><span>قريت <a href="/store/${encodeURIComponent(s.slug)}?to=policy" target="_blank" rel="noopener">سياسة المتجر</a>، وفاهم إن الدفع مع المتجر مباشرة والسعر ينقفل وقت الطلب.</span></label>
-${s.claimed ? '' : `<div class="note n-gold small">${ic('wa', 14)} هذا المتجر يستقبل طلباته على الواتساب. نجهز لك رسالة الطلب كاملة، وأنت تضغط إرسال.</div>`}
-${!s.claimed && !s.whatsapp ? '<div class="note n-warn small">المتجر ما فعّل استقبال الطلبات للحين. احفظه في المفضلة وارجع له قريب.</div>' : `<button class="btn ${s.claimed ? 'btn-p' : 'btn-wa'} btn-block" data-send="${sid}" ${gone.length || below || full || !opts.length || (noArea && ME.region) ? 'disabled' : ''} style="min-height:54px;font-size:16px">${s.claimed ? `أرسل الطلب لـ ${esc(name)}` : `${ic('wa', 20)} أرسل الطلب على الواتساب`}</button>`}
+      : `${payNames(s).length ? `<div class="note n-info small col" style="gap:6px"><b>طرق الدفع عند المتجر</b>${payChips(s)}<span>${s.pay_note ? esc(s.pay_note) + '. ' : ''}تدفع للمتجر مباشرة بعد ما يأكد طلبك.</span></div>` : `<div class="note n-info small">المتجر ما حدد طرق الدفع للحين. اسأله قبل ما تدفع.</div>`}<label class="check small"><input type="checkbox" data-agree="${sid}"><span>قريت <a href="/store/${encodeURIComponent(s.slug)}?to=policy" target="_blank" rel="noopener">سياسة المتجر</a>، وفاهم إن الدفع مع المتجر مباشرة والسعر ينقفل وقت الطلب.</span></label>
+${s.claimed ? '' : `<div class="note n-gold small">${ic('wa', 14)} هذا المتجر يستقبل طلباته ${contactOf(s) && !s.whatsapp ? contactOf(s).on + '. ننسخ لك رسالة الطلب كاملة، وأنت تلصقها له.' : 'على الواتساب. نجهز لك رسالة الطلب كاملة، وأنت تضغط إرسال.'}</div>`}
+${!s.claimed && !contactOf(s) ? '<div class="note n-warn small">المتجر ما فعّل استقبال الطلبات للحين. احفظه في المفضلة وارجع له قريب.</div>' : `<button class="btn ${s.claimed ? 'btn-p' : 'btn-wa'} btn-block" data-send="${sid}" ${gone.length || below || full || !opts.length || (noArea && ME.region) ? 'disabled' : ''} style="min-height:54px;font-size:16px">${s.claimed ? `أرسل الطلب لـ ${esc(name)}` : `${ic(contactOf(s).i, 20)} أرسل الطلب ${contactOf(s).on}`}</button>`}
 ${gone.length ? '<span class="tiny err" style="text-align:center">فيه منتج غير متوفر. احذفه أو قلل الكمية عشان ترسل.</span>' : ''}`}
 </section>`;
 }
@@ -226,10 +226,12 @@ function waText(s, lines, { f, note, when, date, refs = 0, number = '', subtotal
 // متجر ما استلمه صاحبه للحين: الطلب يروح له على الواتساب مباشرة، وما نسجله عندنا لأن ما فيه أحد يشوفه
 function viaWa(s, sid, list, f, x) {
   const sub = list.reduce((a, i) => a + (i.price || 0) * i.qty, 0);
-  const url = waLink(s.whatsapp, waText(s, list, { ...x, f, subtotal: sub, fee: f === 'delivery' ? feeOf(s, sub, f) : 0, priced: !list.some(i => i.price == null) }));
-  track(sid, 'contact'); window.open(url, '_blank', 'noopener');
-  const sh = sheet('كمّل من الواتساب', `<div class="col" style="gap:14px;text-align:center"><p class="lead" style="margin:0">فتحنا لك الواتساب ورسالة الطلب جاهزة. <b>اضغط إرسال</b> والمتجر يرد عليك هناك.</p>
-<a class="btn btn-wa btn-block" href="${esc(url)}" target="_blank" rel="noopener">${ic('wa')} ما انفتح؟ افتحه من هني</a><button class="btn btn-p btn-block" id="waOk" type="button">أرسلته، فضّي السلة</button></div>`);
+  const txt = waText(s, list, { ...x, f, subtotal: sub, fee: f === 'delivery' ? feeOf(s, sub, f) : 0, priced: !list.some(i => i.price == null) }), C = contactOf(s, txt), url = C.h, wa = !!s.whatsapp;
+  if (!wa) copyNow(txt);
+  track(sid, 'contact'); if (wa) window.open(url, '_blank', 'noopener');
+  const sh = sheet(wa ? 'كمّل من الواتساب' : 'أرسل طلبك ' + C.on, `<div class="col" style="gap:14px;text-align:center"><p class="lead" style="margin:0">${wa ? 'فتحنا لك الواتساب ورسالة الطلب جاهزة. <b>اضغط إرسال</b> والمتجر يرد عليك هناك.' : C.k === 'phone' ? 'اتصل بالمتجر وعطه طلبك. التفاصيل منسوخة عندك.' : 'نسخنا لك رسالة الطلب. <b>الصقها في رسالة للمتجر</b> وهو يرد عليك هناك.'}</p>
+<a class="btn ${wa ? 'btn-wa' : 'btn-o'} btn-block" href="${esc(url)}" target="_blank" rel="noopener">${ic(C.i)} ${wa ? 'ما انفتح؟ افتحه من هني' : C.k === 'phone' ? 'اتصل بالمتجر' : 'كلّم المتجر ' + C.on}</a>${wa ? '' : `<button class="btn btn-l btn-block" id="cpT" type="button">${ic('copy', 16)} انسخ الرسالة</button>`}<button class="btn btn-p btn-block" id="waOk" type="button">أرسلته، فضّي السلة</button></div>`);
+  if ($('#cpT', sh.body)) $('#cpT', sh.body).onclick = () => copy(txt, 'نسخنا رسالة الطلب');
   $('#waOk', sh.body).onclick = () => { cart.clearStore(sid); sessionStorage.removeItem('sq_note_' + sid); sh.close(); load(); };
 }
 
@@ -264,11 +266,12 @@ async function send(sid, btn) {
   myOrders.add({ token: data.token, key: data.key, number: data.number, store_name: data.store_name });
   cart.clearStore(sid); sessionStorage.removeItem('sq_note_' + sid); REFS[sid] = []; refsSave(sid);
   const msg = waText(s, data.lines, { f, note, when, date, refs: refs.length, number: data.number, subtotal: data.subtotal, fee: data.fee, priced: data.priced });
+  const C = contactOf({ ...s, whatsapp: data.store_whatsapp }, `السلام عليكم، أرسلت لكم طلب رقم ${data.number} من سوق المشاريع`);
   const sh = sheet('وصل طلبك', `<div class="col" style="gap:14px;text-align:center">
 <span style="margin:auto;width:64px;height:64px;border-radius:50%;background:var(--okb);color:var(--ok);display:flex;align-items:center;justify-content:center">${ic('check', 32)}</span>
 <div><div class="muted small">رقم طلبك</div><b style="font-size:26px;color:var(--g)" class="num">${esc(data.number)}</b></div>
 <p class="lead" style="margin:0">الطلب وصل لـ <b>${esc(data.store_name)}</b>. الخطوة الجاية: المتجر يأكد ويحدد الموعد، وتشوف كل تحديث في صفحة طلبك.</p>
-${data.store_whatsapp ? `<a class="btn btn-wa btn-block" href="${esc(waLink(data.store_whatsapp, msg))}" target="_blank" rel="noopener" style="min-height:54px">${ic('wa')} نبّه المتجر على الواتساب</a><span class="tiny muted" style="margin-top:-6px">ننصحك فيها: أسرع طريق يشوف طلبك.</span>` : ''}
+${data.store_whatsapp ? `<a class="btn btn-wa btn-block" href="${esc(waLink(data.store_whatsapp, msg))}" target="_blank" rel="noopener" style="min-height:54px">${ic('wa')} نبّه المتجر على الواتساب</a><span class="tiny muted" style="margin-top:-6px">ننصحك فيها: أسرع طريق يشوف طلبك.</span>` : C ? `<a class="btn btn-o btn-block" href="${esc(C.h)}" target="_blank" rel="noopener" ${C.a}>${ic(C.i, 18)} نبّه المتجر ${C.on}</a>` : ''}
 <a class="btn ${data.store_whatsapp ? 'btn-l' : 'btn-p'} btn-block" href="/track?t=${encodeURIComponent(data.token)}" style="min-height:50px">${ic('orders', 18)} تابع طلبك</a>
 <span class="tiny muted">احفظ رابط المتابعة. تلقاه بعدين في "طلباتي" على هذا الجهاز، أو برقم الطلب وجوالك.</span></div>`, { onClose: () => load() });
 }

@@ -1,4 +1,4 @@
-import { sb, $, $$, esc, ic, chrome, qs, money, img, thumb, initial, tint, cart, toast, sheet, share, track, waLink, visitor, errMsg, busy, storeUrl, setTitle, prodCard, bindAdds, favBtn, bindFavs, licBadge, levelBadge, stars, ALLERGENS, dayAr, optGroups, optLabel, exFor, kindOf, CONFIGURED, pathParam, returnText, payText, isOffer, deliveryHtml, pageData, dlvHead, optPrice, priceFrom, priceHtml, pricedGroup, dayFull } from '../core.js?v=50';
+import { sb, $, $$, esc, ic, chrome, qs, money, img, thumb, initial, tint, cart, toast, sheet, share, track, waLink, visitor, errMsg, busy, storeUrl, setTitle, prodCard, bindAdds, favBtn, bindFavs, licBadge, levelBadge, stars, ALLERGENS, dayAr, optGroups, optLabel, exFor, kindOf, CONFIGURED, pathParam, returnText, payText, isOffer, deliveryHtml, pageData, dlvHead, optPrice, priceFrom, priceHtml, pricedGroup, dayFull, contactOf } from '../core.js?v=51';
 
 chrome({ active: 'market', tab: 'market', search: false });
 const app = $('#app');
@@ -98,7 +98,7 @@ function render() {
   ${S.deposit_note ? `<div class="note n-info small">${ic('lock', 14)} ${esc(S.deposit_note)}</div>` : ''}
 
   <div class="card pad col" style="gap:8px" id="revs"><div class="sk" style="height:60px"></div></div>
-  <div class="row wrapx" style="gap:14px">${S.whatsapp ? `<a class="small" href="${waLink(S.whatsapp, `السلام عليكم، عندي سؤال عن "${P.name}" في سوق المشاريع`)}" target="_blank" rel="noopener" data-c>${ic('wa', 14)} اسأل المتجر عن المنتج</a>` : ''}<button class="link small" id="rep" style="color:var(--mute)">${ic('flag', 13)} بلّغ عن هالمنتج</button></div>
+  <div class="row wrapx" style="gap:14px">${(C => C ? `<a class="small" href="${esc(C.h)}" target="_blank" rel="noopener" data-c ${C.a}>${ic(C.i, 14)} اسأل المتجر عن المنتج${C.k === 'wa' ? '' : ' ' + C.on}</a>` : '')(contactOf(S, `السلام عليكم، عندي سؤال عن "${P.name}" في سوق المشاريع`))}<button class="link small" id="rep" style="color:var(--mute)">${ic('flag', 13)} بلّغ عن هالمنتج</button></div>
 </div></div>
 <section class="sec" id="more"></section>
 </div>

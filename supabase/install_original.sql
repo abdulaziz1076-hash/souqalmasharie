@@ -11101,8 +11101,9 @@ create or replace function public.ship_max(p_order uuid, p_collect numeric) retu
       - coalesce((select sum(amount) from public.fin_entries where order_id = o.id and kind = 'receipt' and status = 'ok' and method is distinct from 'مع شركة التوصيل'), 0), 0) else p_collect end from public.orders o where o.id = p_order $$;
 -- الاستلام من الفرع: لازم المتجر يكون مشغّله. والمتجر اللي ما استلمه صاحبه للحين يبقى الخيارين، ويتفقون على الواتساب
 create or replace function public.pickup_on(s public.stores) returns boolean language sql stable set search_path = public, pg_temp as $$ select s.pickup or (public.delivery_unset(s) and (s.owner_id is null or not s.delivers)) $$;
--- متجر مستلم وما كتب واتساب: ما يقدر العميل ولا الموقع يوصل له، فما يستقبل طلبات
-create or replace function public.store_off(s public.stores) returns boolean language sql immutable set search_path = public, pg_temp as $$ select s.owner_id is not null and coalesce(trim(s.whatsapp), '') = '' $$;
+-- متجر مستلم وما كتب ولا قناة تواصل: ما يقدر العميل يوصل له، فما يستقبل طلبات. أي قناة تكفي
+create or replace function public.no_contact(s public.stores) returns boolean language sql immutable set search_path = public, pg_temp as $$ select coalesce(trim(concat(s.whatsapp, s.phone, s.instagram, s.tiktok, s.snapchat, s.website, s.public_email)), '') = '' $$;
+create or replace function public.store_off(s public.stores) returns boolean language sql immutable set search_path = public, pg_temp as $$ select s.owner_id is not null and public.no_contact(s) $$;
 create or replace function public.known_phone(p_phone text) returns boolean language sql stable security definer set search_path = public, pg_temp as $$ select exists (select 1 from public.orders where customer_whatsapp = p_phone and status = 'delivered') $$;
 
 -- حجز الكمية وقت تأكيد المتجر: الطلبات الوهمية ما تخلّص المخزون
@@ -12094,12 +12095,73 @@ CREATE OR REPLACE FUNCTION public.pub_store(s stores)
  STABLE
  SET search_path TO 'public', 'pg_temp'
 AS $function$
-  select jsonb_object_agg(e.key, e.value) || case when public.store_off(s) then jsonb_build_object('mode', 'closed', 'no_wa', true) else '{}'::jsonb end || jsonb_build_object('claimed', s.owner_id is not null, 'ref_ok', public.store_refs(s), 'full_days', to_jsonb(public.full_days(s)))
+  select jsonb_object_agg(e.key, e.value) || case when public.store_off(s) then jsonb_build_object('mode', 'closed', 'no_wa', true) else '{}'::jsonb end || jsonb_build_object('phone', case when coalesce(s.whatsapp, '') = '' then s.phone end, 'claimed', s.owner_id is not null, 'ref_ok', public.store_refs(s), 'full_days', to_jsonb(public.full_days(s)))
   from jsonb_each(to_jsonb(s)) e where e.key = any(array['id','slug','name','tagline','about','category','emirate','area','coverage','logo_url','cover_url',
     'whatsapp','instagram','tiktok','snapchat','website','public_email','mode','closed_until','notice','hours','prep_time','status','license_status','is_featured','plan','level',
     'created_at','updated_at','delivers','pickup','pickup_note','delivery_note','delivery_fee','fee_amount','free_over','min_order','delivery_emirates','delivery_fees','delivery_plan',
     'delivery_lead','delivery_cut','courier_ok','policy_cancel','policy_return','deposit_note','return_ok','return_days','refund_days','return_terms','pay_methods','pay_note',
     'vat_status','orders_done','rating_sum','rating_count']) $function$;
+CREATE OR REPLACE FUNCTION public.track_order(p_token text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+declare o public.orders; s public.stores; c public.order_cases; rv public.reviews; loc public.store_locations;
+begin
+  select * into o from public.orders where id = public.order_ref(p_token, false);
+  if not found then raise exception 'order_not_found'; end if;
+  select * into s from public.stores where id = o.store_id;
+  select * into c from public.order_cases where order_id = o.id;
+  select * into rv from public.reviews where order_id = o.id;
+  if o.fulfillment = 'pickup' and o.status in ('confirmed','preparing','ready') then
+    select * into loc from public.store_locations where store_id = s.id;
+  end if;
+  return jsonb_build_object(
+    'token', o.token, 'can_act', public.order_can_act(p_token), 'number', o.number, 'status', o.status, 'items', o.items, 'subtotal', o.subtotal, 'fee', o.delivery_fee,
+    'fulfillment', o.fulfillment, 'created_at', o.created_at, 'confirmed_at', o.confirmed_at, 'ready_at', o.ready_at,
+    'out_at', o.out_at, 'delivered_at', o.delivered_at, 'closed_at', o.closed_at, 'due_at', o.due_at,
+    'earliest_date', o.earliest_date, 'preferred_time', o.preferred_time, 'reason', o.decline_reason,
+    'ship', (select jsonb_build_object('co', p.name, 'driver', h.driver_name, 'phone', h.driver_phone) from public.shipments h join public.partners p on p.id = h.partner_id where h.order_id = o.id and h.status = 'picked'),
+    'refs_n', cardinality(o.refs), 'refs', case when o.customer_user is not null and o.customer_user = auth.uid() then to_jsonb(o.refs) else '[]'::jsonb end,
+    'customer_name', o.customer_name, 'proposal', o.proposal, 'proposal_status', o.proposal_status,
+    'store', jsonb_build_object('name', s.name, 'slug', s.slug, 'whatsapp', s.whatsapp, 'phone', s.phone, 'instagram', s.instagram, 'tiktok', s.tiktok, 'snapchat', s.snapchat, 'website', s.website, 'public_email', s.public_email, 'logo_url', s.logo_url,
+                                'policy_cancel', s.policy_cancel, 'policy_return', s.policy_return, 'pay_methods', s.pay_methods, 'pay_note', s.pay_note),
+    'pickup_location', case when loc.store_id is not null then jsonb_build_object('lat', loc.lat, 'lng', loc.lng, 'note', loc.note) end,
+    'case', case when c.id is not null then jsonb_build_object('id', c.id, 'kind', c.kind, 'details', c.details, 'status', c.status,
+              'merchant_reply', c.merchant_reply, 'outcome', c.outcome, 'created_at', c.created_at,
+              'can_escalate', c.status = 'replied' or (c.status = 'open' and c.created_at < now() - interval '48 hours')) end,
+    'review', case when rv.id is not null then jsonb_build_object('rating', rv.rating, 'comment', rv.comment, 'reply', rv.reply) end,
+    'seen', o.seen_at is not null, 'nudge', o.status = 'new' and o.seen_at is null and coalesce(o.opens_at, o.created_at) < now() - interval '10 minutes', 'opens_at', o.opens_at, 'delivery_date', o.delivery_date, 'delivery_info', o.delivery_info, 'tracking_no', o.tracking_no, 'emirate', o.customer_emirate, 'return', (select jsonb_build_object('id', r.id, 'status', r.status, 'amount', r.amount, 'items', r.items, 'reason', r.reason, 'reject_reason', r.reject_reason, 'refunded_at', r.refunded_at, 'accepted_at', r.accepted_at) from public.returns r where r.order_id = o.id order by r.id desc limit 1),
+       'return_policy', jsonb_build_object('ok', s.return_ok, 'days', s.return_days, 'refund_days', s.refund_days, 'terms', s.return_terms),
+       'can_return', s.return_ok and o.status = 'delivered' and o.delivered_at > now() - make_interval(days => s.return_days) and not exists (select 1 from public.returns r2 where r2.order_id = o.id and r2.status not in ('rejected','closed')),
+       'has_invoice', exists (select 1 from public.invoices v where v.order_id = o.id),
+       'can_cancel', o.status = 'new',
+    'can_review', o.status = 'delivered' and rv.id is null and o.delivered_at > now() - interval '14 days',
+    'can_case', c.id is null and (
+         (o.status = 'delivered' and o.delivered_at > now() - interval '48 hours')
+      or (o.status in ('confirmed','preparing','ready','out') and o.due_at is not null and o.due_at < now())));
+end $function$;
+CREATE OR REPLACE FUNCTION public.stores_contact()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+begin
+  if new.slug is distinct from old.slug then
+    if exists (select 1 from public.store_slugs where slug = new.slug and store_id <> new.id) then raise exception 'slug_taken'; end if;
+    delete from public.store_slugs where slug = new.slug and store_id = new.id;
+    if old.slug not like 'tmp-%' then
+      insert into public.store_slugs (slug, store_id) values (old.slug, new.id) on conflict (slug) do nothing;
+    end if;
+  end if;
+  -- لازم تبقى قناة وحدة على الأقل عشان العميل يوصل للمتجر
+  if auth.uid() is not null and public.no_contact(new) and not public.no_contact(old) then raise exception 'contact_required'; end if;
+  return new;
+end $function$;
+drop trigger if exists stores_contact on public.stores;
+create trigger stores_contact before update of slug, whatsapp, phone, instagram, tiktok, snapchat, website, public_email on public.stores for each row execute function public.stores_contact();
 CREATE OR REPLACE FUNCTION public.trg_orders_notify()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -12235,7 +12297,7 @@ begin
 end $function$;
 
 do $$ declare r record; begin
-  for r in select p.oid::regprocedure g, proname from pg_proc p where pronamespace = 'public'::regnamespace and proname in ('agreed_units','order_net','return_amt','invoice_due','ship_max','pickup_on','store_off','known_phone','hold_stock','cap_note','trg_return_sync','trg_ship_sync','trg_ship_collect','ship_fix') loop
+  for r in select p.oid::regprocedure g, proname from pg_proc p where pronamespace = 'public'::regnamespace and proname in ('agreed_units','order_net','return_amt','invoice_due','ship_max','pickup_on','store_off','no_contact','known_phone','hold_stock','cap_note','trg_return_sync','trg_ship_sync','trg_ship_collect','ship_fix') loop
     execute format('revoke execute on function %s from public, anon, authenticated', r.g);
     if r.proname = 'ship_fix' then execute format('grant execute on function %s to authenticated', r.g); end if;
   end loop;
@@ -12261,7 +12323,7 @@ commit;
 select 'v54 ok' as "النتيجة", s.name as "المتجر", case s.status when 'active' then 'ظاهر' when 'expired' then 'مخفي: خلصت التجربة' when 'disabled' then 'مخفي بطلبه' else s.status end as "الحالة",
   case when s.owner_id is null then 'ما استلمه صاحبه' else coalesce('آخر دخول ' || to_char(u.last_sign_in_at at time zone 'Asia/Dubai', 'MM/DD HH24:MI'), 'مستلم') end as "الصاحب",
   p.n as "المنتجات", p.bad as "ناقصة", (select count(*) from public.orders o where o.store_id = s.id) as "الطلبات",
-  coalesce(nullif(concat_ws('، ', case when coalesce(s.whatsapp, '') = '' then 'الواتساب' end, case when s.logo_url is null then 'الشعار' end, case when p.n = 0 then 'منتجات' end,
+  coalesce(nullif(concat_ws('، ', case when coalesce(trim(concat(s.whatsapp, s.phone, s.instagram, s.tiktok, s.snapchat, s.website, s.public_email)), '') = '' then 'قناة تواصل' end, case when s.logo_url is null then 'الشعار' end, case when p.n = 0 then 'منتجات' end,
     case when p.bad > 0 then 'بيانات منتجات (' || p.miss || ')' end, case when cardinality(s.pay_methods) = 0 then 'طرق الدفع' end,
     case when not s.pickup and (not s.delivers or s.delivery_plan is null) then 'التوصيل ومواعيده' end, case when s.license_status not in ('approved', 'pending') then 'الرخصة' end), ''), 'كامل ✓') as "وش ناقصه"
 from public.stores s left join auth.users u on u.id = s.owner_id

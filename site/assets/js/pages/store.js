@@ -1,5 +1,5 @@
-import { sb, $, $$, esc, ic, chrome, money, img, initial, tint, cart, toast, sheet, share, track, waLink, qs, catName, loadCats, MODES, visitor, errMsg, busy, storeUrl, setTitle, prodCard, bindAdds, favBtn, bindFavs, licBadge, levelBadge, stars, productUrl, CONFIGURED, countAr, pathParam, openInfo, DAYS_AR, timeAr, returnText, payText, payNames, deliveryHtml, pageData, skelCards, dlvHead, matchAr, dayFull } from '../core.js?v=50';
-import { showMap, gmaps } from '../map.js?v=50';
+import { sb, $, $$, esc, ic, chrome, money, img, initial, tint, cart, toast, sheet, share, track, waLink, qs, catName, loadCats, MODES, visitor, errMsg, busy, storeUrl, setTitle, prodCard, bindAdds, favBtn, bindFavs, licBadge, levelBadge, stars, productUrl, CONFIGURED, countAr, pathParam, openInfo, DAYS_AR, timeAr, returnText, payText, payNames, deliveryHtml, pageData, skelCards, dlvHead, matchAr, dayFull, contactOf, localPhone } from '../core.js?v=51';
+import { showMap, gmaps } from '../map.js?v=51';
 
 chrome({ active: 'market', tab: 'market', search: false });
 const app = $('#app');
@@ -33,6 +33,7 @@ function render() {
     S.instagram && ['insta', 'انستقرام', 'https://instagram.com/' + S.instagram.replace(/^@/, '')],
     S.tiktok && ['share', 'تيك توك', 'https://www.tiktok.com/@' + S.tiktok.replace(/^@/, '')],
     S.snapchat && ['share', 'سناب شات', 'https://www.snapchat.com/add/' + S.snapchat.replace(/^@/, '')],
+    !S.whatsapp && S.phone && ['phone', localPhone(S.phone), 'tel:' + S.phone],
     S.website && ['globe', 'الموقع', /^https?:/.test(S.website) ? S.website : 'https://' + S.website],
     S.public_email && ['mail', S.public_email, 'mailto:' + S.public_email]
   ].filter(Boolean);
@@ -61,7 +62,7 @@ function render() {
     ${S.notice || S.mode !== 'open' ? `<div class="note ${S.mode === 'closed' ? 'n-bad' : 'n-warn'}">${S.no_wa ? 'المتجر ما يستقبل طلبات للحين. تقدر تتصفح منتجاته وتحفظه في المفضلة.' : S.mode === 'closed' ? `المتجر مغلق مؤقتاً${S.closed_until ? ' ويرجع يوم ' + new Date(S.closed_until).toLocaleDateString('ar-AE', { day: 'numeric', month: 'long' }) : ''}. تقدر تتصفح، بس الطلبات متوقفة.` : S.mode === 'busy' ? 'عليه ضغط طلبات الحين، يمكن يتأخر التجهيز.' : ''}${S.notice ? `<div>${esc(S.notice)}</div>` : ''}</div>` : ''}
     <div class="row wrapx small muted" style="gap:6px 16px">${info.map(([i, t]) => `<span class="row" style="gap:5px">${i}${esc(t)}</span>`).join('')}${S.orders_done ? `<span class="row" style="gap:5px">${ic('check', 16)}${countAr(S.orders_done, 'طلب')} مكتمل</span>` : ''}</div>
     <div class="row wrapx st-act" style="gap:8px">
-      ${S.whatsapp ? `<a class="btn btn-wa grow" style="min-width:130px" href="${waLink(S.whatsapp, `السلام عليكم، شفت متجركم "${S.name}" في سوق المشاريع`)}" target="_blank" rel="noopener" data-contact>${ic('wa')} اسأل المتجر</a>` : ''}
+      ${(C => C ? `<a class="btn ${C.k === 'wa' ? 'btn-wa' : 'btn-o'} grow" style="min-width:130px" href="${esc(C.h)}" target="_blank" rel="noopener" data-contact ${C.a}>${ic(C.i)} اسأل المتجر${C.k === 'wa' ? '' : ' ' + C.on}</a>` : '')(contactOf(S, `السلام عليكم، شفت متجركم "${S.name}" في سوق المشاريع`))}
       <button class="btn btn-l" id="shareBtn" aria-label="مشاركة">${ic('share', 18)}<span>مشاركة</span></button>
       <span style="position:relative;width:48px;height:48px">${favBtn('store', S.id, S.name).replace('class="favb', 'style="top:0;left:0;width:48px;height:48px;border-radius:12px;border:1px solid var(--line2)" class="favb')}</span>
     </div>

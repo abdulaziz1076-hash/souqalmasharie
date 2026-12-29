@@ -1,4 +1,4 @@
-import { $, ic, chrome } from '../core.js?v=50';
+import { $, ic, chrome } from '../core.js?v=51';
 
 chrome({ active: 'guide', tab: 'acct', search: false, ad: true });
 $('#app').innerHTML = `<div class="wrap col" style="padding-block:18px;gap:16px;max-width:820px">
@@ -14,7 +14,7 @@ $('#app').innerHTML = `<div class="wrap col" style="padding-block:18px;gap:16px;
 <div class="step"><div><b>تابع طلبك خطوة بخطوة</b><div class="small muted">من رابط الطلب أو "طلباتي": مؤكد، قيد التحضير، جاهز، في الطريق، تم التسليم.</div></div></div>
 <div class="step"><div><b>قيّم، أو افتح مشكلة إذا صار شي</b><div class="small muted">التقييم بس من طلب مكتمل. وعندك 48 ساعة بعد الاستلام تفتح مشكلة، والمتجر يرد، وإذا ما انحلت تحولها للإدارة.</div></div></div>
 </div>
-<div class="note n-gold small"><b>بعض المتاجر تستقبل طلباتها على الواتساب للحين.</b> نكتب لك هذا في السلة ونجهز لك الرسالة، وأنت ترسلها. هالطلب بينك وبين المتجر، وما تلقاه في "طلباتي".</div>
+<div class="note n-gold small"><b>بعض المتاجر تستقبل طلباتها على الواتساب أو حساباتها للحين.</b> نكتب لك هذا في السلة ونجهز لك الرسالة، وأنت ترسلها. هالطلب بينك وبين المتجر، وما تلقاه في "طلباتي".</div>
 <div class="note n-info small">السعر ينقفل وقت ما ترسل الطلب، وأي تعديل من المتجر يحتاج موافقتك، وإذا ما وافقت يبقى طلبك مثل ما هو. الدفع يكون مع صاحب المشروع مباشرة بالطريقة اللي يقبلها (كاش أو تحويل أو غيرها)، وما ناخذ عمولة على طلبك.</div>
 </section>
 

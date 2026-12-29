@@ -1,5 +1,5 @@
-import { sb, $, $$, esc, ic, chrome, qs, money, toast, sheet, errMsg, busy, waLink, normPhone, myOrders, me, ORDER_STATUS, FULFILL, CASE_KINDS, whenAr, dayAr, ago, stars, trackUrl, copy, confirmBox, setTitle, CONFIGURED, PUSH, RET_STATUS, myRole, planText, slotText, returnText, payNames, payChips, feeText, refsSheet } from '../core.js?v=50';
-import { gmaps } from '../map.js?v=50';
+import { sb, $, $$, esc, ic, chrome, qs, money, toast, sheet, errMsg, busy, waLink, normPhone, myOrders, me, ORDER_STATUS, FULFILL, CASE_KINDS, whenAr, dayAr, ago, stars, trackUrl, copy, confirmBox, setTitle, CONFIGURED, PUSH, RET_STATUS, myRole, planText, slotText, returnText, payNames, payChips, feeText, refsSheet, contactOf } from '../core.js?v=51';
+import { gmaps } from '../map.js?v=51';
 
 chrome({ tab: 'orders', search: false });
 const app = $('#app');
@@ -114,7 +114,7 @@ ${O.fulfillment === 'delivery' && !bad && O.status !== 'delivered' && (O.deliver
 ${O.pickup_location ? `<div class="card pad col" style="gap:8px"><b class="h3">${ic('pin', 18)} موقع الاستلام</b>${O.pickup_location.note ? `<span class="small muted">${esc(O.pickup_location.note)}</span>` : ''}<a class="btn btn-o btn-sm" href="${gmaps(O.pickup_location.lat, O.pickup_location.lng)}" target="_blank" rel="noopener">افتح في الخرائط</a></div>` : ''}
 
 <div class="g sm-2" style="gap:8px">
-  ${O.store.whatsapp ? `<a class="btn btn-wa" href="${waLink(O.store.whatsapp, ask)}" target="_blank" rel="noopener">${ic('wa', 18)} كلّم المتجر</a>` : O.store.phone ? `<a class="btn btn-o" href="tel:${esc(O.store.phone)}">${ic('phone', 18)} اتصل بالمتجر</a>` : ''}
+  ${(C => C ? `<a class="btn ${C.k === 'wa' ? 'btn-wa' : 'btn-o'}" href="${esc(C.h)}" target="_blank" rel="noopener" ${C.a}>${ic(C.i, 18)} كلّم المتجر${C.k === 'wa' ? '' : ' ' + C.on}</a>` : '')(contactOf(O.store, ask))}
   ${O.can_act && O.status === 'new' && O.proposal_status !== 'pending' && !(O.proposal_status === 'accepted' && O.proposal?.total != null) ? `<button class="btn btn-l" id="editO">${ic('edit', 18)} عدّل طلبك</button>` : ''}
   ${O.can_cancel && O.can_act ? '<button class="btn btn-l" id="cancel">ألغِ الطلب</button>' : ''}
   ${O.can_case ? `<button class="btn btn-l" id="caseBtn">${ic('flag', 18)} عندي مشكلة</button>` : ''}
