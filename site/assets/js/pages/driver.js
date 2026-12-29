@@ -1,7 +1,7 @@
 // صفحة السايق: رابط بدون حساب. يشوف من وين يستلم ووين يوصل وكم يحصّل، ويضغط بعد كل خطوة
-import { sb, $, esc, ic, money, qs, toast, busy, errMsg, waLink, localPhone, brand, setTitle, CONFIGURED, dayAr, whenAr, regionName, slotText, confirmBox } from '../core.js?v=49';
-import { gmaps } from '../map.js?v=49';
-import { doneSheet, reasonSheet } from './pt-ui.js?v=49';
+import { sb, $, esc, ic, money, qs, toast, busy, errMsg, waLink, localPhone, brand, setTitle, CONFIGURED, dayAr, whenAr, regionName, slotText, confirmBox } from '../core.js?v=50';
+import { gmaps } from '../map.js?v=50';
+import { doneSheet, reasonSheet } from './pt-ui.js?v=50';
 
 const app = $('#app'), K = qs('k') || '';
 setTitle('توصيل طلب');
@@ -28,8 +28,9 @@ function draw(h) {
 ${h.reason && h.status === 'failed' ? `<div class="note n-warn small">${esc(h.reason)}</div>` : ''}${h.note ? `<div class="note n-info small">ملاحظة المتجر: ${esc(h.note)}</div>` : ''}
 ${going ? Bx + A : A + Bx}
 <section class="card pad col" style="gap:4px"><b class="small">القطع</b>${h.items.map(i => `<span class="small">${i.qty} × ${esc(i.name)}${i.opt ? ` (${esc(i.opt)})` : ''}</span>`).join('')}</section>
-<div class="col" style="gap:8px;position:sticky;bottom:0;background:var(--bg,#F8F5F0);padding-block:10px">${going ? `<button class="btn btn-p btn-block" id="dl" style="min-height:56px;font-size:17px">${ic('check', 20)} سلّمته</button><button class="btn btn-bad btn-block" id="fl">ما قدرت أسلّمه</button>` : `<button class="btn btn-p btn-block" id="pk" style="min-height:56px;font-size:17px">${h.status === 'failed' ? 'رايح له مرة ثانية' : 'استلمته من المتجر'}</button>`}</div>`);
+${h.pending && !going ? '<div class="note n-warn">المتجر يعدّل الطلب وينتظر موافقة العميل. لا تستلمه للحين.</div>' : ''}<div class="col" style="gap:8px;position:sticky;bottom:0;background:var(--bg,#F8F5F0);padding-block:10px">${going ? `<button class="btn btn-p btn-block" id="dl" style="min-height:56px;font-size:17px">${ic('check', 20)} سلّمته</button><button class="btn btn-bad btn-block" id="fl">ما قدرت أسلّمه</button>` : h.pending ? '<button class="btn btn-l btn-block" id="rl" style="min-height:56px">حدّث الصفحة</button>' : `<button class="btn btn-p btn-block" id="pk" style="min-height:56px;font-size:17px">${h.status === 'failed' ? 'رايح له مرة ثانية' : 'استلمته من المتجر'}</button>`}</div>`);
   const run = async (a, p = {}) => { const { error } = await sb.rpc('driver_act', { p_key: K, p_action: a, p }); if (error) { toast(errMsg(error), true); load(); return false; } toast('انسجل'); await load(); scrollTo(0, 0); return true; };
+  if ($('#rl')) $('#rl').onclick = load;
   if ($('#pk')) $('#pk').onclick = async e => { if (!await confirmBox(h.status === 'failed' ? 'رايح للعميل الحين؟' : 'الطلب معك الحين؟ العميل يوصله تنبيه إنك في الطريق.', 'نعم')) return; busy(e.target, true); await run('picked'); };
   if ($('#dl')) $('#dl').onclick = () => doneSheet(h, amt => run('delivered', { amount: amt }));
   if ($('#fl')) $('#fl').onclick = () => reasonSheet(['ما تسلّم الطلب', ['العميل ما يرد', 'العنوان غلط', 'العميل طلب موعد ثاني', 'العميل رفض يستلم'], '', 'يوصل للشركة والمتجر.'], '', t => run('failed', { text: t }));

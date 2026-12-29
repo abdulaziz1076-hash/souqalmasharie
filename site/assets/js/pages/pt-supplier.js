@@ -1,7 +1,7 @@
 // لوحة المورد: طلبات عروض السعر من المتاجر، وقائمة منتجاته
-import { sb, $, $$, esc, ic, money, n, ago, dateAr, toast, sheet, confirmBox, busy, errMsg, waLink, countAr, thumb, parseNum, storeUrl } from '../core.js?v=49';
-import { gmaps } from '../map.js?v=49';
-import { reasonSheet, kpi, empty, pic, tabsH, Q_ST, linesH, field, saveExcel } from './pt-ui.js?v=49';
+import { sb, $, $$, esc, ic, money, n, ago, dateAr, toast, sheet, confirmBox, busy, errMsg, waLink, countAr, thumb, parseNum, storeUrl } from '../core.js?v=50';
+import { gmaps } from '../map.js?v=50';
+import { reasonSheet, kpi, empty, pic, tabsH, Q_ST, linesH, field, saveExcel } from './pt-ui.js?v=50';
 
 let X, tab = 'new', L = [];
 const r2 = x => Math.round(x * 100) / 100, day = k => new Date(Date.now() + 4 * 36e5 + k * 864e5).toISOString().slice(0, 10);
@@ -15,7 +15,7 @@ export const views = c => {
     how: ['تضيف منتجاتك بأسعارها وأقل كمية، والمتاجر تشوفها.', 'المتجر يختار الأصناف والكميات ويطلب عرض سعر.', 'ترد بالسعر والتوصيل ومدة التجهيز، وهو يوافق أو لا.', 'توصّل له، وهو يضغط "استلمته". الدفع بينك وبينه مباشرة.'] };
 };
 
-const TABS = () => [['new', 'جديدة', X.C.new], ['wait', 'تنتظر المتجر', X.C.offered], ['live', 'جارية', X.C.live], ['done', 'منتهية']];
+const TABS = () => [['new', 'جديدة', X.C.new, 1], ['wait', 'تنتظر المتجر', X.C.offered], ['live', 'جارية', X.C.live], ['done', 'منتهية']];
 async function vQuotes() {
   const { data, error } = await sb.rpc('partner_quotes', { p_tab: tab }); if (error) throw error; if (X.CUR() !== 'quotes') return; L = data;
   $('#view').innerHTML = `${X.H('طلبات السعر', 'المتاجر تطلب، وأنت ترد بالسعر', tab === 'done' && L.length ? `<button class="btn btn-l" id="xl">${ic('download', 17)} Excel</button>` : '')}
@@ -30,14 +30,14 @@ function card(q) {
   return `<article class="card ocard"><div class="oh">${pic(q.logo, 'store', 34, 10)}<span class="grow" style="min-width:0"><b class="clamp1">${esc(q.store_name || 'متجر')}</b><span class="tiny muted">رقم ${q.id} · ${ago(q.asked_at)}</span></span><span class="badge ${c}">${l}</span></div><div class="ob">
 <div class="kv"><span>${ic('pin', 15)} المكان</span><span>${esc([q.area, q.emirate].filter(Boolean).join('، ') || 'غير محدد')}</span></div>${linesH(q)}
 ${q.note ? `<div class="note n-info small">${esc(q.note)}</div>` : ''}${q.status !== 'asked' && q.days != null ? `<span class="small muted">التجهيز ${q.days ? countAr(q.days, 'يوم') : 'نفس اليوم'}${q.status === 'offered' ? ` · العرض ساري لين ${dateAr(q.valid_until)}` : ''}</span>` : ''}${q.reason ? `<div class="note n-bad small">${esc(q.reason)}</div>` : ''}
-${{ asked: `<div class="g sm-2" style="gap:8px">${B('offer', ic('wallet', 17) + ' رد بالسعر', 'btn-p')}${B('reject', 'أعتذر', 'btn-bad')}</div>`, offered: `<div class="g sm-2" style="gap:8px">${B('offer', ic('edit', 16) + ' عدّل العرض')}${B('reject', 'اسحب العرض', 'btn-bad')}</div>`, accepted: `<div class="g sm-2" style="gap:8px">${B('sent', ic('truck', 17) + ' طلع له', 'btn-p')}${B('cancel', 'ما أقدر أكمله', 'btn-bad')}</div>`, sent: '<span class="small muted">ينتظر المتجر يضغط "استلمته".</span>' }[q.status] || ''}
+${{ asked: `<div class="g sm-2" style="gap:8px">${B('offer', ic('wallet', 17) + ' رد بالسعر', 'btn-p')}${B('reject', 'أعتذر', 'btn-bad')}</div>`, offered: `<div class="g sm-2" style="gap:8px">${B('offer', ic('edit', 16) + ' عدّل العرض')}${B('reject', 'اسحب العرض', 'btn-bad')}</div>`, accepted: `<div class="g sm-2" style="gap:8px">${B('sent', ic('truck', 17) + ' طلع له', 'btn-p')}${B('cancel', 'ما أقدر أكمله', 'btn-bad')}</div>`, sent: `<span class="small muted">ينتظر المتجر يضغط "استلمته".</span>${B('cancel', 'ما تم، ألغِ الطلب', 'btn-l btn-sm')}` }[q.status] || ''}
 <div class="row wrapx" style="gap:14px">${q.whatsapp ? `<a class="small" href="${waLink(q.whatsapp, `السلام عليكم، أنا من ${X.P.name}، بخصوص طلب السعر رقم ${q.id} في سوق المشاريع`)}" target="_blank" rel="noopener">${ic('wa', 14)} كلّم المتجر</a>` : ''}${q.slug ? `<a class="small" href="${storeUrl(q.slug)}" target="_blank" rel="noopener">${ic('store', 14)} شوف المتجر</a>` : ''}${q.lat ? `<a class="small" href="${esc(gmaps(q.lat, q.lng))}" target="_blank" rel="noopener">${ic('pin', 14)} الموقع</a>` : ''}</div></div></article>`;
 }
 async function act(q, a, btn) {
   if (a === 'offer') return offer(q);
   const run = async (p = {}) => { const { error } = await sb.rpc('quote_act', { p_id: q.id, p_action: a, p }); if (error) { toast(errMsg(error), true); if (/bad_transition/.test(error.message)) vQuotes(); return false; } toast('انحفظ، ووصل المتجر تنبيه'); await X.reload(); vQuotes(); return true; };
   if (a === 'sent') { if (!await confirmBox('الطلب طلع للمتجر؟', 'نعم')) return; busy(btn, true); await run(); return busy(btn, false); }
-  reasonSheet(a === 'reject' ? ['الاعتذار عن الطلب', ['الكمية أقل من الحد', 'ما نوصل لهالمنطقة', 'الصنف خلص عندنا'], '', 'المتجر يشوف السبب.'] : ['إلغاء الطلب', ['الصنف خلص', 'تأخر علينا التوريد'], '', 'المتجر وافق على العرض، فكلّمه قبل.'], '', t => run({ text: t }));
+  reasonSheet(a === 'reject' ? ['الاعتذار عن الطلب', ['الكمية أقل من الحد', 'ما نوصل لهالمنطقة', 'الصنف خلص عندنا'], '', 'المتجر يشوف السبب.'] : ['إلغاء الطلب', q.status === 'sent' ? ['المتجر ما استلم', 'رجع لنا الطلب'] : ['الصنف خلص', 'تأخر علينا التوريد'], '', 'المتجر وافق على العرض، فكلّمه قبل.'], '', t => run({ text: t }));
 }
 function offer(q) {
   const s = sheet('عرض السعر لـ ' + q.store_name, `<form class="col" id="of" style="gap:14px" novalidate><div class="col" style="gap:0">${q.lines.map((l, i) => `<div class="pt-off"><label class="grow small" for="p${i}"><b>${esc(l.name)}</b><br><span class="tiny muted">${esc(String(l.qty))} ${esc(l.unit)}</span></label><span class="col" style="gap:2px"><input class="input num" id="p${i}" data-p="${i}" inputmode="decimal" value="${l.price ?? l.list ?? ''}" placeholder="سعر ${esc(l.unit)}"><span class="tiny muted" data-s="${i}"></span></span></div>`).join('')}</div><span class="hint" style="margin-top:-6px">السعر لكل وحدة. الصنف اللي ما عندك خله فاضي.</span>
@@ -67,7 +67,7 @@ ${field('i1', 'الاسم', i?.name, 'maxlength="80" placeholder="مثال: عل
 <div class="g sm-2" style="gap:10px">${field('i3', 'السعر (درهم)', i?.price ?? '', 'inputmode="decimal" placeholder="فاضي = حسب الطلب"')}${field('i4', 'الوحدة', i?.unit || 'حبة', 'maxlength="20" placeholder="حبة، كرتون، كيلو"')}</div>${field('i5', 'أقل كمية', i?.min_qty ?? 1, 'inputmode="numeric" style="max-width:180px"')}
 <div class="field"><label class="label" for="i6">الوصف (اختياري)</label><textarea class="textarea" id="i6" maxlength="300">${esc(i?.descr || '')}</textarea></div><label class="switch"><input type="checkbox" id="i7" ${!i || i.is_active ? 'checked' : ''}><span class="tr"></span><span>ظاهر للمتاجر</span></label>
 <div class="err" id="ie" role="alert"></div><button class="btn btn-p">احفظ</button>${i ? '<button type="button" class="btn btn-bad" id="ix">احذف المنتج</button>' : ''}</form>`);
-  $('#ii', s.body).onchange = e => { const f = e.target.files[0]; if (!f) return; const lb = $('label[for=ii]', s.body); lb.textContent = 'نرفع الصورة…'; up = (async () => { try { const { uploadImage } = await import('../image.js?v=49'); img = await uploadImage('pt' + X.P.id, f, { folder: 'i', max: 900, thumb: 480 }); $('#ip', s.body).innerHTML = pic(img, 'image', 84, 16); lb.textContent = 'غيّر الصورة'; } catch (er) { lb.textContent = 'أضف صورة'; toast(errMsg(er), true); } })(); };
+  $('#ii', s.body).onchange = e => { const f = e.target.files[0]; if (!f) return; const lb = $('label[for=ii]', s.body); lb.textContent = 'نرفع الصورة…'; up = (async () => { try { const { uploadImage } = await import('../image.js?v=50'); img = await uploadImage('pt' + X.P.id, f, { folder: 'i', max: 900, thumb: 480 }); $('#ip', s.body).innerHTML = pic(img, 'image', 84, 16); lb.textContent = 'غيّر الصورة'; } catch (er) { lb.textContent = 'أضف صورة'; toast(errMsg(er), true); } })(); };
   $('#if', s.body).onsubmit = async e => {
     e.preventDefault(); const er = $('#ie', s.body), v = x => $(x, s.body).value.trim(), pr = v('#i3') ? parseNum(v('#i3')) : null, mq = v('#i5') ? parseNum(v('#i5')) : 1;
     if (v('#i1').length < 2) return er.textContent = 'اكتب اسم المنتج'; if (pr != null && !(pr >= 0)) return er.textContent = 'السعر لازم رقم'; if (!Number.isInteger(mq) || mq < 1) return er.textContent = 'أقل كمية لازم رقم صحيح';

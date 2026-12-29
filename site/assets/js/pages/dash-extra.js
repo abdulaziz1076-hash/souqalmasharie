@@ -1,5 +1,5 @@
 // أجزاء اللوحة اللي ما تتحمل إلا وقت الحاجة: الفواتير، حركة المخزون، الموظفين، شكل الفاتورة، والإعدادات
-import { sb, $, $$, esc, ic, n, money, ago, dateAr, toast, sheet, confirmBox, busy, errMsg, waLink, normPhone, copy, siteUrl, countAr, FIN_METHODS, DH, parseNum, optGroups, pricedGroup, SHIP_ST } from '../core.js?v=49';
+import { sb, $, $$, esc, ic, n, money, ago, dateAr, toast, sheet, confirmBox, busy, errMsg, waLink, normPhone, copy, siteUrl, countAr, FIN_METHODS, DH, parseNum, optGroups, pricedGroup, SHIP_ST, invDue } from '../core.js?v=50';
 
 let X; // سياق اللوحة: المتجر والصلاحيات وأدوات العرض
 export const init = ctx => { X = ctx; };
@@ -77,7 +77,7 @@ ${f ? '' : `<div class="field"><label class="label" for="se">إيميله</label
 }
 
 // ---------- قائمة الفواتير ----------
-export const INV_ST = v => v.status === 'void' ? ['ملغاة', 'b-bad'] : v.status === 'error' ? ['عند الإدارة', 'b-warn'] : v.total - v.paid <= 0.009 ? ['مدفوعة', 'b-ok'] : v.paid > 0 ? ['مدفوعة جزئياً', 'b-gold'] : v.due_date && v.due_date < day() ? ['متأخرة', 'b-bad'] : ['غير مدفوعة', 'b-warn'];
+export const INV_ST = v => v.status === 'void' ? ['ملغاة', 'b-bad'] : v.status === 'error' ? ['عند الإدارة', 'b-warn'] : invDue(v) <= 0.009 ? ['مدفوعة', 'b-ok'] : v.paid > 0 ? ['مدفوعة جزئياً', 'b-gold'] : v.due_date && v.due_date < day() ? ['متأخرة', 'b-bad'] : ['غير مدفوعة', 'b-warn'];
 let invF = '';
 export async function finInv(box) {
   const full = X.has('finance');
@@ -87,7 +87,7 @@ export async function finInv(box) {
   const F = [['', 'الكل'], ['site', 'من الموقع'], ['manual', 'خارج الموقع'], ['due', 'ما اندفعت']];
   box.innerHTML = `<div class="row between wrapx" style="gap:8px;margin-bottom:10px"><div class="scroll-x" style="min-width:0;max-width:100%">${(full ? F : F.filter(x => x[0] !== 'site' && x[0] !== 'manual')).map(([k, l]) => `<button class="chip ${k === invF ? 'on' : ''}" data-if="${k}">${l}</button>`).join('')}</div>${full ? `<button class="btn btn-l btn-sm" id="invCsv">${ic('download', 15)} تصدير Excel للمحاسب</button>` : ''}</div>
 ${(CN || []).length ? `<details class="card pad" style="margin-bottom:10px"><summary class="small"><b>الإشعارات الدائنة (${CN.length})</b> · تطلع لما ترجّع مبلغ أو تنلغي فاتورة ضريبية</summary><div class="col" style="gap:6px;margin-top:8px">${CN.map(c => `<div class="row between small" style="border-top:1px dashed var(--line);padding-top:6px"><span>إشعار <span class="num">${c.number}</span> · فاتورة <span class="num">${c.invoice_number}</span> · ${dateAr(c.issued_at)}<br><span class="tiny muted">${esc(c.reason || '')}</span></span><b class="num">${money(-c.amount)}</b></div>`).join('')}</div></details>` : ''}
-<div class="col" style="gap:10px">${data.length ? data.map(v => { const [st, sc] = INV_ST(v), due = r2(v.total - v.paid), open = v.status === 'issued'; return `<article class="card pad col" style="gap:6px"><div class="row between wrapx" style="gap:6px"><b>${v.tax_mode === 'none' ? 'فاتورة' : 'فاتورة ضريبية'} <span class="num">${v.number}</span></b><span class="badge ${sc}">${st}</span></div>
+<div class="col" style="gap:10px">${data.length ? data.map(v => { const [st, sc] = INV_ST(v), due = invDue(v), open = v.status === 'issued'; return `<article class="card pad col" style="gap:6px"><div class="row between wrapx" style="gap:6px"><b>${v.tax_mode === 'none' ? 'فاتورة' : 'فاتورة ضريبية'} <span class="num">${v.number}</span></b><span class="badge ${sc}">${st}</span></div>
 <div class="row between small" style="gap:10px"><span class="muted" style="min-width:0">${dateAr(v.issued_at)} · ${esc(v.customer_name || 'عميل')}<br>${v.source === 'site' ? `من الموقع${v.order_number ? ' · ' + esc(v.order_number) : ''}` : esc(v.channel)}${v.by_name ? ' · ' + esc(v.by_name) : ''}</span><span class="col" style="align-items:flex-end;flex:none;gap:2px"><b class="num">${money(v.total)}</b>${open && due > 0 && v.paid > 0 ? `<span class="tiny" style="color:var(--bad)">باقي ${money(due)}</span>` : ''}${v.tax_mode !== 'none' ? `<span class="tiny muted">ضريبة ${money(v.vat_amount)}</span>` : ''}</span></div>
 ${v.status === 'error' ? `<span class="small" style="color:#8A6510">${ic('alert', 13)} ${esc(v.error_reason || '')}</span>` : ''}${v.resolution ? `<span class="tiny muted">${v.status === 'void' && v.source === 'manual' ? 'سبب الإلغاء' : 'الإدارة'}: ${esc(v.resolution)}</span>` : ''}
 <div class="row wrapx" style="gap:8px">${v.token ? `<a class="btn btn-l btn-sm" href="/invoice?t=${encodeURIComponent(v.token)}" target="_blank" rel="noopener">${ic('eye', 15)} عرض وطباعة</a>` : ''}${open && due > 0 ? `<button class="btn btn-p btn-sm" data-pay="${v.id}">استلمت المبلغ</button>${v.customer_whatsapp ? `<a class="btn btn-wa btn-sm" href="${remind(v, due)}" target="_blank" rel="noopener">${ic('wa', 15)} ذكّره</a>` : ''}` : ''}
@@ -103,7 +103,7 @@ ${full && open ? `${v.source === 'site' && Number(v.delivery_fee) > 0 && v.order
     busy(cx, true); const { data: all } = await sb.rpc('store_invoices', { p_limit: 500, ...inSup() }); busy(cx, false);
     const D = { none: 'فاتورة غير ضريبية', simplified: 'فاتورة ضريبية مبسطة', full: 'فاتورة ضريبية' };
     const rows = [['المستند', 'الرقم', 'التاريخ', 'نقطة البيع', 'الطلب', 'العميل', 'المبلغ بدون الضريبة', 'الضريبة', 'الإجمالي', 'المدفوع', 'الباقي', 'الحالة', 'مرجع الفاتورة']]
-      .concat((all || []).map(v => [D[v.tax_mode], v.number, String(v.issued_at).slice(0, 10), v.source === 'site' ? 'من الموقع' : v.channel, v.order_number || '', v.customer_name, (v.total - v.vat_amount).toFixed(2), Number(v.vat_amount).toFixed(2), v.total, v.paid, v.status === 'issued' ? r2(v.total - v.paid) : 0, INV_ST(v)[0], '']))
+      .concat((all || []).map(v => [D[v.tax_mode], v.number, String(v.issued_at).slice(0, 10), v.source === 'site' ? 'من الموقع' : v.channel, v.order_number || '', v.customer_name, (v.total - v.vat_amount).toFixed(2), Number(v.vat_amount).toFixed(2), v.total, v.paid, v.status === 'issued' ? invDue(v) : 0, INV_ST(v)[0], '']))
       .concat((CN || []).map(c => ['إشعار دائن', c.number, String(c.issued_at).slice(0, 10), '', '', '', (-(c.amount - c.vat_amount)).toFixed(2), (-c.vat_amount).toFixed(2), -c.amount, '', '', c.reason || '', c.invoice_number]));
     const csv = '\ufeff' + rows.map(r => r.map(x => { x = String(x ?? ''); if (/^[=+@\-]/.test(x) && isNaN(x)) x = "'" + x; return `"${x.replace(/"/g, '""')}"`; }).join(',')).join('\n');
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })); a.download = `فواتير-${X.S.slug}.csv`; a.click();
@@ -160,7 +160,7 @@ export async function shipTo(o, done, other) {
 export const shipStrip = (h, co) => {
   const [l, c] = SHIP_ST[h.status];
   return `<div class="card col" style="padding:10px 12px;gap:6px;box-shadow:none;background:var(--cream)"><div class="row wrapx" style="gap:8px">${ic('truck', 18)}<b class="grow small">${esc(co?.name || 'شركة التوصيل')}</b><span class="badge ${c}">${l}</span></div>
-<span class="tiny muted">أجرتها ${money(h.price)} · ${h.collected != null && h.status === 'delivered' ? 'حصّل السايق ' + money(h.collected) : h.collect > 0 ? 'السايق يحصّل ' + money(h.collect) : 'بدون تحصيل'}${h.driver_name ? ' · السايق ' + esc(h.driver_name) : ''}</span>${h.reason && ['failed', 'returned', 'rejected', 'cancelled'].includes(h.status) ? `<span class="small">${esc(h.reason)}</span>` : ''}
+<span class="tiny muted">أجرتها ${money(h.price)} · ${h.collected != null && h.status === 'delivered' ? 'حصّل السايق ' + money(h.collected) : h.collect > 0 ? 'السايق يحصّل ' + money(h.collect) : 'بدون تحصيل'}${h.driver_name ? ' · السايق ' + esc(h.driver_name) : ''}</span>${(h.fixes || []).map(x => `<span class="tiny muted">الشركة صححت المبلغ من ${money(x.from || 0)} إلى ${money(x.to)}: ${esc(x.why)}</span>`).join('')}${h.reason && ['failed', 'returned', 'rejected', 'cancelled'].includes(h.status) ? `<span class="small">${esc(h.reason)}</span>` : ''}
 ${['sent', 'accepted', 'picked', 'failed'].includes(h.status) ? `<div class="row wrapx" style="gap:14px">${['sent', 'accepted'].includes(h.status) ? `<button class="link small" data-shx="${h.id}">ألغِ طلب التوصيل</button>` : ''}${co?.whatsapp ? `<a class="small" href="${waLink(co.whatsapp, 'السلام عليكم، بخصوص التوصيل')}" target="_blank" rel="noopener">${ic('wa', 14)} كلّم الشركة</a>` : ''}${h.driver_phone && h.status !== 'sent' ? `<a class="small" href="tel:+${esc(h.driver_phone)}">${ic('phone', 14)} السايق</a>` : ''}</div>` : ''}</div>`;
 };
 export async function channelBox(el, a, b, label) {
@@ -171,7 +171,7 @@ export async function channelBox(el, a, b, label) {
 }
 
 function paySheet(v) {
-  const due = r2(v.total - v.paid);
+  const due = invDue(v);
   const s = sheet('استلمت مبلغ فاتورة ' + v.number, `<form class="col" id="pyf" style="gap:12px" novalidate><div class="row between"><span class="muted">الباقي على العميل</span><b class="num" style="font-size:20px">${money(due)}</b></div>
 <div class="field"><label class="label" for="pa">كم استلمت؟ (درهم)</label><input class="input" id="pa" inputmode="decimal" value="${due}"></div>
 <div class="field"><label class="label" for="pm2">طريقة الدفع</label><select class="select" id="pm2">${FIN_METHODS.map(m => `<option>${m}</option>`).join('')}</select></div>
@@ -307,13 +307,13 @@ export function stockSheet(p, done) {
 
 // ---------- شكل الفاتورة ----------
 export const SIZES = [['58', 'رول 58 ملم', 'طابعة صغيرة محمولة'], ['80', 'رول 80 ملم', 'طابعة كاشير'], ['a5', 'A5', 'نص ورقة'], ['a4', 'A4', 'ورقة كاملة']];
-const COLORS = ['#0F3D2E', '#1D4E89', '#6B2737', '#7A4E2D', '#5B3A8C', '#B3541E', '#0E7C86', '#222222'];
+const COLORS = ['#0F3D2E', '#1D4E89', '#6B2737', '#7A4E2D', '#5B3A8C', '#B3541E', '#0E7C86', '#222222'], CNAME = ['أخضر غامق', 'أزرق', 'عنابي', 'بني', 'بنفسجي', 'برتقالي غامق', 'فيروزي', 'أسود'];
 export async function lookView(H) {
   const p = { size: 'a4', color: COLORS[0], note: '', site: true, ...(X.S.inv_prefs || {}) };
   $('#view').innerHTML = `${H('شكل الفاتورة', 'فاتورتك بهوية متجرك: شعارك ولونك وكلمتك. تنطبق على كل فواتيرك')}
 <form class="g lg-2" id="lf" style="gap:14px;align-items:start"><div class="card pad col" style="gap:16px">
 <fieldset style="border:0;margin:0;padding:0"><legend class="label">مقاس الطابعة</legend><div class="g sm-2" style="gap:8px">${SIZES.map(([k, l, d]) => `<label class="choice"><input type="radio" name="sz" value="${k}" ${k === p.size ? 'checked' : ''}><span class="col" style="gap:2px"><b style="font-size:14px">${l}</b><span class="tiny muted">${d}</span></span></label>`).join('')}</div><span class="hint">هذا الافتراضي، وتقدر تغيره وقت الطباعة.</span></fieldset>
-<fieldset style="border:0;margin:0;padding:0"><legend class="label">لون المتجر</legend><div class="row wrapx" style="gap:10px">${COLORS.map(c => `<label style="cursor:pointer"><input type="radio" name="cl" value="${c}" class="sr" ${c === p.color ? 'checked' : ''}><span class="cdot" style="background:${c}"></span></label>`).join('')}<label class="row small" style="gap:6px;cursor:pointer"><input type="color" id="cc" value="${esc(p.color)}" style="width:38px;height:38px;border:0;padding:0;background:none">لون ثاني</label></div></fieldset>
+<fieldset style="border:0;margin:0;padding:0"><legend class="label">لون المتجر</legend><div class="row wrapx" style="gap:10px">${COLORS.map((c, i) => `<label style="cursor:pointer" title="${CNAME[i]}"><input type="radio" name="cl" value="${c}" class="sr" aria-label="${CNAME[i]}" ${c === p.color ? 'checked' : ''}><span class="cdot" style="background:${c}"></span></label>`).join('')}<label class="row small" style="gap:6px;cursor:pointer"><input type="color" id="cc" value="${esc(p.color)}" style="width:38px;height:38px;border:0;padding:0;background:none">لون ثاني</label></div></fieldset>
 <div class="field"><label class="label" for="ln">كلمة لعميلك تحت الفاتورة</label><input class="input" id="ln" maxlength="120" placeholder="مثال: شكراً لثقتك، ننتظرك مرة ثانية" value="${esc(p.note || '')}"></div>
 <label class="switch"><input type="checkbox" id="lq" ${p.qr !== false ? 'checked' : ''}><span class="tr"></span><span>QR يفتح متجرك</span></label>
 <div class="err" id="oerr"></div><button class="btn btn-p">احفظ</button></div>

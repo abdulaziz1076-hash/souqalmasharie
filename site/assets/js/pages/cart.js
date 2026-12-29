@@ -1,5 +1,5 @@
-import { sb, $, $$, esc, ic, chrome, money, moneyT, cart, toast, sheet, errMsg, busy, waLink, normPhone, localPhone, thumb, initial, siteUrl, track, MODES, FULFILL, ALLERGENS, myOrders, me, myRole, licBadge, CONFIGURED, exFor, kindOf, ABU, EMIRATES, regionName, emirateOf, feeFor, openInfo, deliveryDates, etaText, slotText, dayAr, payNames, payChips, canPickup, canDeliver, dlvUnset, feeText, pubRows, optPrice, optOk, dayFull } from '../core.js?v=49';
-import { gmaps } from '../map.js?v=49';
+import { sb, $, $$, esc, ic, chrome, money, moneyT, cart, toast, sheet, errMsg, busy, waLink, normPhone, localPhone, thumb, initial, siteUrl, track, MODES, FULFILL, ALLERGENS, myOrders, me, myRole, licBadge, CONFIGURED, exFor, kindOf, ABU, EMIRATES, regionName, emirateOf, feeFor, openInfo, deliveryDates, etaText, slotText, dayAr, payNames, payChips, canPickup, canDeliver, dlvUnset, feeText, pubRows, optPrice, optOk, dayFull } from '../core.js?v=50';
+import { gmaps } from '../map.js?v=50';
 
 chrome({ tab: 'cart', search: false });
 const app = $('#app');
@@ -102,7 +102,7 @@ function bindRefs(sid) {
     const L = [...e.target.files]; e.target.value = ''; if (!L.length) return;
     if (L.length + refsOf(sid).length > 3) toast('الحد 3 صور لكل طلب', true);
     if (a) { a.disabled = true; $('span', a).textContent = 'نجهزها…'; }
-    const { compress } = await import('../image.js?v=49');
+    const { compress } = await import('../image.js?v=50');
     for (const file of L.slice(0, 3 - refsOf(sid).length)) {
       try { const { full } = await compress(file, { max: 1400, thumb: 0, limit: 450e3 }); refsOf(sid).push(await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(full); })); }
       catch (er) { toast(errMsg(er), true); }
@@ -177,7 +177,7 @@ function sendCard(sid, list) {
 ${oi && !oi.open && !closed ? `<div class="note n-gold small">${ic('clock', 14)} المتجر ${esc(oi.label)}. تقدر ترسل طلبك الحين، والمتجر يرد لما يفتح، ومهلة الـ 24 ساعة تبدأ من وقت الفتح.</div>` : ''}
 ${full && !closed ? `<div class="note n-warn small">${ic('clock', 14)} <b>اكتملت طلبات اليوم عند هذا المتجر.</b> سلتك محفوظة، وتقدر ترسل طلبك بكرة${f === 'pickup' && s.delivery_plan ? '، أو تختار توصيل في يوم ثاني' : ''}.</div>` : ''}
 ${below ? `<div class="note n-warn small">أقل طلب عند هذا المتجر ${money(s.min_order)}</div>` : ''}
-${closed ? `<div class="note n-bad small">${s ? 'المتجر مغلق مؤقتاً وما يستقبل طلبات.' : 'المتجر غير متاح حالياً.'}</div>`
+${closed ? `<div class="note n-bad small">${s ? s.no_wa ? 'المتجر ما يستقبل طلبات للحين. سلتك محفوظة، ارجع له قريب.' : 'المتجر مغلق مؤقتاً وما يستقبل طلبات.' : 'المتجر غير متاح حالياً.'}</div>`
       : `${payNames(s).length ? `<div class="note n-info small col" style="gap:6px"><b>طرق الدفع عند المتجر</b>${payChips(s)}<span>${s.pay_note ? esc(s.pay_note) + '. ' : ''}تدفع للمتجر مباشرة بعد ما يأكد طلبك.</span></div>` : `<div class="note n-info small">المتجر ما حدد طرق الدفع للحين. اسأله على الواتساب قبل ما تدفع.</div>`}<label class="check small"><input type="checkbox" data-agree="${sid}"><span>قريت <a href="/store/${encodeURIComponent(s.slug)}?to=policy" target="_blank" rel="noopener">سياسة المتجر</a>، وفاهم إن الدفع مع المتجر مباشرة والسعر ينقفل وقت الطلب.</span></label>
 ${s.claimed ? '' : `<div class="note n-gold small">${ic('wa', 14)} هذا المتجر يستقبل طلباته على الواتساب. نجهز لك رسالة الطلب كاملة، وأنت تضغط إرسال.</div>`}
 ${!s.claimed && !s.whatsapp ? '<div class="note n-warn small">المتجر ما فعّل استقبال الطلبات للحين. احفظه في المفضلة وارجع له قريب.</div>' : `<button class="btn ${s.claimed ? 'btn-p' : 'btn-wa'} btn-block" data-send="${sid}" ${gone.length || below || full || !opts.length || (noArea && ME.region) ? 'disabled' : ''} style="min-height:54px;font-size:16px">${s.claimed ? `أرسل الطلب لـ ${esc(name)}` : `${ic('wa', 20)} أرسل الطلب على الواتساب`}</button>`}

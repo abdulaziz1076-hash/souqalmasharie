@@ -1,5 +1,5 @@
-import { sb, $, $$, esc, ic, chrome, qs, money, toast, sheet, errMsg, busy, waLink, normPhone, myOrders, me, ORDER_STATUS, FULFILL, CASE_KINDS, whenAr, dayAr, ago, stars, trackUrl, copy, confirmBox, setTitle, CONFIGURED, PUSH, RET_STATUS, myRole, planText, slotText, returnText, payNames, payChips, feeText, refsSheet } from '../core.js?v=49';
-import { gmaps } from '../map.js?v=49';
+import { sb, $, $$, esc, ic, chrome, qs, money, toast, sheet, errMsg, busy, waLink, normPhone, myOrders, me, ORDER_STATUS, FULFILL, CASE_KINDS, whenAr, dayAr, ago, stars, trackUrl, copy, confirmBox, setTitle, CONFIGURED, PUSH, RET_STATUS, myRole, planText, slotText, returnText, payNames, payChips, feeText, refsSheet } from '../core.js?v=50';
+import { gmaps } from '../map.js?v=50';
 
 chrome({ tab: 'orders', search: false });
 const app = $('#app');
@@ -48,7 +48,7 @@ async function load(quiet = false) {
 function stages() {
   const pick = O.fulfillment === 'pickup';
   const list = [
-    ['new', 'طلب جديد', `وصل للمتجر ${ago(O.created_at)}`],
+    ['new', 'طلب جديد', O.status === 'new' && O.proposal_status === 'pending' ? 'ينتظر ردك على التعديل' : `وصل للمتجر ${ago(O.created_at)}`],
     ['confirmed', 'مؤكد', O.due_at ? `الموعد: ${whenAr(O.due_at)}` : 'المتجر يأكد ويحدد الموعد'],
     ['preparing', 'قيد التحضير', 'المتجر يجهز طلبك'],
     ['ready', pick ? 'جاهز للاستلام' : 'جاهز', pick ? 'تقدر تستلمه من الموقع تحت' : 'نجهزه للتوصيل'],
@@ -95,11 +95,11 @@ function render() {
 <div class="statusband ${head}">
   <span class="small" style="color:#CFE0D6">طلب ${esc(O.number)} · ${esc(O.store.name)}</span>
   <h1 style="font-size:22px;margin:0;color:inherit">${st[0]}</h1>
-  <span class="small" style="color:#E3EEE8;line-height:1.7">${O.status === 'new' ? (O.opens_at && new Date(O.opens_at) > Date.now() ? `المتجر مسكّر الحين ويفتح ${whenAr(O.opens_at)}. المتجر يرد عليك بعدها، ومهلة الـ 24 ساعة تبدأ من وقت الفتح.` : 'ينتظر تأكيد المتجر. إذا ما رد خلال 24 ساعة ينلغي تلقائياً.') : O.due_at && !bad && O.status !== 'delivered' ? 'الموعد المتفق عليه: ' + whenAr(O.due_at) : O.status === 'delivered' ? 'نتمنى إن الطلب عجبك' : esc(O.reason || '')}${O.earliest_date && O.status === 'new' ? `<br>أقرب موعد ممكن: ${dayAr(O.earliest_date)}` : ''}</span>
+  <span class="small" style="color:#E3EEE8;line-height:1.7">${O.status === 'new' ? (!pend && O.opens_at && new Date(O.opens_at) > Date.now() ? `المتجر مسكّر الحين ويفتح ${whenAr(O.opens_at)}. المتجر يرد عليك بعدها، ومهلة الـ 24 ساعة تبدأ من وقت الفتح.` : pend ? 'المتجر اقترح تعديل وينتظر ردك أنت. رد عليه تحت عشان يكمل طلبك.' : 'ينتظر تأكيد المتجر. إذا ما رد خلال 24 ساعة ينلغي تلقائياً.') : O.due_at && !bad && O.status !== 'delivered' ? 'الموعد المتفق عليه: ' + whenAr(O.due_at) : O.status === 'delivered' ? 'نتمنى إن الطلب عجبك' : esc(O.reason || '')}${O.earliest_date && O.status === 'new' ? `<br>أقرب موعد ممكن: ${dayAr(O.earliest_date)}` : ''}</span>
 </div>
 
-${pend ? `<div class="card pad col" style="gap:10px;border:2px solid var(--gold)"><b class="h3">${ic('alert', 18)} المتجر يقترح تعديل</b><p style="margin:0;line-height:1.8">${esc(O.proposal.note)}</p>${O.proposal.total != null ? `<div class="kv"><span>المجموع الجديد</span><b class="num">${money(O.proposal.total)}</b></div>` : ''}
-${O.can_act ? '<div class="g sm-2" style="gap:8px"><button class="btn btn-p" id="pAcc">أوافق على التعديل</button><button class="btn btn-l" id="pRej">ما أوافق، أبي طلبي مثل ما هو</button></div>' : O.store.whatsapp ? `<a class="btn btn-wa" href="${waLink(O.store.whatsapp, `السلام عليكم، موافق على التعديل على طلبي رقم ${O.number}${O.proposal.total != null ? `، والمجموع الجديد ${O.proposal.total} درهم` : ''}.`)}" target="_blank" rel="noopener">${ic('wa', 18)} موافق، أبلغ المتجر على الواتساب</a>` : ''}
+${pend ? `<div class="card pad col" style="gap:10px;border:2px solid var(--gold)"><b class="h3">${ic('alert', 18)} المتجر يقترح تعديل</b><p style="margin:0;line-height:1.8">${esc(O.proposal.note)}</p>${O.proposal.total != null ? `<div class="kv"><span>المنتجات بعد التعديل</span><b class="num">${money(O.proposal.total)}</b></div>${O.fulfillment === 'delivery' ? `<div class="kv"><span>التوصيل</span><span class="num">${feeText(O.fee)}</span></div>` : ''}<div class="kv tot"><span>الإجمالي الجديد</span><b class="num">${money(Number(O.proposal.total) + Number(O.fee || 0))}${O.fee == null && O.fulfillment === 'delivery' ? ' + التوصيل' : ''}</b></div>` : ''}
+${O.can_act ? '<div class="g sm-2" style="gap:8px"><button class="btn btn-p" id="pAcc">أوافق على التعديل</button><button class="btn btn-l" id="pRej">ما أوافق، أبي طلبي مثل ما هو</button></div>' : O.store.whatsapp ? `<a class="btn btn-wa" href="${waLink(O.store.whatsapp, `السلام عليكم، موافق على التعديل على طلبي رقم ${O.number}${O.proposal.total != null ? `، والإجمالي الجديد ${Number(O.proposal.total) + Number(O.fee || 0)} درهم` : ''}.`)}" target="_blank" rel="noopener">${ic('wa', 18)} موافق، أبلغ المتجر على الواتساب</a>` : ''}
 ${O.can_cancel && O.can_act ? '<button class="link small" id="pCan" style="align-self:center;color:var(--bad)">أبي ألغي الطلب كله</button>' : ''}</div>` : ''}
 ${!O.can_act && !bad ? `<div class="note n-info small">${ic('lock', 14)} هذا الرابط للمشاهدة. عشان توافق أو تعدل أو تلغي، افتحه من الجهاز اللي طلبت منه، أو <a href="/login?next=${encodeURIComponent('/track?t=' + token)}"><b>ادخل بحسابك</b></a> إذا طلبت وأنت داخل.</div>` : ''}
 ${O.proposal_status === 'accepted' && O.proposal?.by === 'store' && !bad ? `<div class="note n-info small">${ic('check', 14)} المتجر سجّل إنك وافقت على التعديل${O.proposal.total != null ? ` (المجموع ${money(O.proposal.total)})` : ''}. إذا ما وافقت، كلمه أو افتح مشكلة.</div>` : ''}
@@ -161,7 +161,7 @@ ${bad ? '' : `<div class="col" style="gap:6px;border-top:1px solid #EFEBE4;paddi
   const rb = $('#retBtn'); if (rb) rb.onclick = async () => {
     const R = await myRole().catch(() => null);
     if (!R) { if (await confirmBox('الإرجاع يحتاج حساب عشان نتابعه معك. تسوي حساب أو تدخل الحين؟ طلبك بينربط بحسابك بروحه.', 'دخول أو حساب جديد')) location.href = '/login?next=' + encodeURIComponent('/track?t=' + token); return; }
-    const s = sheet('طلب إرجاع', `<form class="col" style="gap:12px" id="rf"><p class="small muted" style="margin:0">اختر اللي تبي ترجّعه وكميته.</p>${O.items.map((i, k) => `<div class="row between" style="gap:8px"><span class="small grow">${esc(i.name)}${i.opt ? ' (' + esc(i.opt) + ')' : ''}${i.price != null ? ' · ' + money(i.price) : ''}</span><select class="input" data-rq="${k}" style="width:84px">${Array.from({ length: (i.qty || 1) + 1 }, (_, n) => `<option value="${n}">${n}</option>`).join('')}</select></div>`).join('')}
+    const s = sheet('طلب إرجاع', `<form class="col" style="gap:12px" id="rf"><p class="small muted" style="margin:0">اختر اللي تبي ترجّعه وكميته. المبلغ ينحسب من السعر المتفق عليه، وما يزيد عن اللي دفعته.</p>${O.items.map((i, k) => `<div class="row between" style="gap:8px"><span class="small grow">${esc(i.name)}${i.opt ? ' (' + esc(i.opt) + ')' : ''}${i.price != null ? ' · ' + money(i.price) : ''}</span><select class="input" data-rq="${k}" style="width:84px">${Array.from({ length: (i.qty || 1) + 1 }, (_, n) => `<option value="${n}">${n}</option>`).join('')}</select></div>`).join('')}
 <div class="field"><label class="label" for="rr">السبب</label><input class="input" id="rr" maxlength="300" required placeholder="مثال: المقاس ما ناسبني"></div><div class="err" id="re"></div><button class="btn btn-p btn-block">أرسل طلب الإرجاع</button></form>`);
     $('#rf', s.body).onsubmit = async e => {
       e.preventDefault();

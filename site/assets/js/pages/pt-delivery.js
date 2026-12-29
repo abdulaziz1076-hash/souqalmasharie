@@ -1,7 +1,7 @@
 // لوحة شركة التوصيل: الطلبات، السايقين، الأسعار، والحساب مع المتاجر
-import { sb, $, $$, esc, ic, money, n, ago, dateAr, dayAr, whenAr, toast, sheet, confirmBox, busy, errMsg, waLink, normPhone, localPhone, copy, siteUrl, countAr, REGIONS, regionName, slotText, parseNum, SHIP_ST } from '../core.js?v=49';
-import { gmaps } from '../map.js?v=49';
-import { reasonSheet, doneSheet, kpi, empty, emChips, safe, saveExcel } from './pt-ui.js?v=49';
+import { sb, $, $$, esc, ic, money, n, ago, dateAr, dayAr, whenAr, toast, sheet, confirmBox, busy, errMsg, waLink, normPhone, localPhone, copy, siteUrl, countAr, REGIONS, regionName, slotText, parseNum, SHIP_ST } from '../core.js?v=50';
+import { gmaps } from '../map.js?v=50';
+import { fixSheet, reasonSheet, doneSheet, kpi, empty, emChips, safe, saveExcel } from './pt-ui.js?v=50';
 
 let X, tab = 'new', q = '', DRV = null;
 const H = (...a) => X.H(...a), CUR = () => X.CUR(), has = p => X.has(p);
@@ -40,9 +40,9 @@ function card(h) {
   const B = (a, t, k = 'btn-l') => `<button class="btn ${k}" data-a="${a}" data-h="${h.id}">${t}</button>`;
   const pick = s.lat ? gmaps(s.lat, s.lng) : '';
   const acts = { sent: `<div class="g sm-2" style="gap:8px">${B('accept', ic('check', 18) + ' نقبل الطلب', 'btn-p')}${B('reject', 'نعتذر', 'btn-bad')}</div>`,
-    accepted: `${h.driver ? '' : B('driver', ic('user', 18) + ' حدد السايق', 'btn-p btn-block')}<div class="g sm-2" style="gap:8px">${B('picked', 'استلمناه من المتجر', h.driver ? 'btn-p' : 'btn-l')}${B('reject', 'نعتذر', 'btn-bad')}</div>`,
+    accepted: `${h.pending ? '<div class="note n-warn small">المتجر يعدّل الطلب وينتظر موافقة العميل. لا تستلمونه للحين، والمبلغ يمكن يتغير.</div>' : ''}${h.driver ? '' : B('driver', ic('user', 18) + ' حدد السايق', 'btn-p btn-block')}<div class="g sm-2" style="gap:8px">${h.pending ? '' : B('picked', 'استلمناه من المتجر', h.driver ? 'btn-p' : 'btn-l')}${B('reject', 'نعتذر', 'btn-bad')}</div>`,
     picked: `<div class="g sm-2" style="gap:8px">${B('delivered', ic('check', 18) + ' تسلّم', 'btn-p')}${B('failed', 'ما تسلّم', 'btn-bad')}</div>`,
-    failed: `<div class="g sm-2" style="gap:8px">${B('picked', 'نحاول مرة ثانية', 'btn-p')}${B('returned', 'رجعناه للمتجر')}</div>` }[h.status] || '';
+    failed: `<div class="g sm-2" style="gap:8px">${B('picked', 'نحاول مرة ثانية', 'btn-p')}${B('returned', 'رجعناه للمتجر')}</div>` }[h.status] || (h.can_fix ? B('fix', ic('edit', 16) + ' المبلغ غلط؟ صحّحه', 'btn-l btn-block') : '');
   return `<article class="card ocard"><div class="oh"><b class="num" style="font-size:16px">${esc(h.number)}</b><span class="badge ${c}">${l}</span>${h.status === 'accepted' && !['ready', 'out'].includes(h.order_status) ? '<span class="badge b-warn">المتجر يجهزه</span>' : h.status === 'accepted' ? '<span class="badge b-ok">جاهز للاستلام</span>' : ''}<span class="grow"></span><span class="small muted">${ago(h.closed_at || h.sent_at)}</span></div>
 <div class="ob">
 <div class="kv"><span>${ic('store', 15)} من</span><span><b>${esc(s.name)}</b> · ${esc([s.area, s.emirate].filter(Boolean).join('، '))}</span></div>
@@ -53,11 +53,13 @@ ${['delivered', 'returned', 'rejected', 'cancelled'].includes(h.status) ? '' : `
 <div class="kv"><span>أجرة التوصيل</span><b class="num">${money(h.price)}</b></div>
 ${cu && !['delivered', 'returned'].includes(h.status) ? `<div class="kv"><span>${ic('user', 15)} العميل</span><span>${esc(cu.name || '')} · <a href="tel:+${esc(cu.phone)}" dir="ltr">${esc(localPhone(cu.phone))}</a></span></div>` : ''}
 ${h.note ? `<div class="note n-info small">${ic('edit', 13)} ${esc(h.note)}</div>` : ''}${h.reason ? `<div class="note ${h.status === 'failed' ? 'n-warn' : 'n-bad'} small">${esc(h.reason)}</div>` : ''}
-${h.driver && !['rejected', 'cancelled'].includes(h.status) ? `<div class="card row" style="padding:10px 12px;gap:10px;box-shadow:none;background:var(--cream)">${ic('truck', 18)}<span class="grow small">السايق: <b>${esc(h.driver)}</b></span>${h.key ? `<button class="link small" data-a="driver" data-h="${h.id}">غيّره</button><button class="btn btn-wa btn-sm" data-a="wa" data-h="${h.id}">${ic('wa', 15)} أرسل الرابط</button>` : ''}</div>` : ''}
+${fixLog(h)}${h.driver && !['rejected', 'cancelled'].includes(h.status) ? `<div class="card row" style="padding:10px 12px;gap:10px;box-shadow:none;background:var(--cream)">${ic('truck', 18)}<span class="grow small">السايق: <b>${esc(h.driver)}</b></span>${h.key ? `<button class="link small" data-a="driver" data-h="${h.id}">غيّره</button><button class="btn btn-wa btn-sm" data-a="wa" data-h="${h.id}">${ic('wa', 15)} أرسل الرابط</button>` : ''}</div>` : ''}
 ${acts}
 ${cu && ['accepted', 'picked', 'failed'].includes(h.status) ? `<div class="row wrapx" style="gap:14px">${pick ? `<a class="small" href="${esc(pick)}" target="_blank" rel="noopener">${ic('pin', 14)} موقع المتجر</a>` : ''}${safe(cu.location) ? `<a class="small" href="${esc(cu.location)}" target="_blank" rel="noopener">${ic('pin', 14)} موقع العميل</a>` : ''}${s.phone ? `<a class="small" href="${waLink(s.phone, `السلام عليكم، بخصوص توصيل الطلب ${h.number}`)}" target="_blank" rel="noopener">${ic('wa', 14)} كلّم المتجر</a>` : ''}</div>` : ''}
 </div></article>`;
 }
+const fixLog = h => (h.fixes || []).map(x => `<span class="tiny muted">تصحح المبلغ من ${money(x.from || 0)} إلى ${money(x.to)} · ${esc(x.by || '')} · ${dateAr(x.at)} · ${esc(x.why)}</span>`).join('');
+const fix = (h, after) => fixSheet(h, async (v, t) => { const { error } = await sb.rpc('ship_fix', { p_id: h.id, p_amount: v, p_reason: t }); if (error) return errMsg(error); toast('تصحح المبلغ، ووصل المتجر تنبيه'); await X.reload(); after(); });
 async function run(h, a, p = {}) {
   const { error } = await sb.rpc('ship_act', { p_id: h.id, p_action: a, p });
   if (error) { if (/bad_transition|not_allowed/.test(error.message)) { $$('.ovl').forEach(x => x.remove()); document.body.style.overflow = ''; vShip(); } toast(errMsg(error), true); return false; }
@@ -67,6 +69,7 @@ async function run(h, a, p = {}) {
 const drvMsg = h => `${h.driver}، عندك توصيل ${h.number} من ${h.store.name} إلى ${regionName(h.region)}.\nالتفاصيل والموقع هني، واضغط بعد كل خطوة:\n${drvUrl(h)}`;
 async function act(h, a, btn) {
   if (!h) return;
+  if (a === 'fix') return fix(h, vShip);
   if (a === 'wa') return open(waLink(h.driver_phone, drvMsg(h)), '_blank', 'noopener');
   if (a === 'accept') { busy(btn, true); const ok = await run(h, 'accept'); busy(btn, false); if (ok) { toast('قبلتوا الطلب، ووصل المتجر تنبيه'); tab = 'live'; vShip(); } return; }
   if (a === 'picked') { if (!await confirmBox(h.status === 'failed' ? 'بتحاولون مرة ثانية؟ العميل يوصله تنبيه إن الطلب في الطريق.' : 'استلمتوا الطلب من المتجر؟ العميل يوصله تنبيه إنه في الطريق.', 'نعم')) return; busy(btn, true); const ok = await run(h, 'picked'); busy(btn, false); if (ok) vShip(); return; }
@@ -139,9 +142,10 @@ async function vMoney() {
 <div class="note n-info small" style="margin-bottom:14px">سوق المشاريع ما يستلم أي مبلغ. حوّلوا للمتجر مباشرة، وسجّلوها هني عشان يأكد ويتقفل الحساب.</div>
 <div class="col" style="gap:12px">${D.stores.length ? D.stores.map((s, i) => `<article class="card pad col" style="gap:8px"><div class="row between wrapx"><b>${esc(s.name)}</b><b class="num" style="color:${s.net >= 0 ? 'var(--g)' : '#8A6510'}">${s.net >= 0 ? 'عليكم' : 'لكم'} ${money(Math.abs(s.net))}</b></div>
 <span class="small muted">${countAr(s.n, 'طلب')} · حصّلتوا ${money(s.collected)} · أجرتكم ${money(s.charge)}</span>
-<details><summary class="small">التفاصيل</summary><div class="col" style="gap:0;margin-top:6px">${s.list.map(x => `<div class="row between small" style="padding:7px 0;border-top:1px dashed var(--line)"><span>${esc(x.number)}${x.status === 'returned' ? ' · رجع' : ''} <span class="tiny muted">${dateAr(x.at)}</span></span><span class="num">${n(x.collected)} − ${n(x.charge)}</span></div>`).join('')}</div></details>
+<details><summary class="small">التفاصيل</summary><div class="col" style="gap:0;margin-top:6px">${s.list.map(x => `<div class="row between small" style="padding:7px 0;border-top:1px dashed var(--line)"><span>${esc(x.number)}${x.status === 'returned' ? ' · رجع' : ''} <span class="tiny muted">${dateAr(x.at)}</span></span><span class="row" style="gap:10px"><span class="num">${n(x.collected)} − ${n(x.charge)}</span>${x.id && x.status === 'delivered' ? `<button class="link small" data-fx="${x.id}">صحّح</button>` : ''}</span></div>${fixLog(x)}`).join('')}</div></details>
 <div class="row wrapx" style="gap:8px"><button class="btn btn-l btn-sm" data-x="${i}" aria-label="نزّل كشف ${esc(s.name)}">${ic('download', 15)} كشف</button><button class="btn btn-p btn-sm" data-s="${s.id}">${s.net >= 0 ? 'سجّل إنكم حولتوا' : 'سجّل إنكم استلمتوا'}</button>${s.phone ? `<a class="btn btn-wa btn-sm" href="${waLink(s.phone, `السلام عليكم، من ${X.P.name}. حساب التوصيل: ${s.net >= 0 ? 'لكم عندنا' : 'لنا عندكم'} ${Math.abs(s.net)} درهم عن ${s.n} طلبات.`)}" target="_blank" rel="noopener">${ic('wa', 15)} كلّمه</a>` : ''}</div></article>`).join('') : '<div class="card empty"><b>الحسابات مقفولة</b>أول ما يتسلّم طلب جديد يطلع حسابه هني.</div>'}</div>
 ${D.settles.length ? `<h2 class="h3" style="margin:20px 0 10px">السجل</h2><div class="card pad col" style="gap:0">${D.settles.map(t => `<div class="col" style="gap:3px;padding:10px 0;border-top:1px solid var(--line)"><div class="row between wrapx small"><span><b>${esc(t.store || 'متجر')}</b> · ${t.amount >= 0 ? 'حولتوا' : 'استلمتوا'} <b class="num">${money(Math.abs(t.amount))}</b> · ${esc(t.method)}</span><span class="badge ${SET_ST[t.status][1]}">${SET_ST[t.status][0]}</span></div><span class="tiny muted">${dateAr(t.at)} · ${countAr(t.n, 'طلب')}${t.note ? ' · ' + esc(t.note) : ''}</span>${t.reply ? `<span class="small" style="color:var(--bad)">${esc(t.reply)}</span>` : ''}</div>`).join('')}</div>` : ''}`;
+  $$('[data-fx]').forEach(b => b.onclick = () => fix(D.stores.flatMap(s => s.list).find(x => x.id === b.dataset.fx), vMoney));
   $$('[data-x]').forEach(b => b.onclick = () => { const s = D.stores[+b.dataset.x]; saveExcel(`كشف ${s.name}`, [['الكشف', [['الطلب', 'التاريخ', 'الحالة', 'حصّل السايق', 'أجرة التوصيل', 'الصافي'], ...s.list.map(x => [x.number, x.at.slice(0, 10), SHIP_ST[x.status][0], x.collected, x.charge, x.collected - x.charge]), ['الإجمالي', '', '', s.collected, s.charge, s.net]]]]); });
   $$('[data-s]').forEach(b => b.onclick = () => {
     const st = D.stores.find(x => x.id == b.dataset.s), g = st.net >= 0;

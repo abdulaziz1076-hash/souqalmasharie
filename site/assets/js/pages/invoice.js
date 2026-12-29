@@ -1,4 +1,4 @@
-import { sb, $, $$, esc, ic, qs, money, errMsg, setTitle, localPhone, storeUrl, share, CONFIGURED, payNames } from '../core.js?v=49';
+import { sb, $, $$, esc, ic, qs, money, errMsg, setTitle, localPhone, storeUrl, share, CONFIGURED, payNames, invDue } from '../core.js?v=50';
 // الفاتورة: 4 مقاسات (رول 58 و 80 ملم، A5، A4) بهوية المتجر. تنفتح من رابط الطلب أو رابط الفاتورة اليدوية
 const app = $('#app');
 const token = qs('t'), demo = qs('demo');
@@ -37,7 +37,7 @@ async function draw() {
   const color = /^#[0-9a-f]{6}$/i.test(p.color || '') ? p.color : '#0F3D2E';
   const [r, g, b] = [1, 3, 5].map(i => parseInt(color.slice(i, i + 2), 16)), ink = (r * 299 + g * 587 + b * 114) / 1000 > 150 ? '#1b1b1b' : '#fff';
   const name = full ? 'فاتورة ضريبية' : tax ? 'فاتورة ضريبية مبسطة' : 'فاتورة', en = full ? 'Tax Invoice' : tax ? 'Simplified Tax Invoice' : 'Invoice';
-  const refunded = (v.returns || []).reduce((a, x) => a + Number(x.amount || 0), 0), due = r2(v.total - v.paid);
+  const sumR = k => (v.returns || []).reduce((a, x) => a + Number(x[k] ?? x.amount ?? 0), 0), refunded = sumR('amount'), back = sumR('value'), due = invDue(v);
   const state = v.status === 'void' ? ['ملغاة', '#A32020'] : v.status === 'error' ? ['قيد المراجعة', '#8A6510'] : due <= 0.009 ? ['مدفوعة', '#1D6B43'] : v.paid > 0 ? ['مدفوعة جزئياً', '#8A6510'] : ['غير مدفوعة', '#A32020'];
   const seller = tax ? (v.seller_name || s.name) : s.name, url = s.slug ? storeUrl(s.slug) : '';
   const contact = [s.whatsapp && localPhone(s.whatsapp), s.instagram && '@' + String(s.instagram).replace(/^@/, '')].filter(Boolean);
@@ -46,7 +46,7 @@ async function draw() {
   setTitle(`${name} ${v.number} · ${s.name || ''}`);
   const sums = [['المنتجات', m(v.subtotal)], Number(v.discount) ? ['الخصم', m(-v.discount)] : 0, Number(v.fee) ? ['التوصيل', m(v.fee)] : 0,
     tax ? ['المجموع بدون الضريبة', m(v.total - v.vat_amount)] : 0, tax ? [`ضريبة القيمة المضافة ${rate}%`, m(v.vat_amount)] : 0].filter(Boolean);
-  const after = [refunded ? ['مرتجع (رجع للعميل)', m(-refunded)] : 0, v.status === 'void' ? 0 : ['المدفوع' + (v.methods?.length ? ` (${v.methods.map(esc).join('، ')})` : ''), m(v.paid || 0)], v.status !== 'void' && due > 0.009 ? ['الباقي على العميل', m(due), 1] : 0, v.status !== 'void' && due > 0.009 && payNames(s).length ? ['طرق الدفع', payNames(s).join('، ')] : 0, v.status !== 'void' && due > 0.009 && v.due_date ? ['موعد السداد', dOnly(v.due_date)] : 0].filter(Boolean);
+  const after = [back ? ['قيمة المرتجع', m(-back)] : 0, v.status === 'void' ? 0 : ['المدفوع' + (v.methods?.length ? ` (${v.methods.map(esc).join('، ')})` : ''), m(v.paid || 0)], refunded ? ['رجع للعميل', m(-refunded)] : 0, v.status !== 'void' && due > 0.009 ? ['الباقي على العميل', m(due), 1] : 0, v.status !== 'void' && due > 0.009 && payNames(s).length ? ['طرق الدفع', payNames(s).join('، ')] : 0, v.status !== 'void' && due > 0.009 && v.due_date ? ['موعد السداد', dOnly(v.due_date)] : 0].filter(Boolean);
   const meta = [['رقم الفاتورة', v.number], ['تاريخ الإصدار', dOnly(v.issued_at)], v.supply_date && v.supply_date !== new Date(new Date(v.issued_at).getTime() + 4 * 36e5).toISOString().slice(0, 10) ? ['تاريخ البيع', dOnly(v.supply_date)] : 0,
     v.order_number ? ['رقم الطلب', v.order_number] : 0, v.source === 'manual' ? ['نقطة البيع', v.channel] : 0].filter(Boolean);
   const cust = v.customer_name || 'عميل نقدي';

@@ -1,6 +1,6 @@
 // لوحة الشريك: نفس الهيكل لكل الأنواع، وأقسامها حسب نوع الشريك
-import { sb, $, $$, esc, ic, ago, toast, sheet, busy, errMsg, waLink, normPhone, localPhone, brand, logout as doLogout, myRole, setTitle, CONFIGURED, pushCard, ding, parseNum, SUPPORT_WHATSAPP } from '../core.js?v=49';
-import { KINDS, pic, stars, emChips, field, empty } from './pt-ui.js?v=49';
+import { sb, $, $$, esc, ic, ago, toast, sheet, busy, errMsg, waLink, normPhone, localPhone, brand, logout as doLogout, myRole, setTitle, CONFIGURED, pushCard, ding, parseNum, SUPPORT_WHATSAPP } from '../core.js?v=50';
+import { KINDS, pic, stars, emChips, field, empty } from './pt-ui.js?v=50';
 
 const app = $('#app');
 let P, OWN = false, PERMS = null, C = { new: 0 }, V = {}, NAV = [], K = 'delivery';
@@ -34,7 +34,7 @@ async function boot() {
   if (error) return fail(esc(errMsg(error)));
   if (!data) { const r = await myRole(true).catch(() => null); return r?.store || r?.admin ? fail('هذا الحساب ما عنده لوحة شريك', false) : location.replace('/account'); }
   use(data); K = NAVS[P.kind] ? P.kind : 'delivery'; NAV = [...NAVS[K], ...TAIL];
-  try { V = (await import(`./${FILES[K]}.js?v=49`)).views(ctx); } catch (e) { console.error(e); return fail('ما قدرنا نفتح اللوحة. تأكد من الإنترنت.'); }
+  try { V = (await import(`./${FILES[K]}.js?v=50`)).views(ctx); } catch (e) { console.error(e); return fail('ما قدرنا نفتح اللوحة. تأكد من الإنترنت.'); }
   document.body.insertAdjacentHTML('afterbegin', `<header class="hdr"><div class="wrap"><div class="hdr-in">${brand('لوحة الشريك')}<span class="grow row" style="justify-content:flex-end;min-width:0;gap:10px"><b class="clamp1" style="font-size:15px">${esc(P.name)}</b></span></div></div></header>`);
   const L = NAV.filter(x => allow(x[0])), bn = L.slice(0, L.length > 4 ? 3 : 4), more = L.slice(bn.length);
   app.innerHTML = `<div class="wrap dash"><nav class="dnav" aria-label="أقسام اللوحة"><div class="pt-id">${pic(P.logo_url, KINDS[K][1], 44, 12)}<span class="col" style="gap:0;min-width:0"><b class="clamp1">${esc(P.name)}</b><span class="tiny muted">${KINDS[K][0]}</span></span></div>${L.map(([k, l, i]) => `<a href="#${k}" data-nav="${k}">${ic(i, 19)}<span>${l}</span>${k === BADGE[K] ? '<span class="dot" data-badge></span>' : ''}</a>`).join('')}<div class="hr" style="margin:8px 0"></div><a href="${help()}" target="_blank" rel="noopener">${ic('wa', 19)}<span>كلم الإدارة</span></a><a href="/account">${ic('user', 19)}<span>حسابي</span></a><button id="lo1">${ic('logout', 19)}<span>خروج</span></button></nav>
@@ -83,7 +83,7 @@ ${V.alerts?.() || ''}
   if (P.stars_n) { const { data } = await sb.rpc('partner_reviews'), el = $('#hRev'); if (el && data?.length) el.innerHTML = `<div class="card pad col" style="gap:0"><div class="row between"><b class="h3">تقييم المتاجر</b>${stars(P)}</div>${data.slice(0, 5).map(r => `<div class="pt-row"><span class="grow"><b class="small">${esc(r.store)}</b>${r.note ? `<br><span class="small muted">${esc(r.note)}</span>` : ''}</span><span class="small" style="white-space:nowrap">${'★'.repeat(r.stars)}<br><span class="tiny muted">${ago(r.at)}</span></span></div>`).join('')}</div>`; }
 }
 
-async function vStaff() { const X = await import('./dash-extra.js?v=49'); X.init({}); await X.staffView('partner', H, P.name, K === 'courier' ? 'delivery' : K); }
+async function vStaff() { const X = await import('./dash-extra.js?v=50'); X.init({}); await X.staffView('partner', H, P.name, K === 'courier' ? 'delivery' : K); }
 
 // ---------- بيانات الشريك ----------
 async function vInfo() {
@@ -97,7 +97,7 @@ ${K === 'accountant' ? field('pf', 'أتعابك الشهرية تبدأ من (�
 ${dl ? '' : `<fieldset class="card pad col" style="gap:10px;border:1px solid var(--line);margin:0"><legend class="sr">الإمارات</legend><b class="h3">الإمارات اللي تخدمها</b><span class="hint" style="margin-top:-6px">إذا ما اخترت شي، كل الإمارات.</span>${emChips(P.emirates)}</fieldset>`}
 <div class="card pad"><b class="h3">التواصل</b><div class="g sm-1 md-2" style="gap:12px;margin-top:10px">${field('wa', 'واتساب', localPhone(P.whatsapp), 'inputmode="tel" dir="ltr" style="text-align:right" placeholder="05xxxxxxxx"')}${field('ph', 'هاتف (اختياري)', P.phone, 'inputmode="tel" dir="ltr" style="text-align:right" maxlength="20"')}${field('ws', 'الموقع (اختياري)', P.website, 'dir="ltr" maxlength="120"')}${field('ig', 'انستقرام (اختياري)', P.instagram, 'dir="ltr" maxlength="60"')}</div></div>
 <div class="err" id="ne" role="alert"></div><button class="btn btn-p">احفظ</button></form>`;
-  $('#lgf').onchange = async e => { const f = e.target.files[0]; if (!f) return; const lb = $('label[for=lgf]'); lb.textContent = 'نرفع الشعار…'; try { const { uploadImage } = await import('../image.js?v=49'); logo = await uploadImage('pt' + P.id, f, { folder: 'l', max: 400, thumb: 0, square: true }); $('#lg').innerHTML = pic(logo, 'image', 72, 18); lb.textContent = 'جاهز، اضغط احفظ'; } catch (er) { lb.textContent = 'أضف الشعار'; toast(errMsg(er), true); } };
+  $('#lgf').onchange = async e => { const f = e.target.files[0]; if (!f) return; const lb = $('label[for=lgf]'); lb.textContent = 'نرفع الشعار…'; try { const { uploadImage } = await import('../image.js?v=50'); logo = await uploadImage('pt' + P.id, f, { folder: 'l', max: 400, thumb: 0, square: true }); $('#lg').innerHTML = pic(logo, 'image', 72, 18); lb.textContent = 'جاهز، اضغط احفظ'; } catch (er) { lb.textContent = 'أضف الشعار'; toast(errMsg(er), true); } };
   $('#nf').onsubmit = async e => {
     e.preventDefault(); const er = m => { $('#ne').textContent = m; }; er('');
     const v = x => $(x)?.value.trim() ?? '', wa = v('#wa') ? normPhone(v('#wa')) : '', pf = parseNum(v('#pf'));

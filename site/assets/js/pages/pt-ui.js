@@ -1,5 +1,5 @@
 // أجزاء مشتركة بين لوحات الشركاء ولوحة المتجر
-import { $, $$, esc, ic, sheet, confirmBox, busy, parseNum, toast, money, EMIRATES } from '../core.js?v=49';
+import { $, $$, esc, ic, sheet, confirmBox, busy, parseNum, toast, money, EMIRATES } from '../core.js?v=50';
 
 export const KINDS = { delivery: ['شركة توصيل', 'truck'], courier: ['مندوب مستقل', 'truck'], accountant: ['محاسب مستقل', 'chart'], supplier: ['مورد', 'box'], sponsor: ['شريك داعم', 'gift'] };
 export const Q_ST = { asked: ['ينتظر السعر', 'b-gold'], offered: ['وصل العرض', 'b-new'], accepted: ['يتجهز', 'b-new'], sent: ['في الطريق', 'b-ok'], done: ['تم الاستلام', 'b-ok'], rejected: ['المورد اعتذر', 'b-bad'], declined: ['ما ناسب المتجر', 'b-bad'], cancelled: ['ملغي', 'b-bad'], expired: ['انتهت مدته', 'b-bad'] };
@@ -12,13 +12,23 @@ export const pic = (url, icon, size = 48, r = 14) => `<span class="pt-pic" style
 export const stars = p => p.stars_n ? `<span class="pt-stars">${ic('star', 13)} <b class="num">${(p.stars_sum / p.stars_n).toFixed(1)}</b> <span class="muted">(${p.stars_n})</span></span>` : '';
 export const empty = (t, d = '', a = '') => `<div class="card empty"><b>${t}</b>${d}${a ? `<div style="margin-top:14px">${a}</div>` : ''}</div>`;
 export const kpi = (l, v, s = '', h = '') => `<${h ? `a href="${h}"` : 'div'} class="card kpi pt-kpi"><span>${l}</span><b class="num">${v}</b>${s ? `<span class="tiny muted">${s}</span>` : ''}</${h ? 'a' : 'div'}>`;
-export const tabsH = (L, on, attr = 't') => `<div class="scroll-x pt-tabs" role="tablist">${L.map(([k, l, c]) => `<button class="chip${k === on ? ' on' : ''}" role="tab" aria-selected="${k === on}" data-${attr}="${k}">${l}${c ? `<b class="pt-n">${c}</b>` : ''}</button>`).join('')}</div>`;
+// العدد رمادي، والذهبي للي يحتاج رد. والتبويب المختار يكون ظاهر على الجوال
+const tabSee = () => $$('.pt-tabs').forEach(p => { const b = $('.on', p); if (b) p.scrollLeft += b.getBoundingClientRect().left + b.offsetWidth / 2 - p.getBoundingClientRect().left - p.clientWidth / 2; });
+export const tabsH = (L, on, attr = 't') => (setTimeout(tabSee), `<div class="scroll-x pt-tabs" role="tablist">${L.map(([k, l, c, hot]) => `<button class="chip${k === on ? ' on' : ''}" role="tab" aria-selected="${k === on}" data-${attr}="${k}">${l}${c ? `<b class="pt-n${hot ? '' : ' q'}">${c}</b>` : ''}</button>`).join('')}</div>`);
 export const emChips = (sel = []) => `<div class="row wrapx" style="gap:8px">${EMIRATES.map(e => `<label class="chip" style="cursor:pointer"><input type="checkbox" data-e value="${e}" ${sel.includes(e) ? 'checked' : ''} style="accent-color:var(--g)"> ${e}</label>`).join('')}</div>`;
 export const field = (id, l, v = '', a = '', hint = '') => `<div class="field"><label class="label" for="${id}">${l}</label><input class="input" id="${id}" value="${esc(v ?? '')}" ${a}>${hint ? `<span class="hint">${hint}</span>` : ''}</div>`;
 export const safe = u => /^https:\/\//.test(u || '') ? u : '';
 export const site = u => !u ? '' : /^https?:\/\//.test(u) ? u : 'https://' + u;
 export const lineTotal = l => l.price == null ? null : Math.round(l.price * l.qty * 100) / 100;
 
+// تصحيح مبلغ السايق بعد التسليم
+export function fixSheet(h, done) {
+  const s = sheet('تصحيح مبلغ ' + h.number, `<form class="col" id="fxf" style="gap:12px" novalidate><div class="note n-info small">مسجل الحين <b class="num">${money(h.collected || 0)}</b>. التصحيح ينحفظ في السجل، ويوصل المتجر تنبيه.</div><div class="field"><label class="label" for="fxa">كم حصّل السايق فعلاً؟ (درهم)</label><input class="input" id="fxa" inputmode="decimal"></div><div class="field"><label class="label" for="fxr">وش سبب التصحيح؟</label><input class="input" id="fxr" maxlength="200" placeholder="مثال: السايق كتب الرقم غلط"></div><div class="err" id="fxe" role="alert"></div><button class="btn btn-p">صحّح المبلغ</button></form>`);
+  $('#fxf', s.body).onsubmit = async e => {
+    e.preventDefault(); const er = $('#fxe', s.body), v = parseNum($('#fxa', s.body).value), t = $('#fxr', s.body).value.trim(); if (!(v >= 0)) return er.textContent = 'اكتب المبلغ رقم'; if (t.length < 3) return er.textContent = 'اكتب السبب';
+    busy(e.submitter, true); const m = await done(v, t); busy(e.submitter, false); if (m) er.textContent = m; else s.close();
+  };
+}
 export function reasonSheet([title, opts, , hint], val, done) {
   const s = sheet(title, `<form class="col" id="rf" style="gap:12px" novalidate><div class="row wrapx" style="gap:6px">${opts.map(o => `<button type="button" class="chip" data-o>${o}</button>`).join('')}</div><div class="field"><label class="label" for="rt">السبب</label><input class="input" id="rt" maxlength="200" value="${esc(val || '')}">${hint ? `<span class="hint">${hint}</span>` : ''}</div><div class="err" id="re" role="alert"></div><button class="btn btn-p">أكد</button></form>`);
   $$('[data-o]', s.body).forEach(b => b.onclick = () => $('#rt', s.body).value = b.textContent);
