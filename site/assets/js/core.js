@@ -1,6 +1,6 @@
 // سوق المشاريع — الأساسيات المشتركة لكل الصفحات (النسخة 2.1)
-import { createClient } from '../vendor/supabase.js?v=51';
-import * as CFG from './config.js?v=51';
+import { createClient } from '../vendor/supabase.js?v=52';
+import * as CFG from './config.js?v=52';
 const { SUPABASE_URL, SUPABASE_ANON_KEY, SUPPORT_WHATSAPP, SUPPORT_EMAIL, SITE_URL, ADSENSE_CLIENT, GOOGLE_LOGIN } = CFG;
 // أي شي ثانوي (إحصائيات، إعلانات، تخزين) ينتظر لين تخلص الصفحة، عشان ما يبطّئ أول فتحة
 export const later = (fn, ms = 1500) => { const go = () => setTimeout(() => (window.requestIdleCallback || setTimeout)(fn), ms); document.readyState === 'complete' ? go() : addEventListener('load', go, { once: true }); };
@@ -239,6 +239,7 @@ const ERR = {
   bad_qty: 'الكمية لازم رقم أكبر من صفر', driver_exists: 'هذا الجوال مسجل لسايق ثاني', wa_required: 'اكتب رقم الواتساب عشان المتاجر تقدر تتواصل معك', month_open: 'الشهر ما خلص للحين. راجعه بعد نهايته', acc_exists: 'متجرك عنده محاسب أو طلب مفتوح. أوقفه أول', own_partner: 'هذي لوحتك أنت، ما تقدر تتعامل مع نفسك',
   lines_required: 'اختر صنف واحد على الأقل', item_gone: 'فيه صنف ما عاد متوفر. افتح القائمة من جديد', days_required: 'اكتب مدة التجهيز بالأيام', price_required: 'اكتب سعر صنف واحد على الأقل', offer_expired: 'انتهت مدة العرض. اطلب سعر جديد', title_required: 'اكتب اسم البرنامج', about_required: 'اكتب تفاصيل أكثر',
   bad_link: 'الرابط لازم يبدأ بـ https://', code_required: 'اكتب كود الخصم', program_off: 'هذا البرنامج ما عاد مفتوح', program_full: 'اكتمل العدد في هذا البرنامج', joined: 'متجرك مسجل فيه من قبل', not_worked: 'التقييم بعد ما تتعامل معه', partner_kind: 'النوع ما يتغير بعد ما تنربط اللوحة',
+  over_cap: 'هذا الطلب فوق حدك اليومي', refunded_more: 'المبلغ أقل من اللي رجع للعميل. راجع المتجر قبل ما تصححه',
   over_collect: 'المبلغ أكبر من الباقي على العميل في هذا الطلب. راجع الرقم', proposal_wait: 'المتجر يعدّل الطلب وينتظر موافقة العميل. لا تستلمه لين يوافق', ship_settled: 'المبلغ داخل في تسوية. إذا المتجر اعترض عليها تقدر تصححه',
   stock_short: 'الكمية عندك ما تكفي هذا الطلب. زد الكمية، أو اقترح تعديل، أو اعتذر عنه', min_qty: 'الكمية أقل من الحد عند المورد', store_no_wa: 'هذا المتجر ما يستقبل طلبات للحين', contact_required: 'خل قناة تواصل وحدة على الأقل، عشان العميل يوصل لك',
   with_courier: 'الطلب مع شركة التوصيل، وهي اللي تقفله عند التسليم. إذا ما قفلته بعد 12 ساعة تقدر تقفله أنت', ship_exists: 'الطلب مرسل لشركة توصيل من قبل', partner_off: 'هذي الشركة ما تستقبل طلبات الحين. اختر غيرها',

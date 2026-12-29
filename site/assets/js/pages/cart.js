@@ -1,5 +1,5 @@
-import { sb, $, $$, esc, ic, chrome, money, moneyT, cart, toast, sheet, errMsg, busy, waLink, normPhone, localPhone, thumb, initial, siteUrl, track, MODES, FULFILL, ALLERGENS, myOrders, me, myRole, licBadge, CONFIGURED, exFor, kindOf, ABU, EMIRATES, regionName, emirateOf, feeFor, openInfo, deliveryDates, etaText, slotText, dayAr, payNames, payChips, canPickup, canDeliver, dlvUnset, feeText, pubRows, optPrice, optOk, dayFull, contactOf, copy, copyNow } from '../core.js?v=51';
-import { gmaps } from '../map.js?v=51';
+import { sb, $, $$, esc, ic, chrome, money, moneyT, cart, toast, sheet, errMsg, busy, waLink, normPhone, localPhone, thumb, initial, siteUrl, track, MODES, FULFILL, ALLERGENS, myOrders, me, myRole, licBadge, CONFIGURED, exFor, kindOf, ABU, EMIRATES, regionName, emirateOf, feeFor, openInfo, deliveryDates, etaText, slotText, dayAr, payNames, payChips, canPickup, canDeliver, dlvUnset, feeText, pubRows, optPrice, optOk, dayFull, contactOf, copy, copyNow } from '../core.js?v=52';
+import { gmaps } from '../map.js?v=52';
 
 chrome({ tab: 'cart', search: false });
 const app = $('#app');
@@ -61,7 +61,8 @@ function draw() {
   }
   const groups = {};
   items.forEach(i => (groups[i.store_id] ||= []).push(i));
-  const hasFood = items.some(i => (LIVE[i.id]?.allergens || []).length || ['food', 'care'].includes(kindOf(LIVE[i.id]?.category || STORES[i.store_id]?.category)));
+  // النص حسب القسم: أكل، عناية، عطور، أو عطارة
+  const KN = { care: 'منتج عناية', perfume: 'عطور', spices: 'عطارة' }, sens = [...new Set(items.map(i => { const c = LIVE[i.id]?.category || STORES[i.store_id]?.category; return kindOf(c) === 'food' ? 'أكل' : KN[c] || ((LIVE[i.id]?.allergens || []).length ? 'منتج فيه مسببات حساسية' : ''); }).filter(Boolean))];
   emFirst = true;
   const fs = Object.entries(groups).map(([sid, list]) => ({ s: STORES[sid], f: choiceOf(sid, STORES[sid]), list }));
   const anyDel = fs.some(g => g.f === 'delivery');
@@ -70,7 +71,7 @@ function draw() {
   app.innerHTML = `<div class="wrap" style="padding-top:18px">
 <h1 class="h2" style="margin-bottom:4px">السلة</h1>
 <p class="small muted" style="margin:0 0 14px">كل متجر يستلم طلبه لحاله، ويأكده ويحدد الموعد. الدفع مع المتجر مباشرة.</p>
-${hasFood ? `<div class="note n-warn small row" style="gap:10px;align-items:flex-start;margin-bottom:14px">${ic('alert', 18)}<span>في سلتك أكل. راجع المكونات والحساسية في صفحة كل منتج قبل ما ترسل، واكتب أي حساسية في الملاحظات.</span></div>` : ''}
+${sens.length ? `<div class="note n-warn small row" style="gap:10px;align-items:flex-start;margin-bottom:14px">${ic('alert', 18)}<span>في سلتك ${sens.join(' و')}. راجع المكونات والحساسية في صفحة كل منتج قبل ما ترسل، واكتب أي حساسية في الملاحظات.</span></div>` : ''}
 <div class="g side-l" style="gap:16px">
 <div class="col" style="gap:14px" id="groups">${Object.entries(groups).map(([sid, list]) => group(+sid, list)).join('')}</div>
 <aside class="col" style="gap:14px">
@@ -102,7 +103,7 @@ function bindRefs(sid) {
     const L = [...e.target.files]; e.target.value = ''; if (!L.length) return;
     if (L.length + refsOf(sid).length > 3) toast('الحد 3 صور لكل طلب', true);
     if (a) { a.disabled = true; $('span', a).textContent = 'نجهزها…'; }
-    const { compress } = await import('../image.js?v=51');
+    const { compress } = await import('../image.js?v=52');
     for (const file of L.slice(0, 3 - refsOf(sid).length)) {
       try { const { full } = await compress(file, { max: 1400, thumb: 0, limit: 450e3 }); refsOf(sid).push(await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(full); })); }
       catch (er) { toast(errMsg(er), true); }

@@ -1,1 +1,4 @@
 node_modules/
+
+tests/anon.txt
+__pycache__/

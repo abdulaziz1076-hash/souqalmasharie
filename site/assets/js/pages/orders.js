@@ -1,4 +1,4 @@
-import { sb, $, esc, ic, chrome, money, ago, myOrders, myRole, ORDER_STATUS, OPEN_STATUSES, skel, CONFIGURED } from '../core.js?v=51';
+import { sb, $, esc, ic, chrome, money, ago, myOrders, myRole, ORDER_STATUS, OPEN_STATUSES, skel, CONFIGURED } from '../core.js?v=52';
 
 chrome({ tab: 'orders', search: false });
 const app = $('#app');

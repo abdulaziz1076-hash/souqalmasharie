@@ -1,7 +1,7 @@
 // لوحة شركة التوصيل: الطلبات، السايقين، الأسعار، والحساب مع المتاجر
-import { sb, $, $$, esc, ic, money, n, ago, dateAr, dayAr, whenAr, toast, sheet, confirmBox, busy, errMsg, waLink, normPhone, localPhone, copy, siteUrl, countAr, REGIONS, regionName, slotText, parseNum, SHIP_ST } from '../core.js?v=51';
-import { gmaps } from '../map.js?v=51';
-import { fixSheet, reasonSheet, doneSheet, kpi, empty, emChips, safe, saveExcel } from './pt-ui.js?v=51';
+import { sb, $, $$, esc, ic, money, n, ago, dateAr, dayAr, whenAr, toast, sheet, confirmBox, busy, errMsg, waLink, normPhone, localPhone, copy, siteUrl, countAr, REGIONS, regionName, slotText, parseNum, SHIP_ST } from '../core.js?v=52';
+import { gmaps } from '../map.js?v=52';
+import { fixSheet, reasonSheet, doneSheet, kpi, empty, emChips, safe, saveExcel } from './pt-ui.js?v=52';
 
 let X, tab = 'new', q = '', DRV = null;
 const H = (...a) => X.H(...a), CUR = () => X.CUR(), has = p => X.has(p);

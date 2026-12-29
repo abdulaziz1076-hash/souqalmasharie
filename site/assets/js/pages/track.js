@@ -1,5 +1,5 @@
-import { sb, $, $$, esc, ic, chrome, qs, money, toast, sheet, errMsg, busy, waLink, normPhone, myOrders, me, ORDER_STATUS, FULFILL, CASE_KINDS, whenAr, dayAr, ago, stars, trackUrl, copy, confirmBox, setTitle, CONFIGURED, PUSH, RET_STATUS, myRole, planText, slotText, returnText, payNames, payChips, feeText, refsSheet, contactOf } from '../core.js?v=51';
-import { gmaps } from '../map.js?v=51';
+import { sb, $, $$, esc, ic, chrome, qs, money, toast, sheet, errMsg, busy, waLink, normPhone, myOrders, me, ORDER_STATUS, FULFILL, CASE_KINDS, whenAr, dayAr, ago, stars, trackUrl, copy, confirmBox, setTitle, CONFIGURED, PUSH, RET_STATUS, myRole, planText, slotText, returnText, payNames, payChips, feeText, refsSheet, contactOf } from '../core.js?v=52';
+import { gmaps } from '../map.js?v=52';
 
 chrome({ tab: 'orders', search: false });
 const app = $('#app');
@@ -161,7 +161,7 @@ ${bad ? '' : `<div class="col" style="gap:6px;border-top:1px solid #EFEBE4;paddi
   const rb = $('#retBtn'); if (rb) rb.onclick = async () => {
     const R = await myRole().catch(() => null);
     if (!R) { if (await confirmBox('الإرجاع يحتاج حساب عشان نتابعه معك. تسوي حساب أو تدخل الحين؟ طلبك بينربط بحسابك بروحه.', 'دخول أو حساب جديد')) location.href = '/login?next=' + encodeURIComponent('/track?t=' + token); return; }
-    const s = sheet('طلب إرجاع', `<form class="col" style="gap:12px" id="rf"><p class="small muted" style="margin:0">اختر اللي تبي ترجّعه وكميته. المبلغ ينحسب من السعر المتفق عليه، وما يزيد عن اللي دفعته.</p>${O.items.map((i, k) => `<div class="row between" style="gap:8px"><span class="small grow">${esc(i.name)}${i.opt ? ' (' + esc(i.opt) + ')' : ''}${i.price != null ? ' · ' + money(i.price) : ''}</span><select class="input" data-rq="${k}" style="width:84px">${Array.from({ length: (i.qty || 1) + 1 }, (_, n) => `<option value="${n}">${n}</option>`).join('')}</select></div>`).join('')}
+    const s = sheet('طلب إرجاع', `<form class="col" style="gap:12px" id="rf"><p class="small muted" style="margin:0">اختر اللي تبي ترجّعه وكميته. المبلغ ينحسب من السعر المتفق عليه، وما يزيد عن اللي دفعته.</p>${O.items.map((i, k) => `<div class="row between" style="gap:8px"><span class="small grow">${esc(i.name)}${i.opt ? ' (' + esc(i.opt) + ')' : ''}${(p => p != null ? ' · ' + money(Math.round(p * 100) / 100) : '')(O.units?.[k] ?? i.price)}</span><select class="input" data-rq="${k}" style="width:84px">${Array.from({ length: (i.qty || 1) + 1 }, (_, n) => `<option value="${n}">${n}</option>`).join('')}</select></div>`).join('')}
 <div class="field"><label class="label" for="rr">السبب</label><input class="input" id="rr" maxlength="300" required placeholder="مثال: المقاس ما ناسبني"></div><div class="err" id="re"></div><button class="btn btn-p btn-block">أرسل طلب الإرجاع</button></form>`);
     $('#rf', s.body).onsubmit = async e => {
       e.preventDefault();

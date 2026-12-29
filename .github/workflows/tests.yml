@@ -1,0 +1,32 @@
+name: الاختبارات
+# يجرب المسار الأساسي كامل على قاعدة مؤقتة: طلب، فاتورة، إرجاع، توصيل، محاسب، ومورد. ما يلمس الموقع الحي ولا بياناته
+on:
+  push:
+    paths: ['site/**', 'supabase/**', 'tests/**', '.github/workflows/tests.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  tests:
+    if: github.actor != 'souq-bot'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      PGHOST: /var/run/postgresql
+      PGUSER: runner
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: تجهيز القاعدة والمتصفح
+        run: |
+          sudo systemctl start postgresql
+          sudo -u postgres createuser -s runner
+          pip install -q psycopg2-binary playwright pillow
+          google-chrome --version
+      - name: الاختبارات
+        run: bash tests/run.sh

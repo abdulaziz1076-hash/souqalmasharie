@@ -1,7 +1,7 @@
 // صفحة السايق: رابط بدون حساب. يشوف من وين يستلم ووين يوصل وكم يحصّل، ويضغط بعد كل خطوة
-import { sb, $, esc, ic, money, qs, toast, busy, errMsg, waLink, localPhone, brand, setTitle, CONFIGURED, dayAr, whenAr, regionName, slotText, confirmBox } from '../core.js?v=51';
-import { gmaps } from '../map.js?v=51';
-import { doneSheet, reasonSheet } from './pt-ui.js?v=51';
+import { sb, $, esc, ic, money, qs, toast, busy, errMsg, waLink, localPhone, brand, setTitle, CONFIGURED, dayAr, whenAr, regionName, slotText, confirmBox } from '../core.js?v=52';
+import { gmaps } from '../map.js?v=52';
+import { doneSheet, reasonSheet } from './pt-ui.js?v=52';
 
 const app = $('#app'), K = qs('k') || '';
 setTitle('توصيل طلب');

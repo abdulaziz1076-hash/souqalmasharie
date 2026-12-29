@@ -1,62 +1,38 @@
-# سوق المشاريع: النسخة 2.1
+# سوق المشاريع: النسخة 55
 
-موقع ثابت (HTML + JavaScript) مربوط بقاعدة Supabase. ما يحتاج سيرفر ولا build.
+منصة إماراتية تجمع متاجر المشاريع المنزلية. موقع ثابت (HTML وJavaScript بدون build) على Render، وقاعدة Supabase.
 
+- الموقع: https://souqalmasharie.onrender.com
+- النسخة الحالية: `supabase/update_v55.sql`
+
+## الملفات
 ```
-site/                         ← الموقع الجديد (Render › Publish Directory = site)
-(ملفات النسخة الأولى باقية في جذر المستودع كمرجع، بس ما تنعرض)
-  assets/js/config.js         ← رابط Supabase والمفتاح العام وإعدادات الدعم والإعلانات
+site/                     الموقع (Render ينشر هذا المجلد)
+  assets/js/config.js     رابط Supabase والمفتاح العام وإعدادات الدعم
+  assets/js/core.js       الأدوات المشتركة
+  assets/js/pages/        ملف لكل صفحة: dashboard وdash-* لوحة المتجر، pt-* لوحات الشركاء
 supabase/
-  schema.sql                  ← القاعدة الأساسية (موجودة من قبل)
-  import_old_stores.sql       ← المتاجر الخمسة (موجودة من قبل)
-  migration_v21.sql           ← التحديث الجديد: شغّله مرة وحدة (آمن تعيده)
-  migration_v22.sql / v23 / v24  ← تحديثات بعدها بالترتيب (كل واحد آمن تعيده)
+  install_original.sql    القاعدة كاملة لآخر نسخة، لتركيب جديد أو للاختبار
+  update_vXX.sql          تحديث كل نسخة
+  functions/push          دالة إرسال التنبيهات
+  email/                  قوالب الإيميلات
+tests/                    الاختبارات، الشرح في tests/README.md
 .github/workflows/
-  supabase-keepalive.yml      ← يطلب من القاعدة كل 3 أيام عشان ما تتوقف
+  tests.yml               يشغل الاختبارات مع كل رفعة
+  sitemap.yml             خريطة الموقع ومعاينة الروابط كل يوم
+  supabase-keepalive.yml  يصحي القاعدة كل 3 أيام
 ```
 
-## 1) قاعدة البيانات (مرة وحدة)
-في مشروع Supabase الأصلي **xyepcwptfihnztgghimx**:
-**SQL Editor › New query** › الصق `supabase/install_original.sql` كامل › **Run**.
-لازم يطلع في الآخر سطر فيه `install = ok`.
+## طريقة نزول التحديث
+1. الاختبارات تنجح.
+2. **الموقع أول:** الرفع على `main`، وRender ينشر بروحه.
+3. **بعده SQL:** ملف التحديث ينلصق في Supabase › SQL Editor. لازم يطلع جدول المتاجر ومعه `vXX ok`.
 
-الملف ينقل جداول النسخة الأولى إلى مجلد `v1` داخل نفس القاعدة (ما ينحذف شي)، ويركب النسخة الجديدة،
-ويربط كل تاجر قديم بمتجره ويخلي المشرفين القدامى مشرفين. الحسابات وكلمات المرور ما تتغير.
-آمن تعيد تشغيله.
+كل ملف تحديث آمن يتكرر، وياخذ نسخة قبل التغيير، ويوقف بروحه إذا تغيرت بيانات أي متجر أو منتج أو طلب أو فاتورة.
 
-## 2) إعداد الدخول (Auth)
-**Authentication › URL Configuration**
-- Site URL: `https://souqalmasharie.onrender.com`
-- Redirect URLs: `https://souqalmasharie.onrender.com/**`
-
-## 3) حساب الإدارة
-1. سجّل من الموقع (`login.html` › حساب جديد) بإيميل الإدارة وفعّله.
-2. في SQL Editor:
-   ```sql
-   insert into admin_users (user_id)
-   select id from auth.users where email = 'إيميل-الإدارة@example.com';
-   ```
-3. أول ما تدخل `admin.html` بيطلب منك ربط تطبيق المصادقة (Google Authenticator أو غيره). هذا إجباري للإدارة.
-
-## 4) الرفع
-في Codespaces داخل repo `souqalmasharie`:
-```bash
-unzip -o souq-v21.zip && rm souq-v21.zip
-git add -A && git commit -m "v2.1: مجاني، ترتيب، مدونة، QR بالشعار" && git push
-```
-مرة وحدة بس: في Render افتح خدمة `souqalmasharie` › **Settings** › **Publish Directory** واكتب `site` واحفظ.
-بعدها Render ينشر تلقائياً مع كل push. وللرجوع للنسخة الأولى في أي وقت: رجّع Publish Directory إلى `.`
-
-الروابط القديمة (مثل `#/family/11` في أكواد QR المطبوعة، و`project-login.html` و`articles.html`) تتحول تلقائياً للصفحات الجديدة.
-
-## 5) قبل الإطلاق الرسمي
-- **الإيميلات:** اربط SMTP خاص (مثل Resend) من **Authentication › Emails › SMTP**، لأن الإيميل الافتراضي محدود بعدد قليل بالساعة.
-- **Google login:** بعد ما تجهز إعداداته في Google Cloud و Supabase، غيّر `GOOGLE_LOGIN` إلى `true` في `config.js`.
-- **استلام المتاجر:** من الإدارة › المتاجر › افتح المتجر › "سوّ رابط التسليم"، وأرسله للتاجر.
-- **الأمان:** لا تحط أبداً مفتاح `service_role` أو `sb_secret_` في أي ملف بالموقع. المفتاح اللي يبدأ بـ `sb_publishable_` عام وعادي.
-
-## ملاحظات التشغيل
-- كل شي مجاني حالياً بكل الميزات (حد أمان 500 منتج للمتجر).
-- الترتيب "الأنسب": المتجر الجديد يطلع فوق أول 30 يوم، وبعدها حسب الطلبات المكتملة والتقييم والرخصة.
-- صور المشاكل تتبادل بالواتساب (ما فيه رفع صور في البلاغات).
-- الشركاء (توصيل/موردين) ما لهم حسابات، الإدارة تديرهم من لوحة الإدارة.
+## قواعد ثابتة
+- المتاجر شغالة: أي تعديل يحافظ على بياناتها.
+- المنصة ما تستلم فلوس الطلبات ولا تاخذ عليها عمولة. الدفع مع المتجر مباشرة.
+- في صفحات العميل نكتب "متجر".
+- التنبيهات من الموقع والجوال، مب بالإيميل.
+- ممنوع `service_role` أو `sb_secret_` في أي ملف. المفتاح العام بس.
