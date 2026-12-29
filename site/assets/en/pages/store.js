@@ -1,5 +1,5 @@
-import { sb, $, $$, esc, ic, chrome, money, img, initial, tint, cart, toast, sheet, share, track, waLink, qs, catName, loadCats, MODES, visitor, errMsg, busy, storeUrl, setTitle, prodCard, bindAdds, favBtn, bindFavs, licBadge, levelBadge, stars, productUrl, CONFIGURED, countAr, pathParam, openInfo, DAYS_AR, timeAr, returnText, payText, payNames, deliveryHtml, pageData, skelCards, dlvHead, matchAr, dayFull, contactOf, localPhone, DL } from '../core.js?v=54';
-import { showMap, gmaps } from '../map.js?v=54';
+import { sb, $, $$, esc, ic, chrome, money, img, initial, tint, cart, toast, sheet, share, track, waLink, qs, catName, loadCats, MODES, visitor, errMsg, busy, storeUrl, setTitle, prodCard, bindAdds, favBtn, bindFavs, licBadge, levelBadge, stars, productUrl, CONFIGURED, countAr, pathParam, openInfo, DAYS_AR, timeAr, returnText, payText, payNames, deliveryHtml, pageData, skelCards, dlvHead, matchAr, dayFull, contactOf, localPhone, DL } from '../core.js?v=55';
+import { showMap, gmaps } from '../map.js?v=55';
 
 chrome({ active: 'market', tab: 'market', search: false });
 const app = $('#app');
@@ -77,7 +77,7 @@ function render() {
     <div class="g sm-2 md-3" id="prods"></div>
   </section>
   <aside class="col" style="gap:14px">
-    <div class="card pad col" style="gap:8px" id="policy"><h2 class="h3">store policy</h2>
+    <div class="card pad col" style="gap:8px" id="policy"><h2 class="h3">Store policy</h2>
       ${[[...dlvHead(S), deliveryHtml(S)],
          ['wallet', "Payment methods", payText(S)],
          ['ban', "Cancellation", S.policy_cancel || "You can cancel before the store confirms. After confirmation, only by agreement with the store."],
@@ -88,7 +88,7 @@ function render() {
     <div class="card pad col" style="gap:6px"><div class="row between"><h2 class="h3">Reviews</h2>${rating ? `<span class="row small" style="gap:6px">${stars(rating)} <b>${rating}</b></span>` : ''}</div>
       ${REVIEWS.length ? REVIEWS.slice(0, 6).map(r => `<div class="review"><div class="row between"><b class="small">${esc(r.author || "Customer")}</b>${stars(r.rating, 13)}</div>${r.comment ? `<p class="small" style="margin:0;line-height:1.8">${esc(r.comment)}</p>` : ''}${r.reply ? `<div class="rp"><b class="tiny" style="color:var(--g)">Store reply:</b> ${esc(r.reply)}</div>` : ''}</div>`).join('') : "<p class=\"small muted\" style=\"margin:0\">No reviews yet. Reviews come only from completed orders.</p>"}</div>
     ${S.about ? `<div class="card pad col" style="gap:8px"><h2 class="h3">About the store</h2><p style="margin:0;white-space:pre-line;font-size:14.5px;line-height:1.9;color:var(--ink2)">${esc(S.about)}</p></div>` : ''}
-    ${LOC ? `<div class="card pad col" style="gap:10px"><h2 class="h3">Website</h2><div class="mapbox" id="map" role="img" aria-label="Store location on the map"></div>${LOC.note ? `<span class="small muted">${esc(LOC.note)}</span>` : ''}<a class="btn btn-o btn-sm" href="${gmaps(LOC.lat, LOC.lng)}" target="_blank" rel="noopener">${ic('pin', 16)} Open in Maps</a></div>` : ''}
+    ${LOC ? `<div class="card pad col" style="gap:10px"><h2 class="h3">Location</h2><div class="mapbox" id="map" role="img" aria-label="Store location on the map"></div>${LOC.note ? `<span class="small muted">${esc(LOC.note)}</span>` : ''}<a class="btn btn-o btn-sm" href="${gmaps(LOC.lat, LOC.lng)}" target="_blank" rel="noopener">${ic('pin', 16)} Open in Maps</a></div>` : ''}
     ${socials.length ? `<div class="card pad col" style="gap:4px"><h2 class="h3">Store accounts</h2><div class="menu-list">${socials.map(([i, t, h]) => `<a href="${esc(h)}" target="_blank" rel="noopener">${ic(i)}<span class="grow clamp1" dir="auto">${esc(t)}</span>${ic('fwd', 16)}</a>`).join('')}</div></div>` : ''}
     <div class="small muted" style="padding:0 4px">In the market since ${new Date(S.created_at).toLocaleDateString(DL, { month: 'long', year: 'numeric' })} · <button class="link small" id="report" style="color:var(--mute)">${ic('flag', 13)} Report the store</button></div>
   </aside>

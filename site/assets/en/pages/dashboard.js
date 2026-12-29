@@ -1,8 +1,8 @@
-import { readPend } from '../lang.js?v=54';
-import { myRole, sb, $, $$, esc, ic, qs, money, n, ago, dateAr, whenAr, dayAr, toast, sheet, confirmBox, share, copy, busy, errMsg, waLink, waShare, normPhone, localPhone, thumb, initial, loadCats, brand, logout as doLogout, EMIRATES, MODES, ORDER_STATUS, OPEN_STATUSES, FULFILL, LEVELS, ALLERGENS, FOOD_CATS, CASE_KINDS, kindOf, EX, exFor, optGroups, missingInfo, storeUrl, trackUrl, levelBadge, stars, SUPPORT_WHATSAPP, setTitle, CONFIGURED, countAr, viewRouter, pushCard, ding, REGIONS, ABU, regionName, emirateOf, DAYS_AR, FIN_CATS, FIN_METHODS, RET_STATUS, returnText, deliveryGroups, deliveryHtml, regionsText, slotText, PAY, payNames, SOON, partnersOpen, parseNum, localDay, feeText, priceHtml, pricedGroup, refsSheet, CH, openStore, DL, langBtn } from '../core.js?v=54';
-import { uploadImage, removeImage, compress } from '../image.js?v=54';
-import { pickMap, gmaps } from '../map.js?v=54';
-import { supportList, newTicket } from '../support.js?v=54';
+import { arNew, readPend, tr } from '../lang.js?v=55';
+import { myRole, sb, $, $$, esc, ic, qs, money, n, ago, dateAr, whenAr, dayAr, toast, sheet, confirmBox, share, copy, busy, errMsg, waLink, waShare, normPhone, localPhone, thumb, initial, loadCats, brand, logout as doLogout, EMIRATES, MODES, ORDER_STATUS, OPEN_STATUSES, FULFILL, LEVELS, ALLERGENS, FOOD_CATS, CASE_KINDS, kindOf, EX, exFor, optGroups, missingInfo, storeUrl, trackUrl, levelBadge, stars, SUPPORT_WHATSAPP, setTitle, CONFIGURED, countAr, viewRouter, pushCard, ding, REGIONS, ABU, regionName, emirateOf, DAYS_AR, FIN_CATS, FIN_METHODS, RET_STATUS, returnText, deliveryGroups, deliveryHtml, regionsText, slotText, PAY, payNames, SOON, partnersOpen, parseNum, localDay, feeText, priceHtml, pricedGroup, refsSheet, CH, openStore, DL, langBtn } from '../core.js?v=55';
+import { uploadImage, removeImage, compress } from '../image.js?v=55';
+import { pickMap, gmaps } from '../map.js?v=55';
+import { supportList, newTicket } from '../support.js?v=55';
 
 const app = $('#app');
 let U, S, LOC, CATS = [], COUNTS = {};
@@ -17,9 +17,9 @@ const allow = v => !NEED[v] || NEED[v].some(has);
 const navOf = v => SETUP.some(x => x[0] === v) || v === 'license' || v === 'ops' ? 'setup' : v;
 const BOTTOM = ['home', 'orders', 'products', 'finance'];
 
-const extra = async () => { const m = await import('./dash-extra.js?v=54'); m.init({ get S() { return S; }, get sup() { return SUPPORT; }, supBlock, has, errSheet, voucherSheet, saveStore, refresh: () => { if (CUR() === 'finance') vFinance(); else if (CUR() === 'home') vHome(); }, reload: loadStore }); return m; };
+const extra = async () => { const m = await import('./dash-extra.js?v=55'); m.init({ get S() { return S; }, get sup() { return SUPPORT; }, supBlock, has, errSheet, voucherSheet, saveStore, refresh: () => { if (CUR() === 'finance') vFinance(); else if (CUR() === 'home') vHome(); }, reload: loadStore }); return m; };
 
-const partnersMod = async () => { const m = await import('./dash-partners.js?v=54'); m.init({ get S() { return S; }, get SUPPORT() { return SUPPORT; }, has, owner: () => !PERMS && !SUPPORT, CUR: () => CUR(), H, count: ptCounts }); return m; };
+const partnersMod = async () => { const m = await import('./dash-partners.js?v=55'); m.init({ get S() { return S; }, get SUPPORT() { return SUPPORT; }, has, owner: () => !PERMS && !SUPPORT, CUR: () => CUR(), H, count: ptCounts }); return m; };
 let PTC = {};
 async function ptCounts() {
   if (SUPPORT) return; const { data: d } = await sb.rpc('store_partners'); PTC = d || {}; COUNTS.partners = PTC.offers || 0; $$('[data-badge=partners]').forEach(e => e.textContent = COUNTS.partners || '');
@@ -297,7 +297,7 @@ ${custLine(o)}
 <div class="col" style="gap:2px">${o.items.map(i => `<div class="kv"><span>${esc(i.name)}&nbsp;×&nbsp;${i.qty}${i.opt ? ` <span class="badge b-new">${esc(i.opt)}</span>` : ''}</span><span class="num">${i.price != null ? money(i.price * i.qty) : "Price on request"}</span></div>`).join('')}
 ${o.fulfillment === 'delivery' ? `<div class="kv"><span>Delivery</span><span class="num">${feeText(o.delivery_fee)}</span></div>` : ''}
 <div class="kv tot"><span>Total</span><span class="num">${money(total)}</span></div>${o.proposal_status === 'accepted' ? "<span class=\"tiny muted\">After the change the customer agreed to" + (o.proposal?.by === 'store' ? " On WhatsApp (you recorded it)" : '') + '</span>' : ''}</div>
-<div class="row wrapx" style="gap:6px"><span class="badge b-new">${ic(o.fulfillment === 'pickup' ? 'store' : 'truck', 12)} ${FULFILL[o.fulfillment]}</span>${o.fulfillment !== 'pickup' && (o.customer_area || o.customer_emirate) ? `<span class="badge b-new">${ic('pin', 12)} ${esc([o.customer_emirate && regionName(o.customer_emirate), o.customer_area].filter(Boolean).join(", "))}</span>` : ''}${o.delivery_date ? `<span class="badge b-gold">${ic('truck', 12)} ${o.status === 'new' ? "Chose" : "Delivery"}: ${dayAr(o.delivery_date)}${slotText(o.delivery_info) ? ' · ' + slotText(o.delivery_info) : ''}</span>` : ''}${o.delivery_info?.m === 'co' ? `<span class="badge b-gold">${ic('truck', 12)} ${esc(o.delivery_info.co || "Courier company")}</span>` : ''}${o.tracking_no ? `<span class="badge b-ok">Shipment: <span dir="ltr">${esc(o.tracking_no)}</span></span>` : ''}${o.opens_at && new Date(o.opens_at) > new Date(o.created_at) && o.status === 'new' ? `<span class="badge b-warn">${ic('clock', 12)} Ordered while the store was closed</span>` : ''}${o.preferred_time ? `<span class="badge b-gold">${ic('clock', 12)} Prefers: ${esc(o.preferred_time)}</span>` : ''}${o.earliest_date ? `<span class="badge b-gold">Earliest: ${dayAr(o.earliest_date)}</span>` : ''}${o.due_at ? `<span class="badge b-ok">${ic('clock', 12)} Time: ${whenAr(o.due_at)}</span>` : ''}</div>
+<div class="row wrapx" style="gap:6px"><span class="badge b-new">${ic(o.fulfillment === 'pickup' ? 'store' : 'truck', 12)} ${FULFILL[o.fulfillment]}</span>${o.fulfillment !== 'pickup' && (o.customer_area || o.customer_emirate) ? `<span class="badge b-new">${ic('pin', 12)} ${esc([o.customer_emirate && regionName(o.customer_emirate), o.customer_area].filter(Boolean).join(", "))}</span>` : ''}${o.delivery_date ? `<span class="badge b-gold">${ic('truck', 12)} ${o.status === 'new' ? "Chose" : "Delivery"}: ${dayAr(o.delivery_date)}${slotText(o.delivery_info) ? ' · ' + slotText(o.delivery_info) : ''}</span>` : ''}${o.delivery_info?.m === 'co' ? `<span class="badge b-gold">${ic('truck', 12)} ${esc(tr(o.delivery_info.co) || "Courier company")}</span>` : ''}${o.tracking_no ? `<span class="badge b-ok">Shipment: <span dir="ltr">${esc(o.tracking_no)}</span></span>` : ''}${o.opens_at && new Date(o.opens_at) > new Date(o.created_at) && o.status === 'new' ? `<span class="badge b-warn">${ic('clock', 12)} Ordered while the store was closed</span>` : ''}${o.preferred_time ? `<span class="badge b-gold">${ic('clock', 12)} Prefers: ${esc(o.preferred_time)}</span>` : ''}${o.earliest_date ? `<span class="badge b-gold">Earliest: ${dayAr(o.earliest_date)}</span>` : ''}${o.due_at ? `<span class="badge b-ok">${ic('clock', 12)} Time: ${whenAr(o.due_at)}</span>` : ''}</div>
 ${o.items.some(i => (i.allergens || []).length) ? `<div class="row wrapx" style="gap:6px"><span class="small">Allergens:</span>${[...new Set(o.items.flatMap(i => i.allergens || []))].map(a => `<span class="alg">${ALLERGENS[a] || esc(a)}</span>`).join('')}</div>` : ''}
 ${o.customer_note ? `<div class="note n-info small" style="white-space:pre-line">${ic('edit', 13)} ${esc(o.customer_note)}</div>` : ''}
 ${(o.refs || []).length ? `<button class="btn btn-l btn-block" data-act="refs" data-o="${o.id}">${ic('image', 18)} Customer photos (${o.refs.length})</button>` : ''}
@@ -987,7 +987,7 @@ async function vPolicies() {
 <div class="err" id="oerr" role="alert"></div>
 <div class="savebar"><button class="btn btn-p btn-block">Save</button></div>
 </form>`;
-  const ret = () => ({ return_ok: $('#rtOn').checked, return_days: +$('#rtD').value, refund_days: +$('#rtR').value, return_terms: $('#rtT').value.trim() || null, policy_return: $('#pr').value.trim() || null });
+  const ret = () => ({ return_ok: $('#rtOn').checked, return_days: +$('#rtD').value, refund_days: +$('#rtR').value, return_terms: $('#rtT').value.trim() || null, policy_return: arNew($('#pr').value.trim(), S.policy_return) || null });
   const prev = () => { $('#polPrev').innerHTML = `<b>This is what customers see under Returns:</b><span>${esc(returnText(ret()))}</span>`; };
   $('#pcT').onchange = e => { if (e.target.value !== '') $('#pc').value = POLICY_T.cancel[+e.target.value]; };
   $('#prT').onchange = e => { if (e.target.value !== '') $('#pr').value = POLICY_T.ret[+e.target.value]; prev(); };
@@ -1000,7 +1000,7 @@ async function vPolicies() {
     if (mo != null && (isNaN(mo) || mo < 0)) return $('#oerr').textContent = "The minimum order must be a number";
     const note = $('#pyn').value.trim();
     if (/\d{8,}/.test(note.replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[\s-]/g, ''))) { $('#pyn').focus(); return $('#oerr').textContent = "Remove the account number from the payment note, because everyone can see the page. Send it to the customer on WhatsApp."; }
-    await saveStore(ev.submitter, { ...ret(), pay_methods: $$('[name=pay]:checked').map(x => x.value), pay_note: note || null, min_order: mo, prep_time: $('#pt').value.trim() || null, deposit_note: $('#dp').value.trim() || null, policy_cancel: $('#pc').value.trim() || null });
+    await saveStore(ev.submitter, { ...ret(), pay_methods: $$('[name=pay]:checked').map(x => x.value), pay_note: note || null, min_order: mo, prep_time: $('#pt').value.trim() || null, deposit_note: $('#dp').value.trim() || null, policy_cancel: arNew($('#pc').value.trim(), S.policy_cancel) || null });
   };
 }
 

@@ -1,8 +1,8 @@
 export default [
-  ['signup.js', /^/, "import { savePend, readPend } from '../lang.js?v=54';\n"],
-  ['dashboard.js', /^/, "import { readPend } from '../lang.js?v=54';\n"],
-  ['market.js', /^/, "import { tr } from '../lang.js?v=54';\n"],
-  ['core.js', "import * as CFG from './config.js?v=54';", "import * as CFG from './config.js?v=54';\nimport { enFetch, enData, ar, tr, out, countAr } from './lang.js?v=54';\nexport { countAr };"],
+  ['signup.js', /^/, "import { savePend, readPend } from '../lang.js?v=55';\n"],
+  ['dashboard.js', /^/, "import { readPend } from '../lang.js?v=55';\n"],
+  ['market.js', /^/, "import { tr } from '../lang.js?v=55';\n"],
+  ['core.js', "import * as CFG from './config.js?v=55';", "import * as CFG from './config.js?v=55';\nimport { enFetch, enData, ar, tr, out, countAr, arNew } from './lang.js?v=55';\nexport { countAr, arNew, tr };"],
   ['core.js', "export const LANG = 'ar'", "export const LANG = 'en'"],
   ['core.js', "createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {", "createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {\n  global: { fetch: enFetch },"],
   ['core.js', "new URLSearchParams(Object.entries(args)", "new URLSearchParams(Object.entries(out(args))"],
@@ -35,4 +35,23 @@ export default [
   ['invoice.js', "share(`${name} ${v.number}`, location.href.split('#')[0], `${name} ", "share(`${en} ${v.number}`, location.href.split('#')[0], `${en} "],
   ['cart.js', "${MODES[s.mode][0].split(' ')[0]}", "${{ open: 'Open', busy: 'Busy', closed: 'Closed' }[s.mode]}"],
   ['invoice.js', '<article class="inv', '<article dir="rtl" lang="ar" class="inv'],
+  // خانات التعديل تعرض النص الأصلي. القالب الجاهز بس يتحول عربي وقت الحفظ
+  ['dashboard.js', "policy_cancel: $('#pc').value.trim() || null", "policy_cancel: arNew($('#pc').value.trim(), S.policy_cancel) || null"],
+  ['dashboard.js', "policy_return: $('#pr').value.trim() || null", "policy_return: arNew($('#pr').value.trim(), S.policy_return) || null"],
+  ['dashboard.js', "import { readPend }", "import { arNew, readPend, tr }"],
+  ['dashboard.js', "esc(o.delivery_info.co || 'شركة توصيل')", "esc(tr(o.delivery_info.co) || 'شركة توصيل')"],
+  ['pt-supplier.js', "import { sb,", "import { arNew, tr, sb,"],
+  ['pt-supplier.js', "unit: v('#i4')", "unit: arNew(v('#i4'), i?.unit)"],
+  ['pt-supplier.js', /esc\((i|l)\.unit\)/g, "esc(tr($1.unit))", 4],
+  ['pt-ui.js', "import { $,", "import { tr, $,"],
+  ['pt-ui.js', "esc(l.unit)", "esc(tr(l.unit))"],
+  ['dash-partners.js', "import { sb,", "import { tr, sb,"],
+  ['dash-partners.js', "esc(i.unit)", "esc(tr(i.unit))"],
+  ['core.js', "p.co || 'شركة توصيل'", "tr(p.co) || 'شركة توصيل'"],
+  // كلمة "الموقع" هني مكان على الخريطة، مب موقع إلكتروني
+  ['store.js', '<h2 class="h3">الموقع</h2>', '<h2 class="h3">Location</h2>'],
+  ['admin.js', "KV('الموقع', esc(o.customer_location", "KV('Location', esc(o.customer_location"],
+  // أسماء قصيرة للشريط السفلي على الجوال
+  ['partner.js', "['info', 'بيانات الشريك'", "['info', 'Details'"],
+  ['partner.js', "['joins', 'المسجلين'", "['joins', 'Registered'"],
 ];

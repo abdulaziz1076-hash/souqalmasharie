@@ -557,3 +557,4 @@ input[type=time].input{padding-inline:10px;font-size:15px}
 [data-lang]{cursor:pointer;font-family:inherit}
 .acct[data-lang]{padding:0 10px}
 @media(max-width:380px){.hdr-in{gap:8px}.acct[data-lang]{padding:0 8px}}
+[dir=ltr] .dlv-r{justify-content:space-between}[dir=ltr] .dlv-r b{order:2;min-width:0;text-align:right}

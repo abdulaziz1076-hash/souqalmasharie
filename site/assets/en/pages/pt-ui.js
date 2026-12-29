@@ -1,5 +1,5 @@
 
-import { $, $$, esc, ic, sheet, confirmBox, busy, parseNum, toast, money, EMIRATES } from '../core.js?v=54';
+import { tr, $, $$, esc, ic, sheet, confirmBox, busy, parseNum, toast, money, EMIRATES } from '../core.js?v=55';
 
 export const KINDS = { delivery: ["Courier company", 'truck'], courier: ["Independent courier", 'truck'], accountant: ["Independent accountant", 'chart'], supplier: ["Supplier", 'box'], sponsor: ["Supporting partner", 'gift'] };
 export const Q_ST = { asked: ["Waiting for a price", 'b-gold'], offered: ["Quote received", 'b-new'], accepted: ["Being prepared", 'b-new'], sent: ["On the way", 'b-ok'], done: ["Receipt confirmed", 'b-ok'], rejected: ["Declined by supplier", 'b-bad'], declined: ["Didn’t suit the store", 'b-bad'], cancelled: ["Cancelled", 'b-bad'], expired: ["Expired", 'b-bad'] };
@@ -57,4 +57,4 @@ export async function saveExcel(name, sheets) {
   toast("File downloaded");
 }
 
-export const linesH = (q, price = true) => `<div class="pt-lines">${q.lines.map(l => `<div><span class="grow">${esc(l.name)}<br><span class="tiny muted">${esc(String(l.qty))} ${esc(l.unit)}${price && l.price != null ? ` × ${money(l.price)}` : ''}</span></span>${price && q.total != null ? `<b class="num">${l.price == null ? "<span class=\"tiny muted\">not available</span>" : money(lineTotal(l))}</b>` : ''}</div>`).join('')}${q.total != null ? `${Number(q.delivery_fee) ? `<div><span class="grow">Delivery</span><b class="num">${money(q.delivery_fee)}</b></div>` : ''}<div class="tot"><span class="grow">Total</span><b class="num">${money(q.total)}</b></div>` : ''}</div>`;
+export const linesH = (q, price = true) => `<div class="pt-lines">${q.lines.map(l => `<div><span class="grow">${esc(l.name)}<br><span class="tiny muted">${esc(String(l.qty))} ${esc(tr(l.unit))}${price && l.price != null ? ` × ${money(l.price)}` : ''}</span></span>${price && q.total != null ? `<b class="num">${l.price == null ? "<span class=\"tiny muted\">not available</span>" : money(lineTotal(l))}</b>` : ''}</div>`).join('')}${q.total != null ? `${Number(q.delivery_fee) ? `<div><span class="grow">Delivery</span><b class="num">${money(q.delivery_fee)}</b></div>` : ''}<div class="tot"><span class="grow">Total</span><b class="num">${money(q.total)}</b></div>` : ''}</div>`;

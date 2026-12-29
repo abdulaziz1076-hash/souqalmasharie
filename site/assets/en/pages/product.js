@@ -1,4 +1,4 @@
-import { sb, $, $$, esc, ic, chrome, qs, money, img, thumb, initial, tint, cart, toast, sheet, share, track, waLink, visitor, errMsg, busy, storeUrl, setTitle, prodCard, bindAdds, favBtn, bindFavs, licBadge, levelBadge, stars, ALLERGENS, dayAr, optGroups, optLabel, exFor, kindOf, CONFIGURED, pathParam, returnText, payText, isOffer, deliveryHtml, pageData, dlvHead, optPrice, priceFrom, priceHtml, pricedGroup, dayFull, contactOf } from '../core.js?v=54';
+import { sb, $, $$, esc, ic, chrome, qs, money, img, thumb, initial, tint, cart, toast, sheet, share, track, waLink, visitor, errMsg, busy, storeUrl, setTitle, prodCard, bindAdds, favBtn, bindFavs, licBadge, levelBadge, stars, ALLERGENS, dayAr, optGroups, optLabel, exFor, kindOf, CONFIGURED, pathParam, returnText, payText, isOffer, deliveryHtml, pageData, dlvHead, optPrice, priceFrom, priceHtml, pricedGroup, dayFull, contactOf } from '../core.js?v=55';
 
 chrome({ active: 'market', tab: 'market', search: false });
 const app = $('#app');
@@ -94,7 +94,7 @@ function render() {
     <span style="width:52px;height:52px;border-radius:50%;overflow:hidden;background:var(--g);color:var(--gold);display:flex;align-items:center;justify-content:center;font-weight:800;flex:none;border:1px solid var(--line)">${S.logo_url ? `<img src="${esc(S.logo_url)}" alt="" style="width:100%;height:100%;object-fit:cover">` : initial(S.name)}</span>
     <span class="grow col" style="gap:4px"><b>${esc(S.name)}</b><span class="row wrapx" style="gap:4px">${licBadge(S.license_status === 'approved')}${levelBadge(S.level)}<span class="badge b-new">${esc(S.emirate)}</span>${rating ? `<span class="badge b-gold">${ic('star', 12, 'fill="currentColor"')} ${rating}</span>` : ''}</span></span>${ic('fwd', 18)}</a>
 
-  <div class="card" style="padding:4px 14px"><h2 class="h3" style="padding-top:12px">store policy</h2>${policy.map(([i, t, d]) => `<div class="row" style="gap:10px;align-items:flex-start;padding:12px 0;border-top:1px solid #EFEBE4"><span style="color:var(--g);margin-top:2px">${ic(i, 18)}</span><div class="col" style="gap:2px"><b style="font-size:13.5px">${t}</b><div class="small muted" style="line-height:1.7">${d && d.html ? d.html : esc(d)}</div></div></div>`).join('')}</div>
+  <div class="card" style="padding:4px 14px"><h2 class="h3" style="padding-top:12px">Store policy</h2>${policy.map(([i, t, d]) => `<div class="row" style="gap:10px;align-items:flex-start;padding:12px 0;border-top:1px solid #EFEBE4"><span style="color:var(--g);margin-top:2px">${ic(i, 18)}</span><div class="col" style="gap:2px"><b style="font-size:13.5px">${t}</b><div class="small muted" style="line-height:1.7">${d && d.html ? d.html : esc(d)}</div></div></div>`).join('')}</div>
   ${S.deposit_note ? `<div class="note n-info small">${ic('lock', 14)} ${esc(S.deposit_note)}</div>` : ''}
 
   <div class="card pad col" style="gap:8px" id="revs"><div class="sk" style="height:60px"></div></div>

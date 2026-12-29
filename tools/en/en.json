@@ -3866,5 +3866,10 @@
 "invoice.js|فاتورة ضريبية مبسطة": "فاتورة ضريبية مبسطة",
 "pt-delivery.js|{0} من": "{0} From",
 "pt-delivery.js|{0} إلى": "{0} To",
-"dashboard.js|باقي": "In stock:"
+"dashboard.js|باقي": "In stock:",
+"dash-partners.js|من {0}": "from {0}",
+"store.js|سياسة المتجر": "Store policy",
+"product.js|سياسة المتجر": "Store policy",
+"track.js|سياسة المتجر": "Store policy",
+"privacy.js|سياسة الخصوصية": "Privacy policy"
 }

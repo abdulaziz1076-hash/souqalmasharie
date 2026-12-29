@@ -1,8 +1,8 @@
 
-import { createClient } from '../vendor/supabase.js?v=54';
-import * as CFG from '../js/config.js?v=54';
-import { enFetch, enData, ar, tr, out, countAr } from './lang.js?v=54';
-export { countAr };
+import { createClient } from '../vendor/supabase.js?v=55';
+import * as CFG from '../js/config.js?v=55';
+import { enFetch, enData, ar, tr, out, countAr, arNew } from './lang.js?v=55';
+export { countAr, arNew, tr };
 const { SUPABASE_URL, SUPABASE_ANON_KEY, SUPPORT_WHATSAPP, SUPPORT_EMAIL, SITE_URL, ADSENSE_CLIENT, GOOGLE_LOGIN } = CFG;
 
 export const later = (fn, ms = 1500) => { const go = () => setTimeout(() => (window.requestIdleCallback || setTimeout)(fn), ms); document.readyState === 'complete' ? go() : addEventListener('load', go, { once: true }); };
@@ -953,7 +953,7 @@ export const regionsText = rs => rs.length === REGIONS.length ? "All emirates" :
 export const daysText = d => !d?.length || d.length === 7 ? "Every day" : listAr([6, 0, 1, 2, 3, 4, 5].filter(x => d.includes(x)).map(x => DAYS_AR[x]));
 export const etaText = p => { const a = +p.a || 1, b = Math.max(a, +p.b || a); return a === b ? (a === 1 ? "within 1 working day" : a === 2 ? "within 2 working days" : `within ${a} working days`) : a === 1 && b === 2 ? "within 1 to 2 working days" : `within ${a} to ${b} working days`; };
 export const slotText = p => p?.f && p?.t ? `${timeAr(p.f)} to ${timeAr(p.t)}` : '';
-export const planText = p => !p ? '' : p.m === 'co' ? `via ${p.co || "a courier company"} · ${etaText(p)}` : [daysText(p.d), slotText(p)].filter(Boolean).join(' · ');
+export const planText = p => !p ? '' : p.m === 'co' ? `via ${tr(p.co) || "a courier company"} · ${etaText(p)}` : [daysText(p.d), slotText(p)].filter(Boolean).join(' · ');
 
 export function deliveryGroups(s) {
   const m = new Map();

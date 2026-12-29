@@ -1,6 +1,6 @@
 // الشركاء داخل لوحة المتجر: التوصيل، الموردين، المحاسبين، وبرامج الدعم
-import { sb, $, $$, esc, ic, qs, money, n, ago, dateAr, toast, sheet, confirmBox, busy, errMsg, waLink, countAr, thumb, parseNum, regionName, REGIONS, SOON, FIN_METHODS } from '../core.js?v=54';
-import { KINDS, Q_ST, J_ST, PROG, SUP_CATS, pic, stars, empty, tabsH, linesH, reasonSheet, site, safe } from './pt-ui.js?v=54';
+import { sb, $, $$, esc, ic, qs, money, n, ago, dateAr, toast, sheet, confirmBox, busy, errMsg, waLink, countAr, thumb, parseNum, regionName, REGIONS, SOON, FIN_METHODS } from '../core.js?v=55';
+import { KINDS, Q_ST, J_ST, PROG, SUP_CATS, pic, stars, empty, tabsH, linesH, reasonSheet, site, safe } from './pt-ui.js?v=55';
 
 let X, tab = '', all = false, ALL = [], ME = null, PR = [];
 const MN = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'], mName = m => `${MN[+m.slice(5, 7) - 1]} ${m.slice(0, 4)}`;

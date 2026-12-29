@@ -1,13 +1,13 @@
 // النسخة الإنجليزية: أسماء العد، وترجمة النصوص اللي تجي من القاعدة، وإرجاعها عربي وقت الحفظ
-import D from './db.js?v=54';
-import * as CFG from '../js/config.js?v=54';
+import D from './db.js?v=55';
+import * as CFG from '../js/config.js?v=55';
 const AR = /[\u0621-\u064A]/, E = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-const X = new Map(D.x), R = new Map(D.x.map(([a, e]) => [e, a])), M = new Map([...D.x, ...D.m]), N = new Map();
+const X = new Map(D.x), R = new Map(D.x.map(([a, e]) => [e, a])), M = new Map([...D.x, ...D.m]);
 const PL = D.p.map(([a, e]) => { const o = []; return [new RegExp('^' + a.split(/(\{\d[#@]?\})/).map(x => { const m = x.match(/^\{(\d)([#@]?)\}$/); if (!m) return E(x); o.push(+m[1]); return m[2] === '#' ? '([\\w./-]+)' : '([\\s\\S]+?)'; }).join('') + '$'), e, o]; });
 const memo = new Map();
 export function tr(s, d = 0) {
   if (typeof s !== 'string' || !AR.test(s)) return s;
-  const k = s.trim(); if (M.has(k)) return M.get(k); if (N.has(k)) return N.get(k);
+  const k = s.trim(); if (M.has(k)) return M.get(k);
   if (d > 2 || k.length > 400) return s;
   if (!d && memo.has(k)) return memo.get(k);
   let r = s;
@@ -22,25 +22,53 @@ export function ar(s) {
   if (s.includes(',') && s.split(',').every(x => R.has(x))) return s.split(',').map(x => R.get(x)).join(',');
   const i = s.indexOf(': '); return i > 0 && R.has(s.slice(0, i)) ? R.get(s.slice(0, i)) + s.slice(i) : s;
 }
-export const out = (v, k) => typeof v === 'string' ? (/^(password|email|code|slug)$/.test(k) ? v : ar(v)) : Array.isArray(v) ? v.map(x => out(x)) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([a, b]) => [R.get(a) || a, out(b, a)])) : v;
-// صفحات العميل تعرض الاسم الإنجليزي اللي كتبه المتجر. لوحات التعديل تبقى على الأصل
-const STAFF = /^\/(dashboard|admin|partner|driver|invoice)(\/|\.|$)/.test(location.pathname);
+// قالب جاهز اختاره المتجر من القائمة الإنجليزية ينحفظ عربي. واللي ما تغير يبقى مثل ما هو بالحرف
+export const arNew = (v, was) => v === (was ?? '') ? v : ar(v);
+const STAFF = /^\/(dashboard|admin|partner|driver|invoice)(\/|\.|$)/.test(location.pathname), ADMIN = /^\/admin(\/|\.|$)/.test(location.pathname);
+// ---------- نصوص يكتبها الناس: ما تنترجم في خانات التعديل، وتنحفظ مثل ما هي ----------
+// أي خانة نص جديدة في اللوحات لازم ينضاف اسمها هني. الاختبار v57 يكشف الناقص
+const OWN = new Set('name option_name option_values option_groups opt opts store_name customer_name title excerpt'.split(' '));
+const TYPED = new Set([...OWN, ...'section tagline about description descr ingredients area address customer_area notice pickup_note delivery_note deposit_note pay_note prep_time return_terms policy_cancel policy_return vat_name vat_address co unit inv_prefs services ship_note who reply driver driver_name courier_name contact org loc_note'.split(' '), ...(ADMIN ? ['status_reason', 'admin_note', 'outcome'] : [])]);
+const isRaw = (k, v, o) => {
+  if (k === 'name') return !('slug' in o && !('id' in o) && !('logo' in o) && !('logo_url' in o)) && !/^(فرق )?السعر المتفق عليه$/.test(v);   // اسم التصنيف، وبند الفاتورة اللي تكتبه القاعدة، ينترجمون
+  if (k === 'store') return typeof v === 'string';
+  if (!STAFF) return OWN.has(k) || k === 'profile';
+  if (k === 'note') return !('amount' in o || 'party' in o || 'auto' in o);   // ملاحظة السند تكتبها القاعدة
+  if (k === 'body') return 'slug' in o;
+  return TYPED.has(k);
+};
+export const out = (v, k) => typeof v === 'string' ? (/^(password|email|code|slug)$/.test(k) ? v : ar(v)) : Array.isArray(v) ? v.map(x => out(x)) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([a, b]) => [R.get(a) || a, TYPED.has(a.replace(/^p_/, '')) ? b : out(b, a)])) : v;
+// ---------- الاسم الإنجليزي اللي كتبه المتجر: مربوط برقم المتجر أو المنتج، مب بالنص ----------
+// صفحات العميل تعرضه. لوحات التعديل تبقى على الأصل
+let EN = null;
+const named = (v, r) => {
+  for (const a in v) if (a.endsWith('_en') && v[a]) r[a.slice(0, -3)] = v[a];
+  if (!EN) return;
+  const st = o => typeof o.id === 'number' ? EN.s[o.id] : EN.g[o.slug], s2 = v.store_id != null ? EN.s[v.store_id] : v.store_slug ? EN.g[v.store_slug] : null;
+  if (v.slug && 'name' in v && ('logo_url' in v || 'logo' in v)) { const e = st(v); if (e) { if (e[0]) r.name = e[0]; if (e[1] && 'tagline' in v) r.tagline = e[1]; } }
+  else if (typeof v.id === 'string' && 'name' in v && EN.p[v.id]) r.name = EN.p[v.id];
+  else if (v.slug && 'title' in v && EN.t[v.id]) { const e = EN.t[v.id]; if (e[0]) r.title = e[0]; if (e[1] && 'excerpt' in v) r.excerpt = e[1]; }
+  // أصناف المرتجع بدون رقم منتج: نطابقها بأصناف نفس الطلب بس
+  if (Array.isArray(v.items) && Array.isArray(r.return?.items)) { const m = new Map(v.items.filter(i => EN.p[i.id]).map(i => [i.name, EN.p[i.id]])); r.return.items = r.return.items.map(i => m.has(i.name) ? { ...i, name: m.get(i.name) } : i); }
+  if (s2?.[0]) { if ('store_name' in v) r.store_name = s2[0]; if (typeof v.store === 'string') r.store = s2[0]; }
+};
 const inn = v => {
   if (typeof v === 'string') return tr(v);
   if (Array.isArray(v)) return v.map(inn);
   if (!v || typeof v !== 'object') return v;
-  const r = {}; for (const [a, b] of Object.entries(v)) r[X.get(a) || a] = inn(b);
-  if (!STAFF) for (const a in v) if (a.endsWith('_en') && v[a]) r[a.slice(0, -3)] = v[a];
+  const r = {}; for (const [a, b] of Object.entries(v)) r[X.get(a) || a] = isRaw(a, b, v) ? b : inn(b);
+  if (!STAFF) named(v, r);
   return r;
 };
 let NP;
 const names = () => NP ||= STAFF ? Promise.resolve() : Promise.race([new Promise(r => setTimeout(r, 2500)), (async () => {
-  let c = null; try { c = JSON.parse(sessionStorage.getItem('sq_ent') || 'null'); } catch { }
+  let c = null; try { sessionStorage.removeItem('sq_ent'); c = JSON.parse(sessionStorage.getItem('sq_en2') || 'null'); } catch { }
   if (!c || Date.now() - c.at > 6e5) {
-    const r = await fetch(CFG.SUPABASE_URL + '/rest/v1/rpc/en_texts?apikey=' + CFG.SUPABASE_ANON_KEY);
-    c = { at: Date.now(), d: r.ok ? await r.json() : {} }; try { sessionStorage.setItem('sq_ent', JSON.stringify(c)); } catch { }
+    const r = await fetch(CFG.SUPABASE_URL + '/rest/v1/rpc/en_texts?apikey=' + CFG.SUPABASE_ANON_KEY), d = r.ok ? await r.json() : null;
+    if (d?.v !== 2) return;   // قاعدة ما وصلها تحديث 57: الأسماء تبقى عربي، وما نستخدم القاموس القديم
+    c = { at: Date.now(), d }; try { sessionStorage.setItem('sq_en2', JSON.stringify(c)); } catch { }
   }
-  for (const [a, e] of Object.entries(c.d || {})) N.set(a.trim(), e);
+  EN = { s: c.d.s || {}, p: c.d.p || {}, t: c.d.t || {}, g: Object.create(null) }; for (const e of Object.values(EN.s)) EN.g[e[2]] = e;
 })().catch(() => { })]);
 if (!STAFF) names();
 export const enData = async d => { await names(); return inn(d); };
@@ -51,6 +79,7 @@ export async function enFetch(url, o = {}) {
   if (u.includes('/rest/') && u.includes('?')) {
     const q = new URL(u); let ch = false;
     for (const [k, v] of [...q.searchParams]) {
+      if (TYPED.has(k)) continue;
       const m = v.match(/^((?:not\.)?(?:eq|neq|is|like|ilike)\.)([\s\S]*)$/), i = v.match(/^((?:not\.)?in\.\()([\s\S]*)\)$/);
       const w = m ? m[1] + ar(m[2]) : i ? i[1] + i[2].split(',').map(x => ar(x.replace(/^"|"$/g, ''))).join(',') + ')' : ar(v);
       if (w !== v) { q.searchParams.set(k, w); ch = true; }

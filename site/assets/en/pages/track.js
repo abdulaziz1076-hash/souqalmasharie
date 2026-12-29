@@ -1,5 +1,5 @@
-import { sb, $, $$, esc, ic, chrome, qs, money, toast, sheet, errMsg, busy, waLink, normPhone, myOrders, me, ORDER_STATUS, FULFILL, CASE_KINDS, whenAr, dayAr, ago, stars, trackUrl, copy, confirmBox, setTitle, CONFIGURED, PUSH, RET_STATUS, myRole, planText, slotText, returnText, payNames, payChips, feeText, refsSheet, contactOf } from '../core.js?v=54';
-import { gmaps } from '../map.js?v=54';
+import { sb, $, $$, esc, ic, chrome, qs, money, toast, sheet, errMsg, busy, waLink, normPhone, myOrders, me, ORDER_STATUS, FULFILL, CASE_KINDS, whenAr, dayAr, ago, stars, trackUrl, copy, confirmBox, setTitle, CONFIGURED, PUSH, RET_STATUS, myRole, planText, slotText, returnText, payNames, payChips, feeText, refsSheet, contactOf } from '../core.js?v=55';
+import { gmaps } from '../map.js?v=55';
 
 chrome({ tab: 'orders', search: false });
 const app = $('#app');
@@ -150,7 +150,7 @@ ${O.refs_n ? `<div class="kv"><span>Photos you attached</span><span>${(O.refs ||
 ${O.proposal_status === 'accepted' ? "<span class=\"tiny muted\">The total after the change you agreed to.</span>" : ''}
 <span class="tiny muted row" style="gap:4px">${ic('lock', 12)} The price was fixed when you ordered, ${ago(O.created_at)}.</span>
 ${bad ? '' : `<div class="col" style="gap:6px;border-top:1px solid #EFEBE4;padding-top:10px;margin-top:6px"><b class="small">The store’s payment methods</b>${payChips(O.store)}<span class="small muted" style="line-height:1.8">${payNames(O.store).length ? `${O.store.pay_note ? esc(O.store.pay_note) + '. ' : ''}You pay the store directly, not on the site.` : "The store hasn’t set them yet, so ask before you pay."}</span></div>`}</div>
-<details class="card pad"><summary class="h3" style="cursor:pointer">store policy</summary>${O.store.policy_cancel ? `<p class="small" style="margin:8px 0 0"><b>Cancellation:</b> ${esc(O.store.policy_cancel)}</p>` : ''}<p class="small" style="margin:6px 0 0"><b>Returns:</b> ${esc(returnText({ policy_return: O.store.policy_return, return_ok: O.return_policy?.ok, return_days: O.return_policy?.days, refund_days: O.return_policy?.refund_days, return_terms: O.return_policy?.terms }))}</p></details>
+<details class="card pad"><summary class="h3" style="cursor:pointer">Store policy</summary>${O.store.policy_cancel ? `<p class="small" style="margin:8px 0 0"><b>Cancellation:</b> ${esc(O.store.policy_cancel)}</p>` : ''}<p class="small" style="margin:6px 0 0"><b>Returns:</b> ${esc(returnText({ policy_return: O.store.policy_return, return_ok: O.return_policy?.ok, return_days: O.return_policy?.days, refund_days: O.return_policy?.refund_days, return_terms: O.return_policy?.terms }))}</p></details>
 <a href="/store/${encodeURIComponent(O.store.slug)}" class="small" style="text-align:center">Order again from ${esc(O.store.name)}</a>
 </div>`;
 

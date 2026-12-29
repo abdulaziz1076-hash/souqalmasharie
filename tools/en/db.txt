@@ -121,6 +121,9 @@ M|عميل|Customer
 M|إدارة سوق المشاريع|Souq Almasharie team
 M|النوع|Type
 M|المندوب|Courier
+# متاجر كاتبة الاسم العام بدل اسم الشركة
+M|شركة توصيل|a courier company
+M|شركة التوصيل|the courier company
 M|المتجر أوقف الربط|The store ended the link
 M|الإدارة أوقفت حساب المحاسب|The Souq team suspended the accountant’s account
 M|الإدارة أوقفت حساب المورد|The Souq team suspended the supplier’s account

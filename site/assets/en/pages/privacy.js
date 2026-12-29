@@ -1,9 +1,9 @@
-import { $, chrome, SUPPORT_EMAIL, VERSION_NOTE } from '../core.js?v=54';
+import { $, chrome, SUPPORT_EMAIL, VERSION_NOTE } from '../core.js?v=55';
 
 chrome({ tab: 'acct', search: false, ad: true });
 const S = (t, b) => `<section class="col" style="gap:6px"><h2 class="h3">${t}</h2><p style="margin:0;line-height:1.95;color:var(--ink2)">${b}</p></section>`;
 $('#app').innerHTML = `<div class="wrap" style="padding-block:18px;max-width:820px"><div class="card pad col" style="gap:16px">
-<h1 class="h2">privacy policy</h1><span class="small muted">Last updated: December 2026 · ${VERSION_NOTE}</span>
+<h1 class="h2">Privacy policy</h1><span class="small muted">Last updated: December 2026 · ${VERSION_NOTE}</span>
 ${S("What we collect when you order", "Your name, mobile number and order details, and your preferred time if you write one. For delivery: the emirate and the address or location. This information goes to the store you ordered from, and to its staff who were given access to orders, so they can prepare your order and contact you. If the store sends your order with a courier company, the company and the driver see your name, mobile and address after they accept the order so they can deliver it. These details disappear from the driver’s page as soon as the order is delivered, and from the company’s dashboard after 7 days. If the store has an independent accountant, they see your name on the invoice and its amount, but not your mobile or address. The platform’s team can see this information for support and to solve problems. We also save your name and number on your device so you don’t have to type them every time.")}
 ${S("Photos you attach to an order", "If you attach a photo that explains your order, it’s kept in private storage. It can be seen by the store you ordered from (those with access to orders), the platform’s team, and you if you ordered with your account. We delete it 60 days after the order ends, or when you delete your account.")}
 ${S("Ordering through WhatsApp", "If the store takes orders on WhatsApp, the site prepares the message on your device and you send it. The details of that order aren’t saved with us. They stay with the store and in WhatsApp.")}
