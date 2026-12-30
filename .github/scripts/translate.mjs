@@ -59,10 +59,10 @@ Rules:
 - Keep the same line breaks, bullets, numbers, sizes and prices.
 - Names of people, shops, brands and perfumes are written by their sound, in the same word order. Dishes and ordinary words are translated.
 - Ingredients: name every one of them exactly.
-Glossary: دخون = Dukhon (in a name) or incense; بخور = incense; مدخن or مبخرة = incense burner; عود = oud; دهن عود = oud oil; لبان = frankincense; معمول = maamoul; لقيمات = luqaimat; دبس = date syrup or molasses; روبيان = shrimp; هيل = cardamom; نص = half; طازة = fresh; لين = until; بس = only; باقة (of gifts) = set.
+Glossary: دخون = Dukhon (in a name) or incense; بخور = incense; مدخن or مبخرة = incense burner (هدية مدخن = free incense burner); عود = oud; دهن عود = oud oil; لبان = frankincense; معمول = maamoul; لقيمات = luqaimat; دبس = date syrup or molasses; روبيان = shrimp; هيل = cardamom; نص = half; sizes صغير / وسط / كبير = Small / Medium / Large; طازة = fresh; لين = until; بس = only; باقة (of gifts) = set.
 Answer with JSON: {"en": "..."}`;
 // مسببات الحساسية: إذا موجودة بالعربي لازم تكون في الترجمة، وإلا ما ننشرها
-const ALLERGY = [[/حليب|لبن|روب(?!يان)|زبادي/, /milk|dairy|yog|laban|buttermilk|labneh/i], [/زبد[ةه]/, /butter/i], [/(^|[^أ-ي])(ال)?(جبن|جبنة|أجبان|جبنه)/, /cheese/i], [/قشط[ةه]|كريم[ةه]/, /cream/i], [/بيض(?!ا)/, /egg|white/i], [/سمسم|طحين(ي)?[ةه]/, /sesame|tahin/i], [/فول سوداني/, /peanut/i],
+const ALLERGY = [[/حليب|لبن(?!دق|ان)|روب(?!يان)|زبادي/, /milk|dairy|yog|laban|buttermilk|labneh/i], [/زبد[ةه]/, /butter/i], [/(^|[^أ-ي])(ال)?(جبن|جبنة|أجبان|جبنه)/, /cheese/i], [/قشط[ةه]|كريم[ةه]/, /cream/i], [/بيض(?!ا)/, /egg|white/i], [/سمسم|طحين(ي)?[ةه]/, /sesame|tahin/i], [/فول سوداني/, /peanut/i],
   [/كاجو/, /cashew/i], [/فستق/, /pistachio/i], [/(^|[^أ-ي])(ال)?لوز/, /almond/i], [/بندق/, /hazelnut/i], [/عين الجمل|(^|[^أ-ي])(ال)?جوز(?! هند| الهند| الطيب)/, /walnut|nut/i], [/مكسرات/, /nut/i], [/صويا/, /soy/i], [/روبيان|جمبري|ربيان/, /shrimp|prawn/i], [/سمك|سلمون|تون[ةه]/, /fish|salmon|tuna/i], [/كابوريا|سلطعون|قبقب/, /crab/i],
   [/قمح|طحين|دقيق/, /wheat|flour|tahin/i], [/جلوتين|غلوتين/, /gluten/i], [/خردل/, /mustard/i]];
 const nums = s => (s.replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).match(/\d+/g) || []).sort().join(',');

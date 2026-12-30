@@ -16,7 +16,7 @@ jobs:
     env:
       # نموذج مفتوح من Google (رخصة Apache 2.0)، بنسخة وبصمة ثابتة
       MODEL: https://huggingface.co/ggml-org/gemma-4-E4B-it-GGUF/resolve/8903cb408c7df39cde2ed15fac397e6d7be92951/gemma-4-E4B-it-Q8_0.gguf
-      SHA: __SHA__
+      SHA: 49008e7cc7edadf154c8748904a89ee86eb6905d220aac568f6b7b92ca6aa0c6
       IMAGE: ghcr.io/ggml-org/llama.cpp@sha256:78a923e719db95803ffc5d1ab7f2c34e75eaebf12aad0d22e4eeb2ecc6d1c97c
     steps:
       - uses: actions/checkout@v4
