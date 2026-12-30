@@ -1,0 +1,5 @@
+ghcr.io/ggml-org/llama.cpp@sha256:78a923e719db95803ffc5d1ab7f2c34e75eaebf12aad0d22e4eeb2ecc6d1c97c
+-rw-r--r-- 1 root root 8031237344 Dec 30 08:14 /tmp/c/huggingface/hub/models--ggml-org--gemma-4-E4B-it-GGUF/snapshots/8903cb408c7df39cde2ed15fac397e6d7be92951/gemma-4-E4B-it-Q8_0.gguf
+4
+               total        used        free      shared  buff/cache   available
+Mem:              15           1           3           0          10          13
