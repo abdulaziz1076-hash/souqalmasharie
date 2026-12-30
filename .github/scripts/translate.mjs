@@ -8,7 +8,7 @@ const cfg = readFileSync('site/assets/js/config.js', 'utf8'), get = k => (cfg.ma
 const URL_ = process.env.SB_URL || get('SUPABASE_URL'), KEY = process.env.SB_KEY || get('SUPABASE_ANON_KEY');
 const rpc = async (fn, a) => { const r = await fetch(`${URL_}/rest/v1/rpc/${fn}?${new URLSearchParams(a || {})}`, { headers: { apikey: KEY, Authorization: `Bearer ${KEY}` } }); if (!r.ok) throw new Error(`${fn}: ${r.status}`); return r.json(); };
 const AR = /[\u0621-\u064A]/, has = (o, k) => o != null && Object.hasOwn(o, k), clean = s => String(s).replace(/\r/g, '').trim();
-// اللي في قاموس الموقع مترجم أصلاً
+// اللي في قاموس الموقع مترجم أصلاً. إلا الاسم والخيارات وشركة التوصيل: الموقع ما يطبق عليها القاموس، فنترجمها
 const DIC = new Set([...readFileSync('site/assets/en/db.js', 'utf8').matchAll(/\["((?:[^"\\]|\\.)*)","/g)].map(m => { try { return JSON.parse(`"${m[1]}"`); } catch { return ''; } }));
 
 const KIND = { name: 'name', tagline: 'short store description', about: 'about the store', area: 'area or neighbourhood name', notice: 'message to customers', prep_time: 'preparation time', pickup_note: 'pickup note', delivery_note: 'delivery note', pay_note: 'payment note',
@@ -24,12 +24,12 @@ async function plan() {
   const prods = (await rpc('products_public')).filter(p => p.is_available && live.has(p.store_id));
   // نص: [بصمة، ترجمة]. كلمة: {عربي: ترجمة}. الترجمة null = جربنا وما نجحت، فما نعيدها لين يتغير النص
   const one = (kind, id, o, f, en, ctx) => {
-    const a = o[f]; if (typeof a !== 'string' || !AR.test(a) || (en && String(en).trim()) || DIC.has(clean(a))) return;
+    const a = o[f]; if (typeof a !== 'string' || !AR.test(a) || (en && String(en).trim()) || (f !== 'name' && DIC.has(clean(a)))) return;
     const h = hashAr(a), was = old[kind][id]?.[f], e = next[kind][id] ||= {};
     if (Array.isArray(was) && was[0] === h) e[f] = was; else todo.push({ kind, id, f, a: clean(a), h, ctx });
   };
   const word = (kind, id, g, w, en, ctx) => {
-    if (typeof w !== 'string' || !AR.test(w) || (en && String(en).trim()) || DIC.has(clean(w))) return;
+    if (typeof w !== 'string' || !AR.test(w) || (en && String(en).trim())) return;
     const was = old[kind][id]?.[g], e = next[kind][id] ||= {};
     if (has(was, w)) (e[g] ||= {})[w] = was[w]; else todo.push({ kind, id, f: g, w, a: clean(w), ctx });
   };
@@ -58,20 +58,32 @@ Rules:
 - Translate everything. Do not add, explain or leave out anything. No Arabic letters in the output.
 - Keep the same line breaks, bullets, numbers, sizes and prices.
 - Names of people, shops, brands and perfumes are written by their sound, in the same word order. Dishes and ordinary words are translated.
-- Ingredients: name every one of them exactly.
+- Ingredients: name every one of them exactly. Keep the meaning of بدون / خالي من (without, free from) and never turn it into "with" or "contains".
 Glossary: دخون = Dukhon (in a name) or incense; بخور = incense; مدخن or مبخرة = incense burner (هدية مدخن = free incense burner); عود = oud; دهن عود = oud oil; لبان = frankincense; معمول = maamoul; لقيمات = luqaimat; دبس = date syrup or molasses; روبيان = shrimp; هيل = cardamom; نص = half; sizes صغير / وسط / كبير = Small / Medium / Large; طازة = fresh; لين = until; بس = only; باقة (of gifts) = set.
 Answer with JSON: {"en": "..."}`;
-// مسببات الحساسية: إذا موجودة بالعربي لازم تكون في الترجمة، وإلا ما ننشرها
-const ALLERGY = [[/حليب|لبن(?!دق|ان)|روب(?!يان)|زبادي/, /milk|dairy|yog|laban|buttermilk|labneh/i], [/زبد[ةه]/, /butter/i], [/(^|[^أ-ي])(ال)?(جبن|جبنة|أجبان|جبنه)/, /cheese/i], [/قشط[ةه]|كريم[ةه]/, /cream/i], [/بيض(?!ا)/, /egg|white/i], [/سمسم|طحين(ي)?[ةه]/, /sesame|tahin/i], [/فول سوداني/, /peanut/i],
-  [/كاجو/, /cashew/i], [/فستق/, /pistachio/i], [/(^|[^أ-ي])(ال)?لوز/, /almond/i], [/بندق/, /hazelnut/i], [/عين الجمل|(^|[^أ-ي])(ال)?جوز(?! هند| الهند| الطيب)/, /walnut|nut/i], [/مكسرات/, /nut/i], [/صويا/, /soy/i], [/روبيان|جمبري|ربيان/, /shrimp|prawn/i], [/سمك|سلمون|تون[ةه]/, /fish|salmon|tuna/i], [/كابوريا|سلطعون|قبقب/, /crab/i],
-  [/قمح|طحين|دقيق/, /wheat|flour|tahin/i], [/جلوتين|غلوتين/, /gluten/i], [/خردل/, /mustard/i]];
+// ---------- مسببات الحساسية: إذا موجودة بالعربي لازم تكون في الترجمة، وبنفس المعنى (فيه أو بدون)، وإلا ما ننشرها ----------
+// الكلمة تنقرا بدون واو العطف و"ال" والباء واللام. الكلمة اللي آخرها * يكفي أولها
+const ALLERGY = [['حليب حليبي حليبيه لبن البان روب زبادي ياغورت* يوغرت*', 'milk|dairy|yog|laban|labneh'], ['لبنه', 'labneh|yog|cheese'], ['زبده زبد', 'butter'], ['سمن سمنه', 'ghee|butter|samn'], ['جبن جبنه اجبان جبنتين', 'chees'], ['موزاريلا* موتزاريلا* شيدر* فيتا بارميزان* حلوم* ماسكاربوني* ريكوتا*', 'mozz|chedd|feta|parm|hall?oum|mascarp|ricott|chees'], ['قشطه قيمر كريمه', 'cream|qeshta|kaymak|geymar'], ['كاسترد*', 'custard'],
+  ['بيض بيضه بيضات', 'egg'], ['مايونيز* مايو', 'mayo'], ['سمسم سمسمي', 'sesame'], ['طحينه طحينيه تاهيني*', 'tahin|sesame'], ['كاجو', 'cashew'], ['فستق فستقي', 'pistach'], ['سوداني', 'peanut'], ['لوز لوزي', 'almond'], ['بندق بندقي', 'hazel'], ['جوز', 'walnut|nut|pecan'], ['بيكان*', 'pecan'], ['صنوبر', 'pine'], ['مكسرات', 'nut'], ['نوتيلا*', 'nutella|hazel'],
+  ['صويا', 'soy'], ['روبيان جمبري ربيان قريدس', 'shrimp|prawn'], ['سمك اسماك', 'fish'], ['سلمون سالمون', 'salmon'], ['تونه تونا', 'tuna'], ['انشوجه انشوفه', 'anchov'], ['كابوريا سلطعون قبقب', 'crab'], ['محار', 'oyster|clam|mussel|scallop|shellfish'], ['حبار كالاماري* كاليماري* سبيط نقر', 'squid|calamar|cuttle'], ['استاكوزا* لوبستر* شارخه', 'lobster'],
+  ['قمح', 'wheat'], ['طحين دقيق', 'flour'], ['سميد', 'semolina'], ['برغل', 'bulg'], ['شعير', 'barley'], ['شوفان', 'oat'], ['خبز', 'bread|toast|bun|loaf'], ['بسكويت* بسكوت*', 'biscuit|cookie'], ['معكرونه مكرونه باستا نودلز', 'pasta|macaron|noodle|spaghetti'], ['جلوتين غلوتين', 'gluten'], ['خردل', 'mustard'], ['كرفس', 'celery'], ['ترمس', 'lupin']].map(([a, e]) => [a.split(' '), e]);
+const norm = w => w.replace(/[\u064B-\u0652\u0640]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي');
+const NEG = new Set('بدون خالي خاليه بلا غير لا ليس'.split(' '));
+const forms = w => { const o = new Set([w]); for (const p of ['وال', 'بال', 'فال', 'كال', 'ولل', 'لل', 'ال', 'و', 'ب', 'ل', 'ف']) if (w.startsWith(p) && w.length - p.length >= 3) { o.add(w.slice(p.length)); if (p === 'و' && /^ب/.test(w.slice(1))) o.add(w.slice(2)); } return o; };
+const isWord = (w, L) => { const F = forms(w); return L.some(x => x.endsWith('*') ? [...F].some(f => f.startsWith(x.slice(0, -1))) : F.has(x)); };
+// كل جملة لحالها: [فيه المادة؟، بدون؟]
+const arSide = (t, L) => { const o = new Set(); for (const c of t.split(/[.،,؛;\n•()]+/)) { let neg = false; const W = norm(c).split(/[^ء-ي]+/).filter(Boolean); W.forEach((w, i) => {
+  if (NEG.has(w) || NEG.has(w.replace(/^و/, '')) || (w === 'ما' && /^(في|فيه|فيها|يحتوي|تحتوي|نستخدم|نحط)$/.test(W[i + 1] || ''))) neg = true;
+  if (isWord(w, L) && !(L[0] === 'جوز' && /^(ال)?(هند|طيب)/.test(W[i + 1] || ''))) o.add(neg); }); } return o; };
+const enSide = (t, re) => { const o = new Set(); for (const c of t.split(/[.,;\n•()]+/)) for (const m of c.matchAll(new RegExp(re, 'gi'))) o.add(/\b(no|non|not|without|zero|free (from|of)|doesn.t|don.t)\b/i.test(c.slice(0, m.index)) || /^\w*[- ]free\b/i.test(c.slice(m.index + m[0].length))); return o; };
+function allergy(a, en) { for (const [L, e] of ALLERGY) { const x = arSide(a, L); if (!x.size) continue; const y = enSide(en, e); for (const n of x) if (!y.has(n)) return `${n ? 'انقلب معنى بدون' : 'ناقصه'} ${L[0]}`; if (y.size > x.size) return 'معنى زايد ' + L[0]; } return ''; }
 const nums = s => (s.replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).match(/\d+/g) || []).sort().join(',');
 export function bad(t, en) {
   if (typeof en !== 'string' || !en.trim()) return 'فاضي'; if (/[\u0600-\u06FF]/.test(en)) return 'فيه عربي'; if (/^(field|arabic text|option)\s*:/i.test(en)) return 'مب ترجمة';
   if (en.length > (CAP[t.f] || Math.max(120, t.a.length * 3))) return 'طويل'; if (t.a.length > 40 && en.length < t.a.length * 0.4) return 'ناقص';
   const na = nums(t.a), ne = nums(en); if (na && na.split(',').some(x => !ne.split(',').includes(x))) return 'رقم ناقص';
   if (t.a.split('\n').filter(x => x.trim()).length !== en.split('\n').filter(x => x.trim()).length) return 'الأسطر تغيرت';
-  if (['ingredients', 'description', 'opts'].includes(t.f)) for (const [a, e] of ALLERGY) if (a.test(t.a) && !e.test(en)) return 'ناقصه ' + t.a.match(a)[0];
+  if (['ingredients', 'description', 'opts', 'name', 'section', 'tagline', 'about', 'notice'].includes(t.f)) { const w = allergy(t.a, en); if (w) return w; }
   if (t.f === 'ingredients') { const n = x => x.split(/[،,;؛\n]/).filter(y => y.trim()).length; if (n(en) < n(t.a)) return 'مكون ناقص'; }
   return '';
 }
