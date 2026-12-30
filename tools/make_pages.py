@@ -3,7 +3,7 @@ import os, html
 SITE = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../site'))
 PAGES = [
     ('index', 'سوق المشاريع | منتجات المشاريع المنزلية في الإمارات', 'حلويات وأكل بيت وعطور وهدايا من مشاريع منزلية في الإمارات. اطلب من صاحب المشروع مباشرة وتابع طلبك خطوة بخطوة.', True),
-    ('market', 'السوق · سوق المشاريع', 'تصفح متاجر ومنتجات المشاريع المنزلية في كل الإمارات حسب التصنيف والإمارة.', True),
+    ('market', 'تسوق من المشاريع المنزلية في الإمارات · سوق المشاريع', 'تصفح منتجات المشاريع المنزلية حسب القسم والإمارة: أكل بيت، بخور وعطور، مشروبات، وعناية. واطلب من المتجر مباشرة.', True),
     ('store', 'متجر · سوق المشاريع', 'صفحة متجر في سوق المشاريع.', True),
     ('product', 'منتج · سوق المشاريع', 'منتج من مشروع منزلي في الإمارات.', True),
     ('track', 'متابعة الطلب · سوق المشاريع', 'تابع طلبك خطوة بخطوة.', False),
@@ -12,11 +12,11 @@ PAGES = [
     ('cart', 'السلة · سوق المشاريع', 'سلة الطلبات.', False),
     ('favorites', 'المفضلة · سوق المشاريع', 'منتجاتك ومتاجرك المفضلة.', False),
     ('more', 'المزيد · سوق المشاريع', 'روابط سوق المشاريع.', False),
-    ('merchants', 'افتح متجرك مجاناً · سوق المشاريع', 'افتح متجر لمشروعك المنزلي خلال دقائق: صفحة باسمك، طلبات مرتبة برحلة واضحة، إحصائيات، و QR. بدون عمولة.', True),
-    ('blog', 'المدونة والنقاشات · سوق المشاريع', 'أدلة المشاريع المنزلية في الإمارات، أخبار السوق، ونقاشات مفتوحة مع التجار والعملاء.', True),
+    ('merchants', 'افتح متجر لمشروعك المنزلي مجاناً · سوق المشاريع', 'افتح متجر لمشروعك المنزلي خلال دقائق: صفحة باسمك، طلبات مرتبة برحلة واضحة، إحصائيات، و QR. بدون عمولة.', True),
+    ('blog', 'مدونة المشاريع المنزلية في الإمارات · سوق المشاريع', 'أدلة المشاريع المنزلية في الإمارات، أخبار السوق، ونقاشات مفتوحة مع المتاجر والعملاء.', True),
     ('post', 'المدونة · سوق المشاريع', 'مقالات ونقاشات سوق المشاريع.', True),
     ('signup', 'افتح متجرك · سوق المشاريع', 'سجل مشروعك المنزلي في سوق المشاريع.', False),
-    ('login', 'الدخول · سوق المشاريع', 'دخول العملاء والتجار.', False),
+    ('login', 'الدخول · سوق المشاريع', 'دخول العملاء والمتاجر.', False),
     ('confirmed', 'تم تأكيد بريدك · سوق المشاريع', 'تأكيد البريد الإلكتروني.', False),
     ('dashboard', 'لوحة المتجر · سوق المشاريع', 'لوحة المتجر.', False),
     ('partner', 'لوحة الشريك · سوق المشاريع', 'لوحة الشريك: التوصيل والتوريد والمحاسبة والدعم.', False),
@@ -48,7 +48,7 @@ EN = {
     'invoice': ('Invoice · Souq Almasharie', 'An order invoice from Souq Almasharie.'), '404': ('Page not found · Souq Almasharie', 'Page not found.'),
 }
 # لغة الزائر: من الرابط (?lang=en) أو من آخر اختيار له. رأس الصفحة يحمل ملفات لغته بس
-LANGJS = '''<script>{let l='ar';const q=new URLSearchParams(location.search).get('lang');if(q=='en'||q=='ar')l=q;try{if(q==l)localStorage.setItem('sq_lang',l);else l=localStorage.getItem('sq_lang')=='en'?'en':'ar'}catch{}const E=l=='en',V='__V__',W=s=>document.write(s),D=document;if(E){const h=D.documentElement;h.lang='en';h.dir='ltr';D.title=__TITLE__;for(const m of D.querySelectorAll('meta[name=description]'))m.content=__DESC__}for(const f of E?['latin-400','latin-800']:['arabic-400','arabic-800'])W('<link rel="preload" href="/assets/fonts/almarai-'+f+'.woff2" as="font" type="font/woff2" crossorigin>');for(const f of __DEPS__)W('<link rel="modulepreload" href="'+(/^js/.test(f)&&E&&f!='js/config.js'?f.replace('js','/assets/en'):'/assets/'+f)+V+'">');if(E)for(const f of['lang','db'])W('<link rel="modulepreload" href="/assets/en/'+f+'.js'+V+'">');W('<link rel="manifest" href="/manifest'+(E?'-en':'')+'.json"><script type="module" src="/assets/'+(E?'en':'js')+'/pages/__PAGE__.js'+V+'"><\\/script>')}</script>'''
+LANGJS = '''<script>{let l='ar';const q=new URLSearchParams(location.search).get('lang');if(q=='en'||q=='ar')l=q;try{if(q==l)localStorage.setItem('sq_lang',l);else l=localStorage.getItem('sq_lang')=='en'?'en':'ar'}catch{}const E=l=='en',V='__V__',W=s=>document.write(s),D=document;if(E){const h=D.documentElement;h.lang='en';h.dir='ltr';D.title=__TITLE__;for(const m of D.querySelectorAll('meta[name=description]'))m.content=__DESC__}__CANON__for(const f of E?['latin-400','latin-800']:['arabic-400','arabic-800'])W('<link rel="preload" href="/assets/fonts/almarai-'+f+'.woff2" as="font" type="font/woff2" crossorigin>');for(const f of __DEPS__)W('<link rel="modulepreload" href="'+(/^js/.test(f)&&E&&!/config|seo/.test(f)?f.replace('js','/assets/en'):'/assets/'+f)+V+'">');if(E)for(const f of['lang','db'])W('<link rel="modulepreload" href="/assets/en/'+f+'.js'+V+'">');W('<link rel="manifest" href="/manifest'+(E?'-en':'')+'.json"><script type="module" src="/assets/'+(E?'en':'js')+'/pages/__PAGE__.js'+V+'"><\\/script>')}</script>'''
 T = '''<!doctype html>
 <html lang="ar" dir="rtl">
 <head>
@@ -72,7 +72,7 @@ T = '''<!doctype html>
 <meta name="apple-mobile-web-app-title" content="سوق المشاريع">
 <link rel="preconnect" href="https://xyepcwptfihnztgghimx.supabase.co" crossorigin>
 {early}{langjs}
-<link rel="stylesheet" href="/assets/css/app.css?v=61">
+<link rel="stylesheet" href="/assets/css/app.css?v=62">
 <script type="speculationrules">{{"prefetch":[{{"where":{{"href_matches":"/*"}},"eagerness":"moderate"}}]}}</script>
 </head>
 <body>
@@ -82,6 +82,12 @@ T = '''<!doctype html>
 </body>
 </html>
 '''
+# الرابط الأساسي حسب lang في الرابط، مب حسب اللغة المحفوظة في الجهاز. ما ينكتب ثابت لأن نفس الملف يخدم اللغتين
+# في السوق يبقى cat وv=stores بس. والمتجر والمنتج والمقال بدون اسم في الرابط ما لهم رابط أساسي
+CANON = '''{const Y=location.pathname.replace(/(\\/index)?(\\.html)?\\/*$/,'')||'/',P=new URLSearchParams(location.search),G=[];if(Y=='/market'){if(P.get('cat'))G.push('cat='+encodeURIComponent(P.get('cat')));if(P.get('v')=='stores')G.push('v=stores')}const U=e=>{const g=e?[...G,'lang=en']:G;return'"https://souqalmasharie.onrender.com'+Y+(g.length?'?'+g.join('&amp;'):'')+'">'};if(!/^\\/(store|product|post)$/.test(Y)){W('<link rel="canonical" href='+U(q=='en'));__ALT__}}'''
+ALTS = '''for(const[h,e]of[['ar',0],['en',1],['x-default',0]])W('<link rel="alternate" hreflang="'+h+'" href='+U(e))'''
+# اسم الموقع في نتيجة البحث
+SITENAME = '<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"سوق المشاريع","alternateName":["Souq Almasharie","souqalmasharie"],"url":"https://souqalmasharie.onrender.com/"}</script>\n'
 import re
 def deps(f, seen):
     """كل ملفات البرمجة اللي تحتاجها الصفحة، عشان المتصفح ينزلها مع بعض بدل وحدة ورا الثانية"""
@@ -94,9 +100,10 @@ def langjs(page):
     import json
     r = [p[len(SITE + '/assets/'):] for p, q in deps(f'{SITE}/assets/js/pages/{page}.js', [])]
     js = lambda s: json.dumps(s, ensure_ascii=False).replace('<', '\\u003c')
-    s = LANGJS.replace('__V__', '?v=61').replace('__TITLE__', js(EN[page][0])).replace('__DESC__', js(EN[page][1])).replace('__DEPS__', json.dumps(r, separators=(',', ':'))).replace('__PAGE__', page)
+    index = next(x[3] for x in PAGES if x[0] == page)
+    s = LANGJS.replace('__CANON__', CANON.replace('__ALT__', ALTS if page in ('store', 'product', 'post', 'market') else '') if index else '').replace('__V__', '?v=62').replace('__TITLE__', js(EN[page][0])).replace('__DESC__', js(EN[page][1])).replace('__DEPS__', json.dumps(r, separators=(',', ':'))).replace('__PAGE__', page)
     # نفس الصفحة باللغتين، عشان قوقل يعرفهم
-    alt = '' if page in ('store', 'product', 'post') or not next(x[3] for x in PAGES if x[0] == page) else ''.join(f'<link rel="alternate" hreflang="{l}" href="https://souqalmasharie.onrender.com/{"" if page == "index" else page}{q}">\n' for l, q in (('ar', ''), ('en', '?lang=en'), ('x-default', '')))
+    alt = '' if page in ('store', 'product', 'post', 'market') or not next(x[3] for x in PAGES if x[0] == page) else ''.join(f'<link rel="alternate" hreflang="{l}" href="https://souqalmasharie.onrender.com/{"" if page == "index" else page}{q}">\n' for l, q in (('ar', ''), ('en', '?lang=en'), ('x-default', '')))
     return alt + s
 # بيانات الصفحة تنطلب من رأس الـHTML، قبل ما ينزل ملف البرمجة، وأول الصور تبدأ أول ما توصل البيانات
 CFG = open(f'{SITE}/assets/js/config.js', encoding='utf-8').read()
@@ -119,6 +126,6 @@ for page, title, desc, index in PAGES:
     robots = '' if index else '<meta name="robots" content="noindex">\n'
     open(os.path.join(SITE, page + '.html'), 'w', encoding='utf-8').write(
         T.format(bing='<meta name="msvalidate.01" content="48919335F1F17E196F45879AD8892813" />\n' if page == 'index' else '',   # تحقق Bing، أضافه صاحب الموقع
-        h1=f'<h1 class="sr" data-en="{html.escape(EN[page][0])}">{html.escape(title)}</h1>\n' if page == 'index' else '', title=html.escape(title), desc=html.escape(desc), robots=robots, page=page, langjs=langjs(page), early=early(page)))
+        h1=f'<h1 class="sr" data-en="{html.escape(EN[page][0])}">{html.escape(title)}</h1>\n' if page == 'index' else '', title=html.escape(title), desc=html.escape(desc), robots=robots, page=page, langjs=(SITENAME if page == 'index' else '') + langjs(page), early=early(page)))
 print('ok', len(PAGES))
 

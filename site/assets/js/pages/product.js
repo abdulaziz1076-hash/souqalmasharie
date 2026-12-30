@@ -1,4 +1,4 @@
-import { sb, $, $$, esc, ic, chrome, qs, money, img, thumb, initial, tint, cart, toast, sheet, share, track, waLink, visitor, errMsg, busy, storeUrl, setTitle, prodCard, bindAdds, favBtn, bindFavs, licBadge, levelBadge, stars, ALLERGENS, dayAr, optGroups, optLabel, optT, orderVia, exFor, kindOf, CONFIGURED, pathParam, returnText, payText, isOffer, deliveryHtml, pageData, dlvHead, optPrice, priceFrom, priceHtml, pricedGroup, dayFull, contactOf } from '../core.js?v=61';
+import { sb, $, $$, esc, ic, chrome, qs, money, img, thumb, initial, tint, cart, toast, sheet, share, track, waLink, visitor, errMsg, busy, storeUrl, setTitle, prodCard, bindAdds, favBtn, bindFavs, licBadge, levelBadge, stars, ALLERGENS, dayAr, optGroups, optLabel, optT, orderVia, exFor, kindOf, CONFIGURED, pathParam, returnText, payText, isOffer, deliveryHtml, pageData, dlvHead, optPrice, priceFrom, priceHtml, pricedGroup, dayFull, contactOf } from '../core.js?v=62';
 
 chrome({ active: 'market', tab: 'market', search: false });
 const app = $('#app');
@@ -15,7 +15,8 @@ async function init() {
   if (!pg) return gone();
   const { p, s, more, revs } = pg;
   P = p; S = s;
-  setTitle(P.name + ' · ' + S.name);
+  setTitle(P.name === S.name ? P.name : `${P.name} من ${S.name}`);
+  richData();
   const md = document.querySelector('meta[name=description]'); if (md) md.content = (P.description || `${P.name} من ${S.name}`).slice(0, 160);
   render();
   track(S.id, 'product_view', P.id);
@@ -29,6 +30,19 @@ async function init() {
   $('#revs').innerHTML = `<div class="row between"><h2 class="h3">التقييمات</h2><span class="tiny muted">من طلبات مكتملة بس</span></div>
 ${list.length ? `${!mine.length ? '<span class="tiny muted">تقييمات المتجر:</span>' : ''}<div>${list.map(r => `<div class="review"><div class="row between"><b class="small">${esc(r.author || 'عميل')}</b>${stars(r.rating)}</div>${r.comment ? `<p class="small" style="margin:0;line-height:1.8">${esc(r.comment)}</p>` : ''}${r.reply ? `<div class="rp"><b class="tiny" style="color:var(--g)">رد المتجر:</b> ${esc(r.reply)}</div>` : ''}</div>`).join('')}</div>`
       : '<p class="small muted" style="margin:0">ما فيه تقييمات للحين. أول تقييم يجي من أول طلب يكتمل.</p>'}`;
+}
+// السعر والتوفر بصيغة Google. المنتج بدون سعر ما ينكتب له شي، وبدون تقييمات
+function richData() {
+  if (P.price == null || !(Number(P.price) > 0)) return;
+  const u = new URL('product/' + P.id, 'https://souqalmasharie.onrender.com/'); if (qs('lang') === 'en') u.search = '?lang=en';
+  const e = document.createElement('script'); e.type = 'application/ld+json';
+  e.textContent = JSON.stringify({
+    '@context': 'https://schema.org', '@type': 'Product', name: P.name,
+    ...(P.images?.length ? { image: P.images.map(x => new URL(x, 'https://souqalmasharie.onrender.com/').href) } : {}),
+    ...(P.description ? { description: P.description } : {}),
+    offers: { '@type': 'Offer', url: u.href, price: Number(P.price), priceCurrency: 'AED', availability: 'https://schema.org/' + (!P.is_available || P.stock === 0 ? 'OutOfStock' : 'InStock'), seller: { '@type': 'Organization', name: S.name } }
+  });
+  document.head.append(e);
 }
 function gone() {
   setTitle('المنتج غير متاح');

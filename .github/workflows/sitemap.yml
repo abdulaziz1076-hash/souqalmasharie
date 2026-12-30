@@ -1,7 +1,7 @@
 name: خريطة الموقع ومعاينة الروابط
 on:
   push:
-    paths: ['site/store.html', 'site/product.html', 'site/store/**', 'site/product/**']
+    paths: ['site/store.html', 'site/product.html', 'site/post.html', 'site/store/**', 'site/product/**', 'site/post/**', '.github/scripts/sitemap.mjs']
   schedule:
     - cron: '17 23 * * *'   # كل يوم 3:17 الفجر بتوقيت الإمارات
   workflow_dispatch:
@@ -23,7 +23,7 @@ jobs:
         run: |
           git config user.name "souq-bot"
           git config user.email "souq-bot@users.noreply.github.com"
-          git add -A site/sitemap.xml site/store site/product
+          git add -A site/sitemap.xml site/store site/product $(ls -d site/post 2>/dev/null)
           git diff --cached --quiet && exit 0
           git commit -m "تحديث خريطة الموقع ومعاينة الروابط"
           # إذا انرفع شي جديد وقت التشغيل: ناخذه ونرفع فوقه (لين 3 محاولات)

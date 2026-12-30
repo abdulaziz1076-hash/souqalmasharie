@@ -1,4 +1,5 @@
-import { sb, $, $$, esc, ic, chrome, qs, ago, n, md, toast, busy, errMsg, myRole, share, confirmBox, setTitle, CONFIGURED, pathParam, DL } from '../core.js?v=61';
+import { sb, $, $$, esc, ic, chrome, qs, ago, n, md, toast, busy, errMsg, myRole, share, confirmBox, setTitle, CONFIGURED, pathParam, DL } from '../core.js?v=62';
+import { SEO } from '../../js/seo.js?v=62';
 
 chrome({ active: 'blog', tab: 'acct', search: false, ad: true });
 const app = $('#app');
@@ -10,8 +11,10 @@ app.innerHTML = `<div class="wrap" style="max-width:820px;padding-top:18px"><div
 async function init() {
   const { data } = await sb.from('posts').select('*').eq('slug', pathParam('post') || qs('s') || '').maybeSingle();
   if (!data) { setTitle("Not found"); app.innerHTML = "<div class=\"wrap sec\"><div class=\"card empty\"><b>Topic not found</b><div style=\"margin-top:12px\"><a class=\"btn btn-p\" href=\"/blog\">Blog</a></div></div></div>"; return; }
-  P = data; setTitle(P.title);
-  const mdesc = document.querySelector('meta[name=description]'); if (mdesc && P.excerpt) mdesc.content = P.excerpt;
+  P = data;
+  const seo = document.documentElement.lang === 'ar' && Object.hasOwn(SEO.post, P.slug) ? SEO.post[P.slug] : [P.title, P.excerpt];
+  setTitle(seo[0]);
+  const mdesc = document.querySelector('meta[name=description]'); if (mdesc && seo[1]) mdesc.content = seo[1];
   ROLE = await myRole().catch(() => null);
   if (ROLE) { const { data: v } = await sb.from('post_votes').select('value').eq('post_id', P.id).maybeSingle(); MY = v?.value || 0; }
   sb.rpc('post_view', { p_post: P.id }).then(() => {}, () => {});

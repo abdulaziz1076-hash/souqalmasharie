@@ -1,5 +1,5 @@
-import { sb, $, $$, esc, ic, chrome, money, img, initial, tint, cart, toast, sheet, share, track, waLink, qs, catName, loadCats, MODES, visitor, errMsg, busy, storeUrl, setTitle, prodCard, bindAdds, favBtn, bindFavs, licBadge, levelBadge, stars, productUrl, CONFIGURED, countAr, pathParam, openInfo, DAYS_AR, timeAr, returnText, payText, payNames, deliveryHtml, pageData, skelCards, dlvHead, matchAr, dayFull, contactOf, orderVia, localPhone, DL } from '../core.js?v=61';
-import { showMap, gmaps } from '../map.js?v=61';
+import { sb, $, $$, esc, ic, chrome, money, img, initial, tint, cart, toast, sheet, share, track, waLink, qs, catName, loadCats, MODES, visitor, errMsg, busy, storeUrl, setTitle, prodCard, bindAdds, favBtn, bindFavs, licBadge, levelBadge, stars, productUrl, CONFIGURED, countAr, pathParam, openInfo, DAYS_AR, timeAr, returnText, payText, payNames, deliveryHtml, pageData, skelCards, dlvHead, matchAr, dayFull, contactOf, orderVia, localPhone, DL } from '../core.js?v=62';
+import { showMap, gmaps } from '../map.js?v=62';
 
 chrome({ active: 'market', tab: 'market', search: false });
 const app = $('#app');
@@ -16,9 +16,13 @@ async function init() {
     app.innerHTML = `<div class="wrap sec"><div class="card empty"><b>المتجر غير متاح</b>يمكن الرابط غلط، أو المتجر متوقف حالياً.<div style="margin-top:14px"><a class="btn btn-p" href="/market">ارجع للسوق</a></div></div></div>`;
     setTitle('المتجر غير متاح'); return;
   }
-  if (slug && pg.s.slug && pg.s.slug !== slug) history.replaceState(null, '', storeUrl(pg.s.slug).replace(location.origin, '')); // رابط قديم: نحدثه للجديد
+  if (slug && pg.s.slug && pg.s.slug !== slug) { // رابط قديم: نحدثه للجديد
+    history.replaceState(null, '', storeUrl(pg.s.slug).replace(location.origin, '') + (qs('lang') === 'en' ? '?lang=en' : ''));
+    for (const l of $$('link[rel=canonical],link[rel=alternate][hreflang]')) l.href = l.href.replace(/\/store\/[^/?]+/, '/store/' + encodeURIComponent(pg.s.slug));
+  }
   S = pg.s; PRODUCTS = pg.products || []; LOC = pg.loc || null; REVIEWS = pg.revs || [];
-  setTitle(S.name);
+  const cat = catName(S.category), em = S.emirate;
+  setTitle(cat && em ? `${S.name} | ${cat} في ${em}` : cat || em ? `${S.name} | ${cat || em}` : S.name);
   const md = document.querySelector('meta[name=description]'); if (md) md.content = (S.tagline || S.about || `${S.name} في سوق المشاريع`).slice(0, 160);
   render();
   track(S.id, 'view');

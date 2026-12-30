@@ -20,15 +20,22 @@ const prods = allProds
 const day = d => (d || new Date().toISOString()).slice(0, 10);
 const esc = s => String(s).replace(/&/g, '&amp;');
 const pages = ['', 'market', 'market?v=stores', 'partners', 'merchants', 'blog', 'guide', 'terms', 'privacy'];
-const posts = await api('posts?select=slug,updated_at&status=eq.published').catch(() => []);
+const posts = (await api('posts?select=slug,title,excerpt,cover_url,updated_at&status=eq.published').catch(() => [])).filter(p => /^[\p{L}\p{M}\p{N}_-]+$/u.test(p.slug));
+// القسم يدخل الخريطة إذا فيه 3 منتجات أو أكثر
+const cats = await api('categories?select=slug,name&order=sort').catch(() => []);
+const catOf = p => p.category || stores.find(s => s.id === p.store_id)?.category;
+const bigCats = cats.filter(c => prods.filter(p => catOf(p) === c.slug).length >= 3);
+// كل رابط مرتين: عربي وإنجليزي
+const both = (path, d) => ['', 'lang=en'].map(l => `  <url><loc>${esc(`${SITE}/${path}${l ? (path.includes('?') ? '&' : '?') + l : ''}`)}</loc>${d ? `<lastmod>${day(d)}</lastmod>` : ''}</url>`);
 const urls = [
-  ...pages.map(p => `  <url><loc>${esc(`${SITE}/${p}`)}</loc></url>`),
-  ...stores.map(s => `  <url><loc>${SITE}/store/${encodeURIComponent(s.slug)}</loc><lastmod>${day(s.updated_at)}</lastmod></url>`),
-  ...prods.map(p => `  <url><loc>${SITE}/product/${p.id}</loc><lastmod>${day(p.updated_at)}</lastmod></url>`),
-  ...posts.map(p => `  <url><loc>${esc(`${SITE}/post/${encodeURIComponent(p.slug)}`)}</loc><lastmod>${day(p.updated_at)}</lastmod></url>`)
+  ...pages.flatMap(p => both(p)),
+  ...bigCats.flatMap(c => both(`market?cat=${c.slug}`)),
+  ...stores.flatMap(s => both(`store/${encodeURIComponent(s.slug)}`, s.updated_at || new Date().toISOString())),
+  ...prods.flatMap(p => both(`product/${p.id}`, p.updated_at || new Date().toISOString())),
+  ...posts.flatMap(p => both(`post/${encodeURIComponent(p.slug)}`, p.updated_at || new Date().toISOString()))
 ];
 writeFileSync('site/sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join('\n')}\n</urlset>\n`);
-console.log(`sitemap: ${stores.length} stores, ${prods.length} products, ${posts.length} posts`);
+console.log(`sitemap: ${stores.length} stores, ${prods.length} products, ${posts.length} posts, ${bigCats.length} categories`);
 
 // ===== معاينة الروابط (واتساب وغيره) =====
 // صفحة لكل متجر ومنتج فيها اسمه وصورته، والموقع يشتغل فيها عادي
@@ -45,20 +52,25 @@ function page(tpl, { title, desc, img, url }) {
     .replace(/<meta property="og:description" content="[^"]*">/, `<meta property="og:description" content="${D}">\n<meta property="og:url" content="${attr(url)}">`)
     .replace(/<meta property="og:image" content="[^"]*">/, `<meta property="og:image" content="${attr(abs(img))}">`);
 }
-const save = (dir, html) => { mkdirSync(dir, { recursive: true }); writeFileSync(`${dir}/index.html`, html); };
-const tplS = readFileSync('site/store.html', 'utf8'), tplP = readFileSync('site/product.html', 'utf8');
+// ملفين لنفس الصفحة: واحد للرابط اللي آخره شرطة، وواحد باسم الرابط نفسه (name.html)
+const save = (dir, html) => { mkdirSync(dir, { recursive: true }); writeFileSync(`${dir}/index.html`, html); writeFileSync(`${dir}.html`, html); };
+const tplS = readFileSync('site/store.html', 'utf8'), tplP = readFileSync('site/product.html', 'utf8'), tplB = readFileSync('site/post.html', 'utf8');
+const { SEO } = await import('data:text/javascript,' + encodeURIComponent(readFileSync('site/assets/js/seo.js', 'utf8'))), catName = c => cats.find(x => x.slug === c)?.name;
 const full = stores;
 const byId = new Map(full.map(s => [s.id, s]));
 const items = prods;
-rmSync('site/store', { recursive: true, force: true }); rmSync('site/product', { recursive: true, force: true });
+rmSync('site/store', { recursive: true, force: true }); rmSync('site/product', { recursive: true, force: true }); if (posts.length) rmSync('site/post', { recursive: true, force: true });
 for (const s of full) save(`site/store/${s.slug}`, page(tplS, {
-  title: `${s.name} · سوق المشاريع`,
+  title: `${s.name}${catName(s.category) || s.emirate ? ' | ' : ''}${[catName(s.category), s.emirate].filter(Boolean).join(' في ')} · سوق المشاريع`,
   desc: cut(s.tagline || s.about || `متجر منزلي${s.emirate ? ' في ' + s.emirate : ''} على سوق المشاريع`, 160),
   img: s.cover_url || s.logo_url, url: `${SITE}/store/${encodeURIComponent(s.slug)}`
 }));
 for (const p of items) { const s = byId.get(p.store_id); save(`site/product/${p.id}`, page(tplP, {
-  title: p.name === s.name ? `${p.name} · سوق المشاريع` : `${p.name} · ${s.name}`,
+  title: p.name === s.name ? `${p.name} · سوق المشاريع` : `${p.name} من ${s.name} · سوق المشاريع`,
   desc: cut([p.price ? `${(p.option_groups || []).some(g => g.p) ? 'من ' : ''}${Number(p.price)} درهم` : '', p.description || s.tagline || ''].filter(Boolean).join(' · ') || `من ${s.name} على سوق المشاريع`, 160),
   img: (p.images || [])[0] || s.cover_url || s.logo_url, url: `${SITE}/product/${p.id}`
 })); }
-console.log(`previews: ${full.length} stores, ${items.length} products`);
+for (const p of posts) { const o = Object.hasOwn(SEO.post, p.slug) ? SEO.post[p.slug] : [p.title, p.excerpt]; save(`site/post/${p.slug}`, page(tplB, {
+  title: `${o[0]} · سوق المشاريع`, desc: cut(o[1] || p.title, 160), img: p.cover_url, url: `${SITE}/post/${encodeURIComponent(p.slug)}`
+})); }
+console.log(`previews: ${full.length} stores, ${items.length} products, ${posts.length} posts`);

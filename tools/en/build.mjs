@@ -4,7 +4,7 @@ import fs from 'node:fs'; import path from 'node:path'; import * as acorn from '
 const HERE = path.dirname(new URL(import.meta.url).pathname), SITE = process.argv[2] && !process.argv[2].startsWith('--') ? process.argv[2] : path.join(HERE, '../../site');
 const CHECK = process.argv.includes('--check'), SRC = path.join(SITE, 'assets/js'), DST = path.join(SITE, 'assets/en');
 const D = JSON.parse(fs.readFileSync(path.join(HERE, 'en.json'), 'utf8')), AR = /[\u0621-\u064A]/, USED = new Set(), MISS = [];
-const files = d => fs.readdirSync(d, { withFileTypes: true }).flatMap(e => e.isDirectory() ? files(path.join(d, e.name)) : e.name.endsWith('.js') && e.name !== 'config.js' ? [path.join(d, e.name)] : []);
+const files = d => fs.readdirSync(d, { withFileTypes: true }).flatMap(e => e.isDirectory() ? files(path.join(d, e.name)) : e.name.endsWith('.js') && !['config.js', 'seo.js'].includes(e.name) ? [path.join(d, e.name)] : []);
 const P0 = 0xE000, PUA = /[\uE000-\uF8FF]/g;
 const punct = s => s.replace(/،/g, ',').replace(/؛/g, ';').replace(/؟/g, '?');
 // النص ينقسم على وسوم HTML والأسطر، وكل قطعة تنترجم لحالها. المتغيرات {0} {1} بترتيب ظهورها
@@ -73,7 +73,7 @@ for (const f of files(SRC)) {
   F = path.basename(f); let s = fs.readFileSync(f, 'utf8');
   for (const [file, a, b, n = 1] of PATCH) if (file === F) { const c = typeof a === 'string' ? s.split(a).length - 1 : (s.match(a) || []).length; if (c !== n) throw new Error(`patch ${F}: ${c} × ${String(a).slice(0, 90)}`); s = typeof a === 'string' ? s.split(a).join(b) : s.replace(a, b); }
   s = emit(s.replace(/^\s*\/\/.*[\u0600-\u06FF].*$/gm, ''));
-  s = styleSwap(s).replace("from './config.js", "from '../js/config.js");
+  s = styleSwap(s).replace("from './config.js", "from '../js/config.js").replace("from '../seo.js", "from '../../js/seo.js");
   acorn.parse(s, { ecmaVersion: 'latest', sourceType: 'module' }); OUT[path.relative(SRC, f)] = s;
 }
 const V = (OUT['core.js'].match(/\?v=(\d+)/) || [])[1];

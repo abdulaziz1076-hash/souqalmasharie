@@ -1,5 +1,5 @@
 
-import { tr, $, $$, esc, ic, sheet, confirmBox, busy, parseNum, toast, money, EMIRATES } from '../core.js?v=61';
+import { tr, $, $$, esc, ic, sheet, confirmBox, busy, parseNum, toast, money, EMIRATES } from '../core.js?v=62';
 
 export const KINDS = { delivery: ["Courier company", 'truck'], courier: ["Independent courier", 'truck'], accountant: ["Independent accountant", 'chart'], supplier: ["Supplier", 'box'], sponsor: ["Supporting partner", 'gift'] };
 export const Q_ST = { asked: ["Waiting for a price", 'b-gold'], offered: ["Quote received", 'b-new'], accepted: ["Being prepared", 'b-new'], sent: ["On the way", 'b-ok'], done: ["Receipt confirmed", 'b-ok'], rejected: ["Declined by supplier", 'b-bad'], declined: ["Didn’t suit the store", 'b-bad'], cancelled: ["Cancelled", 'b-bad'], expired: ["Expired", 'b-bad'] };

@@ -1,4 +1,4 @@
-import { sb, $, $$, esc, ic, qs, money, errMsg, setTitle, localPhone, storeUrl, share, CONFIGURED, payNames, invDue, DL } from '../core.js?v=61';
+import { sb, $, $$, esc, ic, qs, money, errMsg, setTitle, localPhone, storeUrl, share, CONFIGURED, payNames, invDue, DL } from '../core.js?v=62';
 
 const app = $('#app');
 const token = qs('t'), demo = qs('demo');

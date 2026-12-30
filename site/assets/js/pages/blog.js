@@ -1,7 +1,7 @@
-import { sb, $, $$, esc, ic, chrome, ago, n, skel, setTitle, CONFIGURED } from '../core.js?v=61';
+import { sb, $, $$, esc, ic, chrome, ago, n, skel, setTitle, CONFIGURED } from '../core.js?v=62';
 
 chrome({ active: 'blog', tab: 'acct', search: false, ad: true });
-setTitle('المدونة');
+setTitle('مدونة المشاريع المنزلية في الإمارات');
 const K = { article: ['دليل', 'b-new'], discussion: ['نقاش مفتوح', 'b-gold'], news: ['خبر', 'b-ok'] };
 const qt = new URLSearchParams(location.search).get('t');
 let tab = ['article', 'discussion', 'news'].includes(qt) ? qt : '';

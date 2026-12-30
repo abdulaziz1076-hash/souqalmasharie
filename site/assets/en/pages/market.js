@@ -1,6 +1,8 @@
-import { tr } from '../lang.js?v=61';
-import { $, $$, esc, ic, chrome, loadCats, skel, skelCards, prio, pageData, prodCard, storeCard, bindAdds, CAT_ICONS, EMIRATES, qs, toast, sheet, setTitle, fav, myRole, CONFIGURED, countAr } from '../core.js?v=61';
+import { tr } from '../lang.js?v=62';
+import { $, $$, esc, ic, chrome, loadCats, skel, skelCards, prio, pageData, prodCard, storeCard, bindAdds, CAT_ICONS, EMIRATES, qs, toast, sheet, setTitle, fav, myRole, CONFIGURED, countAr } from '../core.js?v=62';
+import { SEO } from '../../js/seo.js?v=62';
 
+const EN_URL = qs('lang') === 'en';   // رابط النسخة الإنجليزية يبقى مثل ما هو، عشان Google
 const F = { fav: "Favourites", today: "Ready today", preorder: "Pre-order", offers: "Offers", licensed: "Licensed only", pickup: "Pickup" };
 const st = {
   view: qs('v') === 'stores' ? 'stores' : 'products', q: qs('q') || '', cat: qs('cat') || '',
@@ -53,10 +55,14 @@ function syncUi() {
   $$('#cats .cat').forEach(a => a.classList.toggle('on', a.dataset.cat === st.cat));
   const cn = CATS.find(c => c.slug === st.cat)?.name;
   const t = st.f.length === 1 && st.f[0] === 'offers' ? "Offers" : cn || "Market";
-  $('#title').textContent = t; setTitle(t);
+  $('#title').textContent = t;
+  const seo = document.documentElement.lang === 'ar' && !st.q && !st.em.length && !st.f.length && !(st.cat && st.view === 'stores') ? SEO.market[st.view === 'stores' ? 'stores' : st.cat || 'all'] : null;
+  setTitle(seo ? seo[0] : t);
+  const md = document.querySelector('meta[name=description]'); if (md && seo) md.content = seo[1];
   const p = new URLSearchParams();
   if (st.view === 'stores') p.set('v', 'stores'); if (st.q) p.set('q', st.q); if (st.cat) p.set('cat', st.cat); if (st.em.length) p.set('em', st.em.join(',')); if (st.f.length) p.set('f', st.f.join(','));
   if (st.sort !== sorts()[0][0]) p.set('sort', st.sort);
+  if (EN_URL) p.set('lang', 'en');
   history.replaceState(null, '', '/market' + (p.toString() ? '?' + p : ''));
 }
 function reset() { st.page = 0; st.done = false; ITEMS = []; syncUi(); load(true); }
