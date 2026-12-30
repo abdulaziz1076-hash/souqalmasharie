@@ -97,7 +97,7 @@ def as_staff(sql):
         c.execute("select set_config('request.jwt.claims',%s,true),set_config('request.jwt.claim.sub',%s,true)",(json.dumps({'sub':uid,'role':'authenticated'}),uid)); c.execute('set local role authenticated'); c.execute(sql); n=c.rowcount; c.execute('commit'); return n
     except psycopg2.Error as x: c.execute('rollback'); return str(x)[:80]
 try:
-    q("insert into staff(scope,store_id,user_id,email,status,perms) values('store',1,%s,%s,'active','{orders}')",uid,u[0][1])
+    q("insert into staff(scope,store_id,user_id,email,name,status,perms) values('store',1,%s,%s,'موظف','active','{orders}')",uid,u[0][1])
     x=as_staff("update stores set en=en||'{\"notice\":\"Staff notice\"}' where id=1"); ok('6: موظف الطلبات يعدل الرسالة الإنجليزي',x==1,x); x=as_staff("update stores set en=en||'{\"about\":\"hack\"}' where id=1"); ok('6: وما يعدل غيرها','not_allowed' in str(x),x)
 except psycopg2.Error as x: ok('6: موظف الطلبات',False,str(x)[:200])
 q("delete from staff where user_id=%s",uid); q("update stores set name_en=null,tagline_en=null,en='{}',en_auto='{}' where id=1"); q("delete from store_locations where store_id=1")
