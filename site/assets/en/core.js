@@ -1,7 +1,7 @@
 
-import { createClient } from '../vendor/supabase.js?v=57';
-import * as CFG from '../js/config.js?v=57';
-import { enFetch, enData, ar, tr, out, countAr, arNew } from './lang.js?v=57';
+import { createClient } from '../vendor/supabase.js?v=58';
+import * as CFG from '../js/config.js?v=58';
+import { enFetch, enData, ar, tr, out, countAr, arNew } from './lang.js?v=58';
 export { countAr, arNew, tr };
 const { SUPABASE_URL, SUPABASE_ANON_KEY, SUPPORT_WHATSAPP, SUPPORT_EMAIL, SITE_URL, ADSENSE_CLIENT, GOOGLE_LOGIN } = CFG;
 

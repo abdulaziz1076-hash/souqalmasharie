@@ -1,5 +1,5 @@
-import { sb, $, $$, esc, ic, chrome, qs, EMIRATES, errMsg, busy, toast, waLink, setTitle, CONFIGURED, myRole } from '../core.js?v=57';
-import { pic, site } from './pt-ui.js?v=57';
+import { sb, $, $$, esc, ic, chrome, qs, EMIRATES, errMsg, busy, toast, waLink, setTitle, CONFIGURED, myRole } from '../core.js?v=58';
+import { pic, site } from './pt-ui.js?v=58';
 
 chrome({ active: 'partners', tab: 'acct', search: false, ad: true });
 setTitle('الشركاء');
@@ -12,7 +12,7 @@ const KINDS = {
 };
 let kind = KINDS[qs('k')] ? qs('k') : 'delivery';
 const app = $('#app');
-app.innerHTML = `<section class="sec" style="background:var(--g);color:#fff"><div class="wrap col" style="gap:12px;max-width:860px"><span class="kicker" style="color:var(--gold2)">شركاء سوق المشاريع</span><h1 class="h1" style="color:#fff">اخدم المشاريع المنزلية في الإمارات من لوحة وحدة</h1><p class="lead" style="color:#CFE0D6;margin:0">توصيل، توريد، محاسبة، أو دعم. نضيفك في الدليل، ونعطيك لوحتك، والمتاجر تتعامل معك مباشرة. بدون رسوم، والمنصة ما تاخذ نسبة.</p>
+app.innerHTML = `<section class="sec" style="background:var(--g);color:#fff"><div class="wrap col" style="gap:12px;max-width:860px"><span class="kicker" style="color:var(--gold2)">شركاء سوق المشاريع</span><h1 class="h1" style="color:#fff">اخدم المشاريع المنزلية في الإمارات من لوحة وحدة</h1><p class="lead" style="color:#CFE0D6;margin:0">توصيل، توريد، محاسبة، أو دعم. نضيفك في الدليل، ونعطيك لوحتك، والمتاجر تتعامل معك مباشرة.</p>
 <div class="row wrapx" style="gap:10px"><a class="btn btn-g" href="#join">انضم كشريك</a><a class="btn" id="mine" href="/login?next=%2Fpartner" style="border:1.5px solid rgba(255,255,255,.4);color:#fff">عندي لوحة، أدخل</a></div></div></section>
 <div class="wrap col" style="padding-block:22px;gap:22px">
 <section class="g sm-1 md-2 lg-3" style="gap:12px" aria-label="أنواع الشركاء">${Object.entries(KINDS).map(([k, v]) => `<article class="card pad col" style="gap:10px"><div class="row" style="gap:12px"><span class="ring" style="width:46px;height:46px;background:#EAF2EE">${ic(v.i, 22)}</span><h2 class="h3">${v.t}</h2></div><p class="small muted" style="margin:0;line-height:1.8">${v.d}</p><ul class="pt-ul">${v.l.map(x => `<li>${ic('check', 15)}<span>${x}</span></li>`).join('')}</ul><a class="btn btn-l btn-sm" href="#join" data-pk="${k}" style="margin-top:auto">انضم</a></article>`).join('')}

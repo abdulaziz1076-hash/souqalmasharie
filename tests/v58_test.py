@@ -1,6 +1,7 @@
 """58: ملاحظات الجودة على 57.
 1) بيع من 12 إلى 4 الفجر ينكتب بتاريخ الإمارات في كل ملف Excel، مثل صفحة الفاتورة.
-2) العميل يقرا بالإنجليزي إن التوصيل عليه هو، واللوحات تقراه عن العميل."""
+2) العميل يقرا بالإنجليزي إن التوصيل عليه هو، واللوحات تقراه عن العميل.
+3) صفحة الشركاء ما فيها كلام عن رسوم أو نسبة."""
 import csv,datetime as dt,html,io,os,re,time,zipfile
 from harness import B,BASE
 import psycopg2
@@ -47,6 +48,8 @@ go(c,'product/'+pr); t=c.inner_text('#app'); ok('2: صفحة المنتج','cust
 q("update orders set status='new',proposal_status=null,fulfillment='delivery',delivery_fee=null,created_at=now() where id=%s",o); tk=q("select token::text from orders where id=%s",o)[0][0]
 go(c,'track?t='+tk,2200); t=c.inner_text('#app'); ok('2: صفحة التتبع','Paid by you' in t and 'Paid by customer' not in t,[l for l in t.split('\n') if 'aid by' in l]); go(m,'dashboard/orders',2600); ok('2: لوحة المتجر تبقى عن العميل','Paid by customer' in m.inner_text('#view'),m.inner_text('#view')[:300])
 a=b.page(); go(a,'store/'+sl+'?lang=ar',2300); ok('2: العربي مثل ما كان','على العميل' in a.inner_text('#app'))
+# ==== 3 صفحة الشركاء بدون كلام عن الرسوم أو النسبة
+for l,w in (('en',r'\bfees?\b|percentage|commission'),('ar','رسوم|نسبة|عمولة')): go(a if l=='ar' else c,'partners?lang='+l,1700); t=(a if l=='ar' else c).inner_text('#app'); ok('3: صفحة الشركاء '+l,len(t)>300 and not re.search(w,t,re.I),re.findall('.{0,30}(?:'+w+').{0,30}',t,re.I))
 er=lambda p:[x for x in p.errors if '404' not in x]
 for n,p_ in (('المتجر',m),('التوصيل',p),('المورد',s),('الداعم',j),('العميل',c)): ok('بدون أخطاء: '+n,not er(p_),er(p_)[:2])
 print('=== FAIL',len(F),F)

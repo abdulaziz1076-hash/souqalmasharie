@@ -1,6 +1,6 @@
 
 
-import { sb } from './core.js?v=57';
+import { sb } from './core.js?v=58';
 
 function loadImage(file) {
   return new Promise((res, rej) => {
