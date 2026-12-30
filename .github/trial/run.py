@@ -21,7 +21,7 @@ for k,a in T:
        "response_format":{"type":"json_schema","json_schema":{"name":"t","schema":{"type":"object","properties":{"en":{"type":"string"}},"required":["en"]}}}}
     t=time.time()
     try:
-        r=json.load(urllib.request.urlopen(urllib.request.Request('http://localhost:8080/v1/chat/completions',json.dumps(b).encode(),{'Content-Type':'application/json'}),timeout=400)); e=r['choices'][0]['message']['content']
+        r=json.load(urllib.request.urlopen(urllib.request.Request('http://localhost:18080/v1/chat/completions',json.dumps(b).encode(),{'Content-Type':'application/json'}),timeout=400)); e=r['choices'][0]['message']['content']
         try: e=json.loads(e)['en']
         except Exception: e='RAW '+e
     except Exception as x: e='ERR '+str(x)
