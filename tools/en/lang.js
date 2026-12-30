@@ -53,7 +53,7 @@ const autos = (v, r) => {
   if (E) {
     for (const k of ALL) if (v[k] && AR.test(r[k])) { const t = autoText(E, k, v[k]); if (t) { r[k] = t; if (k === 'name') r.name_ar = v.name; if (k === 'ingredients') r.ing_ar = v.ingredients; } }
     if (v.section && !r.section_t && AR.test(r.section)) r.section_t = autoText(E, 'section', v.section) || undefined;
-    if (E.opts) r.opt_t = { ...E.opts, ...r.opt_t };
+    if (E.opts) r.opt_t = { ...Object.fromEntries(Object.entries(E.opts).filter(([, t]) => t)), ...r.opt_t };   // null = ما نجحت ترجمته، يبقى عربي
     for (const [g, p] of Object.entries(own(v.delivery_plan))) { const q = r.delivery_plan[X.get(g) || g]; if (p?.co && AR.test(q.co)) q.co = autoWord(E, 'co', p.co) || q.co; }
   }
   const O = v.store_id != null ? AU.s[v.store_id] : AU.g[v.store_slug];
