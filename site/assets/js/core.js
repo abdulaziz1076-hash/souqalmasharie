@@ -1,6 +1,6 @@
 // سوق المشاريع — الأساسيات المشتركة لكل الصفحات (النسخة 2.1)
-import { createClient } from '../vendor/supabase.js?v=56';
-import * as CFG from './config.js?v=56';
+import { createClient } from '../vendor/supabase.js?v=57';
+import * as CFG from './config.js?v=57';
 const { SUPABASE_URL, SUPABASE_ANON_KEY, SUPPORT_WHATSAPP, SUPPORT_EMAIL, SITE_URL, ADSENSE_CLIENT, GOOGLE_LOGIN } = CFG;
 // أي شي ثانوي (إحصائيات، إعلانات، تخزين) ينتظر لين تخلص الصفحة، عشان ما يبطّئ أول فتحة
 export const later = (fn, ms = 1500) => { const go = () => setTimeout(() => (window.requestIdleCallback || setTimeout)(fn), ms); document.readyState === 'complete' ? go() : addEventListener('load', go, { once: true }); };
@@ -186,6 +186,8 @@ export const priceHtml = p => `${priceFrom(p) ? '<span class="small" style="font
 // الاختيارات اللي في السلة للحين موجودة عند المتجر؟
 export const optOk = (p, i) => { const g = optGroups(p); return !g.length || !i.opts || (i.opts.length === g.length && g.every((x, k) => x.v.includes(i.opts[k]))); };
 // الحد اليومي للطلبات: اكتمل اليوم؟
+// تاريخ أي وقت محفوظ بتوقيت الإمارات. للملفات اللي تتصدر: القص المباشر يعطي تاريخ أمس من 12 إلى 4 الفجر
+export const dubaiDate = t => t ? new Date(new Date(t).getTime() + 4 * 36e5).toISOString().slice(0, 10) : '';
 export const dubaiDay = () => new Date(Date.now() + 4 * 3600e3).toISOString().slice(0, 10);
 export const dayFull = s => !!(s && (s.full ?? (s.full_days || []).includes(dubaiDay())));
 export const optLabel = (groups, picks) => groups.map((g, i) => `${g.n}: ${picks[i]}`).join(' · ');

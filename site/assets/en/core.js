@@ -1,7 +1,7 @@
 
-import { createClient } from '../vendor/supabase.js?v=56';
-import * as CFG from '../js/config.js?v=56';
-import { enFetch, enData, ar, tr, out, countAr, arNew } from './lang.js?v=56';
+import { createClient } from '../vendor/supabase.js?v=57';
+import * as CFG from '../js/config.js?v=57';
+import { enFetch, enData, ar, tr, out, countAr, arNew } from './lang.js?v=57';
 export { countAr, arNew, tr };
 const { SUPABASE_URL, SUPABASE_ANON_KEY, SUPPORT_WHATSAPP, SUPPORT_EMAIL, SITE_URL, ADSENSE_CLIENT, GOOGLE_LOGIN } = CFG;
 
@@ -165,6 +165,8 @@ export const priceHtml = p => `${priceFrom(p) ? "<span class=\"small\" style=\"f
 
 export const optOk = (p, i) => { const g = optGroups(p); return !g.length || !i.opts || (i.opts.length === g.length && g.every((x, k) => x.v.includes(i.opts[k]))); };
 
+
+export const dubaiDate = t => t ? new Date(new Date(t).getTime() + 4 * 36e5).toISOString().slice(0, 10) : '';
 export const dubaiDay = () => new Date(Date.now() + 4 * 3600e3).toISOString().slice(0, 10);
 export const dayFull = s => !!(s && (s.full ?? (s.full_days || []).includes(dubaiDay())));
 export const optLabel = (groups, picks) => groups.map((g, i) => `${g.n}: ${picks[i]}`).join(' · ');
@@ -981,7 +983,7 @@ export const canPickup = s => !!s && (s.pickup || (dlvUnset(s) && (s.claimed ===
 
 export const invDue = v => Math.max(0, Math.round((v.due ?? v.total - v.paid) * 100) / 100);
 export const canDeliver = s => !!s && (s.delivers || dlvUnset(s));
-export const feeText = fee => fee == null ? "Paid by customer" : fee > 0 ? money(fee) : "Free";
+export const feeText = fee => fee == null ? (/^\/(dashboard|admin|partner|driver|invoice)(\/|\.|$)/.test(location.pathname) ? "Paid by customer" : 'Paid by you') : fee > 0 ? money(fee) : "Free";
 export const dlvHead = s => { const p = canPickup(s), d = canDeliver(s); return [d ? 'truck' : 'store', d && p ? "Pickup and delivery" : d ? "Delivery" : "Pickup"]; };
 
 export function deliveryHtml(s) {
@@ -991,7 +993,7 @@ export function deliveryHtml(s) {
     const g = deliveryGroups(s);
     const row = (fee, name, sub) => `<div class="dlv-r"><b class="num">${fee}</b><span>${name}${sub ? `<small>${sub}</small>` : ''}</span></div>`;
     const rows = g.length ? g.map(x => row(x.fee ? money(x.fee) : "Free", esc(regionsText(x.regions)), esc(planText(x.plan)))).join('')
-      : s.fee_amount != null ? row(s.fee_amount > 0 ? money(s.fee_amount) : "Free", "All areas we deliver to") : row("Paid by customer", "Agree the price with the store, or send your own driver");
+      : s.fee_amount != null ? row(s.fee_amount > 0 ? money(s.fee_amount) : "Free", "All areas we deliver to") : row('Delivery paid by you', "Agree the price with the store, or send your own driver");
     const lead = g.some(x => x.plan?.m === 'self') && s.delivery_lead ? `Order ${({ 1: "one day", 2: "two days" })[s.delivery_lead] || `${s.delivery_lead} days`} before the delivery day${s.delivery_cut ? " by " + timeAr(s.delivery_cut) : ''}` : '';
     out.push(`<div class="dlv-h">${ic('truck', 14)} Delivery</div><div class="dlv-t">${rows}</div>${s.free_over ? `<div class="dlv-x">${ic('gift', 14)} Free delivery on orders over ${money(s.free_over)}</div>` : ''}${lead ? `<div class="dlv-x">${ic('clock', 14)} ${lead}</div>` : ''}${s.delivery_note ? `<div class="dlv-x">${ic('edit', 14)} ${esc(s.delivery_note)}</div>` : ''}`);
   }

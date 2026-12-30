@@ -1,5 +1,5 @@
 // أجزاء اللوحة اللي ما تتحمل إلا وقت الحاجة: الفواتير، حركة المخزون، الموظفين، شكل الفاتورة، والإعدادات
-import { sb, $, $$, esc, ic, n, money, ago, dateAr, toast, sheet, confirmBox, busy, errMsg, waLink, normPhone, copy, siteUrl, countAr, FIN_METHODS, DH, parseNum, optGroups, pricedGroup, SHIP_ST, invDue } from '../core.js?v=56';
+import { sb, $, $$, esc, ic, n, money, ago, dateAr, dubaiDate, toast, sheet, confirmBox, busy, errMsg, waLink, normPhone, copy, siteUrl, countAr, FIN_METHODS, DH, parseNum, optGroups, pricedGroup, SHIP_ST, invDue } from '../core.js?v=57';
 
 let X; // سياق اللوحة: المتجر والصلاحيات وأدوات العرض
 export const init = ctx => { X = ctx; };
@@ -103,8 +103,8 @@ ${full && open ? `${v.source === 'site' && Number(v.delivery_fee) > 0 && v.order
     busy(cx, true); const { data: all } = await sb.rpc('store_invoices', { p_limit: 500, ...inSup() }); busy(cx, false);
     const D = { none: 'فاتورة غير ضريبية', simplified: 'فاتورة ضريبية مبسطة', full: 'فاتورة ضريبية' };
     const rows = [['المستند', 'الرقم', 'التاريخ', 'نقطة البيع', 'الطلب', 'العميل', 'المبلغ بدون الضريبة', 'الضريبة', 'الإجمالي', 'المدفوع', 'الباقي', 'الحالة', 'مرجع الفاتورة']]
-      .concat((all || []).map(v => [D[v.tax_mode], v.number, String(v.issued_at).slice(0, 10), v.source === 'site' ? 'من الموقع' : v.channel, v.order_number || '', v.customer_name, (v.total - v.vat_amount).toFixed(2), Number(v.vat_amount).toFixed(2), v.total, v.paid, v.status === 'issued' ? invDue(v) : 0, INV_ST(v)[0], '']))
-      .concat((CN || []).map(c => ['إشعار دائن', c.number, String(c.issued_at).slice(0, 10), '', '', '', (-(c.amount - c.vat_amount)).toFixed(2), (-c.vat_amount).toFixed(2), -c.amount, '', '', c.reason || '', c.invoice_number]));
+      .concat((all || []).map(v => [D[v.tax_mode], v.number, dubaiDate(v.issued_at), v.source === 'site' ? 'من الموقع' : v.channel, v.order_number || '', v.customer_name, (v.total - v.vat_amount).toFixed(2), Number(v.vat_amount).toFixed(2), v.total, v.paid, v.status === 'issued' ? invDue(v) : 0, INV_ST(v)[0], '']))
+      .concat((CN || []).map(c => ['إشعار دائن', c.number, dubaiDate(c.issued_at), '', '', '', (-(c.amount - c.vat_amount)).toFixed(2), (-c.vat_amount).toFixed(2), -c.amount, '', '', c.reason || '', c.invoice_number]));
     const csv = '\ufeff' + rows.map(r => r.map(x => { x = String(x ?? ''); if (/^[=+@\-]/.test(x) && isNaN(x)) x = "'" + x; return `"${x.replace(/"/g, '""')}"`; }).join(',')).join('\n');
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })); a.download = `فواتير-${X.S.slug}.csv`; a.click();
   };

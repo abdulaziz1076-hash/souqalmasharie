@@ -33,8 +33,8 @@ class B:
     def __init__(self):
         self.p = sync_playwright().start()
         self.b = self.p.chromium.launch(executable_path=os.environ.get('CHROME', '/usr/bin/google-chrome'), args=['--no-sandbox'])
-    def page(self, w=390, h=844, mobile=True):
-        ctx = self.b.new_context(viewport={'width': w, 'height': h}, device_scale_factor=1, is_mobile=mobile, has_touch=mobile, locale='ar-AE',
+    def page(self, w=390, h=844, mobile=True, tz=None):
+        ctx = self.b.new_context(viewport={'width': w, 'height': h}, device_scale_factor=1, is_mobile=mobile, has_touch=mobile, locale='ar-AE', timezone_id=tz,
                                  geolocation={'latitude': 25.2048, 'longitude': 55.2708}, permissions=['geolocation'])
         ctx.route('**/*', route)
         pg = ctx.new_page()

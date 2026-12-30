@@ -1,6 +1,6 @@
 // النسخة الإنجليزية: أسماء العد، وترجمة النصوص اللي تجي من القاعدة، وإرجاعها عربي وقت الحفظ
-import D from './db.js?v=56';
-import * as CFG from '../js/config.js?v=56';
+import D from './db.js?v=57';
+import * as CFG from '../js/config.js?v=57';
 const AR = /[\u0621-\u064A]/, E = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const X = new Map(D.x), R = new Map(D.x.map(([a, e]) => [e, a])), M = new Map([...D.x, ...D.m]);
 const PL = D.p.map(([a, e]) => { const o = []; return [new RegExp('^' + a.split(/(\{\d[#@]?\})/).map(x => { const m = x.match(/^\{(\d)([#@]?)\}$/); if (!m) return E(x); o.push(+m[1]); return m[2] === '#' ? '([\\w./-]+)' : '([\\s\\S]+?)'; }).join('') + '$'), e, o]; });

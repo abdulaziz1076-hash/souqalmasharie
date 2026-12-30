@@ -1,8 +1,8 @@
 export default [
-  ['signup.js', /^/, "import { savePend, readPend } from '../lang.js?v=56';\n"],
-  ['dashboard.js', /^/, "import { readPend } from '../lang.js?v=56';\n"],
-  ['market.js', /^/, "import { tr } from '../lang.js?v=56';\n"],
-  ['core.js', "import * as CFG from './config.js?v=56';", "import * as CFG from './config.js?v=56';\nimport { enFetch, enData, ar, tr, out, countAr, arNew } from './lang.js?v=56';\nexport { countAr, arNew, tr };"],
+  ['signup.js', /^/, "import { savePend, readPend } from '../lang.js?v=57';\n"],
+  ['dashboard.js', /^/, "import { readPend } from '../lang.js?v=57';\n"],
+  ['market.js', /^/, "import { tr } from '../lang.js?v=57';\n"],
+  ['core.js', "import * as CFG from './config.js?v=57';", "import * as CFG from './config.js?v=57';\nimport { enFetch, enData, ar, tr, out, countAr, arNew } from './lang.js?v=57';\nexport { countAr, arNew, tr };"],
   ['core.js', "export const LANG = 'ar'", "export const LANG = 'en'"],
   ['core.js', "createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {", "createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {\n  global: { fetch: enFetch },"],
   ['core.js', "new URLSearchParams(Object.entries(args)", "new URLSearchParams(Object.entries(out(args))"],
@@ -54,4 +54,7 @@ export default [
   // أسماء قصيرة للشريط السفلي على الجوال
   ['partner.js', "['info', 'بيانات الشريك'", "['info', 'Details'"],
   ['partner.js', "['joins', 'المسجلين'", "['joins', 'Registered'"],
+  // "على العميل": العميل يقراها عن نفسه، واللوحات تقراها عن العميل
+  ['core.js', "row('على العميل', ", "row('Delivery paid by you', "],
+  ['core.js', "fee == null ? 'على العميل'", "fee == null ? (/^\\/(dashboard|admin|partner|driver|invoice)(\\/|\\.|$)/.test(location.pathname) ? 'على العميل' : 'Paid by you')"],
 ];
