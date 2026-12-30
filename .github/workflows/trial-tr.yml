@@ -42,7 +42,7 @@ jobs:
         run: |
           git config user.name "souq-bot"
           git config user.email "souq-bot@users.noreply.github.com"
-          cp site/assets/auto-en.json .github/trial/out/; git add .github/trial/out
+          cp site/assets/auto-en.json .github/trial/out/; git checkout -q site; git add .github/trial/out
           git diff --cached --quiet && exit 0
           git commit -m "ترجمة تلقائية لنصوص المتاجر"
           for i in 1 2 3; do git pull --rebase -q && git push -q && exit 0; sleep 5; done
