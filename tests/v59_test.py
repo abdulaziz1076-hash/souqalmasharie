@@ -1,6 +1,7 @@
 """59: خانة إنجليزي لكل نص يكتبه المتجر.
 1) اللوحة: مطوية، وتنحفظ، والعربي وباقي البيانات ما تتغير  2) الزائر الإنجليزي يشوفها، والفاضي يطلع بالعربي، والزائر العربي ما يتغير عليه شي
-3) مربوطة برقم المنتج والمتجر  4) الطلب ورسالته للمتجر بالعربي  5) علامة "ترجمة تلقائية"  6) الحماية في القاعدة"""
+3) مربوطة برقم المنتج والمتجر  4) الطلب ورسالته للمتجر بالعربي  5) علامة "ترجمة تلقائية"  6) الحماية في القاعدة
+7) متجر ما استلمه صاحبه: العميل يعرف طريقة الطلب من صفحة المتجر والمنتج قبل السلة"""
 import json,os,time,urllib.parse
 from harness import B,BASE,overflow
 import psycopg2
@@ -101,6 +102,15 @@ try:
     x=as_staff("update stores set en=en||'{\"notice\":\"Staff notice\"}' where id=1"); ok('6: موظف الطلبات يعدل الرسالة الإنجليزي',x==1,x); x=as_staff("update stores set en=en||'{\"about\":\"hack\"}' where id=1"); ok('6: وما يعدل غيرها','not_allowed' in str(x),x)
 except psycopg2.Error as x: ok('6: موظف الطلبات',False,str(x)[:200])
 q("delete from staff where user_id=%s",uid); q("update stores set name_en=null,tagline_en=null,en='{}',en_auto='{}' where id=1"); q("delete from store_locations where store_id=1")
+# ==== 7 طريقة الطلب قبل السلة ====
+q("set session_replication_role=replica"); us,usl=q("select id,slug from stores where owner_id is null and coalesce(whatsapp,'')<>'' and status='active' and exists(select 1 from products p where p.store_id=stores.id and p.is_available) limit 1")[0]; up=q("select id::text from products where store_id=%s and is_available limit 1",us)[0][0]; w0=q("select whatsapp,instagram from stores where id=%s",us)[0]
+via=lambda p:p.locator('[data-via]').all_inner_texts()
+AW='هذا المتجر يستقبل طلباته على الواتساب للحين. نجهز لك الرسالة وأنت ترسلها.'; EW='This store takes orders on WhatsApp for now. We prepare the message and you send it.'
+for p,t,n in ((a,AW,'عربي'),(c,EW,'إنجليزي')):
+    for u in ('store/'+usl,'product/'+up): go(p,u); z=via(p); ok(f'7: {n}: {u.split("/")[0]}',len(z)==1 and z[0].strip()==t and not overflow(p),(z,overflow(p)))
+    ok(f'7: {n}: متجر مستلم ما يطلع عنده',all((go(p,u),not via(p))[1] for u in ('store/'+sl,'product/'+pid)))
+q("update stores set whatsapp=null,instagram='shop.test' where id=%s",us); go(a,'product/'+up); go(c,'store/'+usl); ok('7: بدون واتساب: اسم قناته',via(a) and 'على الانستا للحين' in via(a)[0] and via(c) and 'on Instagram for now' in via(c)[0],(via(a),via(c)))
+q("update stores set owner_id=gen_random_uuid() where id=%s",us); go(a,'product/'+up); go(c,'store/'+usl); ok('7: يختفي لما صاحبه يستلمه',not via(a) and not via(c)); q("update stores set owner_id=null,whatsapp=%s,instagram=%s where id=%s",*w0,us)
 er=lambda p:[x for x in p.errors if '404' not in x]
 for n,p in (('المتجر',m),('المتجر إنجليزي',e),('العميل',c),('العميل عربي',a)): ok('بدون أخطاء: '+n,not er(p),er(p)[:2])
 print('=== FAIL',len(F),F)

@@ -1,4 +1,4 @@
-import { sb, $, $$, esc, ic, chrome, qs, money, img, thumb, initial, tint, cart, toast, sheet, share, track, waLink, visitor, errMsg, busy, storeUrl, setTitle, prodCard, bindAdds, favBtn, bindFavs, licBadge, levelBadge, stars, ALLERGENS, dayAr, optGroups, optLabel, optT, exFor, kindOf, CONFIGURED, pathParam, returnText, payText, isOffer, deliveryHtml, pageData, dlvHead, optPrice, priceFrom, priceHtml, pricedGroup, dayFull, contactOf } from '../core.js?v=59';
+import { sb, $, $$, esc, ic, chrome, qs, money, img, thumb, initial, tint, cart, toast, sheet, share, track, waLink, visitor, errMsg, busy, storeUrl, setTitle, prodCard, bindAdds, favBtn, bindFavs, licBadge, levelBadge, stars, ALLERGENS, dayAr, optGroups, optLabel, optT, orderVia, exFor, kindOf, CONFIGURED, pathParam, returnText, payText, isOffer, deliveryHtml, pageData, dlvHead, optPrice, priceFrom, priceHtml, pricedGroup, dayFull, contactOf } from '../core.js?v=59';
 
 chrome({ active: 'market', tab: 'market', search: false });
 const app = $('#app');
@@ -86,7 +86,7 @@ function render() {
   ${!food && !P.allergens?.length && P.ingredients ? `<div class="card pad col" style="gap:6px"><b class="small">${ingL}</b><span class="small" style="white-space:pre-line">${esc(P.ingredients)}</span></div>` : ''}
 
   ${canBuy && dayFull(S) ? `<div class="note n-warn small">${ic('clock', 14)} اكتملت طلبات اليوم عند هذا المتجر. أضفه للسلة وأرسل طلبك بكرة${S.delivery_plan ? '، أو اختر يوم توصيل ثاني' : ''}.</div>` : ''}
-  ${canBuy ? `<div class="row md-up" style="gap:10px"><div class="qty"><button data-q="1" aria-label="زيادة">${ic('plus', 18)}</button><b class="num" data-qv aria-live="polite">1</b><button data-q="-1" aria-label="نقص">${ic('minus', 18)}</button></div><button class="btn btn-p grow" data-buy>${ic('cart', 18)} أضف للسلة</button></div>`
+  ${canBuy ? `<div class="row md-up" style="gap:10px"><div class="qty"><button data-q="1" aria-label="زيادة">${ic('plus', 18)}</button><b class="num" data-qv aria-live="polite">1</b><button data-q="-1" aria-label="نقص">${ic('minus', 18)}</button></div><button class="btn btn-p grow" data-buy>${ic('cart', 18)} أضف للسلة</button></div>${orderVia(S)}`
       : `<div class="note ${closed ? 'n-bad' : 'n-warn'}">${closed ? S.no_wa ? 'المتجر ما يستقبل طلبات للحين. احفظه في المفضلة وارجع له قريب.' : 'المتجر مغلق مؤقتاً وما يستقبل طلبات.' : 'المنتج غير متوفر الحين.'}</div>`}
   <div class="field"><label class="label" for="pnote">ملاحظة للمتجر <span class="small muted">(اختياري)</span></label><input class="input" id="pnote" maxlength="120" placeholder="${esc(exFor(P.category || S.category).note)}"></div>
 

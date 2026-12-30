@@ -215,6 +215,11 @@ export function contactOf(s, text = '') {
   const [i, on, h] = { whatsapp: ['wa', "on WhatsApp", () => waLink(v, text)], instagram: ['insta', "on Instagram", () => 'https://ig.me/m/' + u(v)], phone: ['phone', "by phone", () => 'tel:' + String(v).replace(/[^\d+]/g, '')], snapchat: ['share', "on Snapchat", () => 'https://www.snapchat.com/add/' + u(v)], tiktok: ['share', "on TikTok", () => 'https://www.tiktok.com/@' + u(v)], public_email: ['mail', "by email", () => `mailto:${v}?body=${encodeURIComponent(text)}`], website: ['globe', "on their website", () => /^https?:/.test(v) ? v : 'https://' + v] }[k];
   return { k: k === 'whatsapp' ? 'wa' : k, i, on, h: h(), a: text && ['instagram', 'snapchat', 'tiktok', 'website'].includes(k) ? `data-cm="${esc(text)}"` : '' };
 }
+
+export const orderVia = s => {
+  const C = s?.claimed === false && s.mode !== 'closed' ? contactOf(s) : null; if (!C) return '';
+  return `<div class="small muted row" style="gap:6px;align-items:flex-start;line-height:1.7" data-via><span style="flex:none;margin-top:3px">${ic(C.i, 15)}</span><span>This store takes orders ${C.on} for now. ${C.k === 'phone' ? "We prepare the order details and you call." : "We prepare the message and you send it."}</span></div>`;
+};
 document.addEventListener('click', e => { const a = e.target.closest?.('[data-cm]'); if (a && copyNow(a.dataset.cm)) toast("We copied a message for you. Paste it to the store"); });
 export const waLink = (num, text) => `https://wa.me/${normPhone(num)}${text ? '?text=' + encodeURIComponent(text) : ''}`;
 export const waShare = text => 'https://wa.me/?text=' + encodeURIComponent(text);

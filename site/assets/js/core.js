@@ -238,6 +238,11 @@ export function contactOf(s, text = '') {
   const [i, on, h] = { whatsapp: ['wa', 'على الواتساب', () => waLink(v, text)], instagram: ['insta', 'على الانستا', () => 'https://ig.me/m/' + u(v)], phone: ['phone', 'بالهاتف', () => 'tel:' + String(v).replace(/[^\d+]/g, '')], snapchat: ['share', 'على السناب', () => 'https://www.snapchat.com/add/' + u(v)], tiktok: ['share', 'على التيك توك', () => 'https://www.tiktok.com/@' + u(v)], public_email: ['mail', 'بالإيميل', () => `mailto:${v}?body=${encodeURIComponent(text)}`], website: ['globe', 'من موقعه', () => /^https?:/.test(v) ? v : 'https://' + v] }[k];
   return { k: k === 'whatsapp' ? 'wa' : k, i, on, h: h(), a: text && ['instagram', 'snapchat', 'tiktok', 'website'].includes(k) ? `data-cm="${esc(text)}"` : '' };
 }
+// متجر ما استلمه صاحبه: طلبه يروح لقناته مباشرة (viaWa في السلة). نقولها للعميل قبل السلة، وتختفي بروحها لما يستلمه
+export const orderVia = s => {
+  const C = s?.claimed === false && s.mode !== 'closed' ? contactOf(s) : null; if (!C) return '';
+  return `<div class="small muted row" style="gap:6px;align-items:flex-start;line-height:1.7" data-via><span style="flex:none;margin-top:3px">${ic(C.i, 15)}</span><span>هذا المتجر يستقبل طلباته ${C.on} للحين. ${C.k === 'phone' ? 'نجهز لك تفاصيل الطلب وأنت تتصل.' : 'نجهز لك الرسالة وأنت ترسلها.'}</span></div>`;
+};
 document.addEventListener('click', e => { const a = e.target.closest?.('[data-cm]'); if (a && copyNow(a.dataset.cm)) toast('نسخنا لك رسالة، الصقها للمتجر'); });
 export const waLink = (num, text) => `https://wa.me/${normPhone(num)}${text ? '?text=' + encodeURIComponent(text) : ''}`;
 export const waShare = text => 'https://wa.me/?text=' + encodeURIComponent(text);

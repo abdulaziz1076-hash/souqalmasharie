@@ -1,4 +1,4 @@
-import { sb, $, $$, esc, ic, chrome, money, img, initial, tint, cart, toast, sheet, share, track, waLink, qs, catName, loadCats, MODES, visitor, errMsg, busy, storeUrl, setTitle, prodCard, bindAdds, favBtn, bindFavs, licBadge, levelBadge, stars, productUrl, CONFIGURED, countAr, pathParam, openInfo, DAYS_AR, timeAr, returnText, payText, payNames, deliveryHtml, pageData, skelCards, dlvHead, matchAr, dayFull, contactOf, localPhone, DL } from '../core.js?v=59';
+import { sb, $, $$, esc, ic, chrome, money, img, initial, tint, cart, toast, sheet, share, track, waLink, qs, catName, loadCats, MODES, visitor, errMsg, busy, storeUrl, setTitle, prodCard, bindAdds, favBtn, bindFavs, licBadge, levelBadge, stars, productUrl, CONFIGURED, countAr, pathParam, openInfo, DAYS_AR, timeAr, returnText, payText, payNames, deliveryHtml, pageData, skelCards, dlvHead, matchAr, dayFull, contactOf, orderVia, localPhone, DL } from '../core.js?v=59';
 import { showMap, gmaps } from '../map.js?v=59';
 
 chrome({ active: 'market', tab: 'market', search: false });
@@ -61,6 +61,7 @@ function render() {
     ${S.tagline ? `<p class="lead" style="margin:0">${esc(S.tagline)}</p>` : ''}
     ${S.notice || S.mode !== 'open' ? `<div class="note ${S.mode === 'closed' ? 'n-bad' : 'n-warn'}">${S.no_wa ? "This store isn’t taking orders yet. You can browse its products and save it to your favourites." : S.mode === 'closed' ? `The store is closed for now${S.closed_until ? " and opens again on " + new Date(S.closed_until).toLocaleDateString(DL, { day: 'numeric', month: 'long' }) : ''}. You can browse, but orders are paused.` : S.mode === 'busy' ? "The store has a lot of orders right now, so preparation may take longer." : ''}${S.notice ? `<div>${esc(S.notice)}</div>` : ''}</div>` : ''}
     <div class="row wrapx small muted" style="gap:6px 16px">${info.map(([i, t]) => `<span class="row" style="gap:5px">${i}${esc(t)}</span>`).join('')}${S.orders_done ? `<span class="row" style="gap:5px">${ic('check', 16)}${countAr(S.orders_done, 'طلب')} completed</span>` : ''}</div>
+    ${orderVia(S)}
     <div class="row wrapx st-act" style="gap:8px">
       ${(C => C ? `<a class="btn ${C.k === 'wa' ? 'btn-wa' : 'btn-o'} grow" style="min-width:130px" href="${esc(C.h)}" target="_blank" rel="noopener" data-contact ${C.a}>${ic(C.i)} Ask the store${C.k === 'wa' ? '' : ' ' + C.on}</a>` : '')(contactOf(S, `Hello, I saw your store “${S.name}” on Souq Almasharie`))}
       <button class="btn btn-l" id="shareBtn" aria-label="Share">${ic('share', 18)}<span>Share</span></button>
