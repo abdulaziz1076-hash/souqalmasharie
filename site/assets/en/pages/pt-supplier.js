@@ -1,7 +1,7 @@
 
-import { arNew, tr, sb, $, $$, esc, ic, money, n, ago, dateAr, dubaiDate, toast, sheet, confirmBox, busy, errMsg, waLink, countAr, thumb, parseNum, storeUrl } from '../core.js?v=58';
-import { gmaps } from '../map.js?v=58';
-import { reasonSheet, kpi, empty, pic, tabsH, Q_ST, linesH, field, saveExcel } from './pt-ui.js?v=58';
+import { arNew, tr, sb, $, $$, esc, ic, money, n, ago, dateAr, dubaiDate, toast, sheet, confirmBox, busy, errMsg, waLink, countAr, thumb, parseNum, storeUrl } from '../core.js?v=59';
+import { gmaps } from '../map.js?v=59';
+import { reasonSheet, kpi, empty, pic, tabsH, Q_ST, linesH, field, saveExcel } from './pt-ui.js?v=59';
 
 let X, tab = 'new', L = [];
 const r2 = x => Math.round(x * 100) / 100, day = k => new Date(Date.now() + 4 * 36e5 + k * 864e5).toISOString().slice(0, 10);
@@ -66,7 +66,7 @@ ${field('i1', "Name", i?.name, "maxlength=\"80\" placeholder=\"E.g. 20 cm cake b
 <div class="g sm-2" style="gap:10px">${field('i3', "Price (AED)", i?.price ?? '', "inputmode=\"decimal\" placeholder=\"Empty = price on request\"")}${field('i4', "Unit", i?.unit || "piece", "maxlength=\"20\" placeholder=\"piece, carton, kilo\"")}</div>${field('i5', "Minimum quantity", i?.min_qty ?? 1, 'inputmode="numeric" style="max-width:180px"')}
 <div class="field"><label class="label" for="i6">Description (optional)</label><textarea class="textarea" id="i6" maxlength="300">${esc(i?.descr || '')}</textarea></div><label class="switch"><input type="checkbox" id="i7" ${!i || i.is_active ? 'checked' : ''}><span class="tr"></span><span>Visible to stores</span></label>
 <div class="err" id="ie" role="alert"></div><button class="btn btn-p">Save</button>${i ? "<button type=\"button\" class=\"btn btn-bad\" id=\"ix\">Delete product</button>" : ''}</form>`);
-  $('#ii', s.body).onchange = e => { const f = e.target.files[0]; if (!f) return; const lb = $('label[for=ii]', s.body); lb.textContent = "Uploading the photo…"; up = (async () => { try { const { uploadImage } = await import('../image.js?v=58'); img = await uploadImage('pt' + X.P.id, f, { folder: 'i', max: 900, thumb: 480 }); $('#ip', s.body).innerHTML = pic(img, 'image', 84, 16); lb.textContent = "Change photo"; } catch (er) { lb.textContent = "Add photo"; toast(errMsg(er), true); } })(); };
+  $('#ii', s.body).onchange = e => { const f = e.target.files[0]; if (!f) return; const lb = $('label[for=ii]', s.body); lb.textContent = "Uploading the photo…"; up = (async () => { try { const { uploadImage } = await import('../image.js?v=59'); img = await uploadImage('pt' + X.P.id, f, { folder: 'i', max: 900, thumb: 480 }); $('#ip', s.body).innerHTML = pic(img, 'image', 84, 16); lb.textContent = "Change photo"; } catch (er) { lb.textContent = "Add photo"; toast(errMsg(er), true); } })(); };
   $('#if', s.body).onsubmit = async e => {
     e.preventDefault(); const er = $('#ie', s.body), v = x => $(x, s.body).value.trim(), pr = v('#i3') ? parseNum(v('#i3')) : null, mq = v('#i5') ? parseNum(v('#i5')) : 1;
     if (v('#i1').length < 2) return er.textContent = "Enter the product name"; if (pr != null && !(pr >= 0)) return er.textContent = "The price must be a number"; if (!Number.isInteger(mq) || mq < 1) return er.textContent = "The minimum quantity must be a valid number";

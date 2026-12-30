@@ -1,5 +1,5 @@
-import { sb, $, $$, esc, ic, qs, errMsg, busy, siteUrl, toast, brand, myRole, homeFor, me, normPhone, GOOGLE_LOGIN, GOOGLE_ICON, CONFIGURED, RECOVERY, SUPPORT_WHATSAPP, IN_APP, inAppNote, langBtn, LANG } from '../core.js?v=58';
-import { confirmWait, waiting, stopWaiting } from '../confirm-wait.js?v=58';
+import { sb, $, $$, esc, ic, qs, errMsg, busy, siteUrl, toast, brand, myRole, homeFor, me, normPhone, GOOGLE_LOGIN, GOOGLE_ICON, CONFIGURED, RECOVERY, SUPPORT_WHATSAPP, IN_APP, inAppNote, langBtn, LANG } from '../core.js?v=59';
+import { confirmWait, waiting, stopWaiting } from '../confirm-wait.js?v=59';
 
 document.body.insertAdjacentHTML('afterbegin', `<header class="hdr"><div class="wrap"><div class="hdr-in">${brand("Log in")}<span class="grow"></span>${langBtn()}<a class="acct" href="/">${ic('home', 18)}<span>Home</span></a></div></div></header>`);
 const app = $('#app');

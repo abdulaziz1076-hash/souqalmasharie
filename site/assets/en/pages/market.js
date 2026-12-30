@@ -1,5 +1,5 @@
-import { tr } from '../lang.js?v=58';
-import { $, $$, esc, ic, chrome, loadCats, skel, skelCards, prio, pageData, prodCard, storeCard, bindAdds, CAT_ICONS, EMIRATES, qs, toast, sheet, setTitle, fav, myRole, CONFIGURED, countAr } from '../core.js?v=58';
+import { tr } from '../lang.js?v=59';
+import { $, $$, esc, ic, chrome, loadCats, skel, skelCards, prio, pageData, prodCard, storeCard, bindAdds, CAT_ICONS, EMIRATES, qs, toast, sheet, setTitle, fav, myRole, CONFIGURED, countAr } from '../core.js?v=59';
 
 const F = { fav: "Favourites", today: "Ready today", preorder: "Pre-order", offers: "Offers", licensed: "Licensed only", pickup: "Pickup" };
 const st = {

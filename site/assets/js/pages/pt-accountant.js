@@ -1,6 +1,6 @@
 // لوحة المحاسب المستقل: متاجره، وحسابات كل شهر، والملاحظات، والمراجعة. يشوف وما يعدل
-import { sb, $, $$, esc, ic, money, n, ago, dateAr, toast, sheet, confirmBox, busy, errMsg, waLink, countAr, thumb, invDue } from '../core.js?v=58';
-import { reasonSheet, kpi, empty, pic, tabsH, saveExcel } from './pt-ui.js?v=58';
+import { sb, $, $$, esc, ic, money, n, ago, dateAr, toast, sheet, confirmBox, busy, errMsg, waLink, countAr, thumb, invDue } from '../core.js?v=59';
+import { reasonSheet, kpi, empty, pic, tabsH, saveExcel } from './pt-ui.js?v=59';
 
 let X, LIST = [], tab = 'sum', q = '';
 const MN = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];

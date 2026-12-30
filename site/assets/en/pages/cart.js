@@ -1,5 +1,5 @@
-import { sb, $, $$, esc, ic, chrome, money, moneyT, cart, toast, sheet, errMsg, busy, waLink, normPhone, localPhone, thumb, initial, siteUrl, track, MODES, FULFILL, ALLERGENS, myOrders, me, myRole, licBadge, CONFIGURED, exFor, kindOf, ABU, EMIRATES, regionName, emirateOf, feeFor, openInfo, deliveryDates, etaText, slotText, dayAr, payNames, payChips, canPickup, canDeliver, dlvUnset, feeText, pubRows, optPrice, optOk, dayFull, contactOf, copy, copyNow, DL } from '../core.js?v=58';
-import { gmaps } from '../map.js?v=58';
+import { sb, $, $$, esc, ic, chrome, money, moneyT, cart, toast, sheet, errMsg, busy, waLink, normPhone, localPhone, thumb, initial, siteUrl, track, MODES, FULFILL, ALLERGENS, myOrders, me, myRole, licBadge, CONFIGURED, exFor, kindOf, ABU, EMIRATES, regionName, emirateOf, feeFor, openInfo, deliveryDates, etaText, slotText, dayAr, payNames, payChips, canPickup, canDeliver, dlvUnset, feeText, pubRows, optPrice, optT, optOk, dayFull, contactOf, copy, copyNow, DL } from '../core.js?v=59';
+import { gmaps } from '../map.js?v=59';
 
 chrome({ tab: 'cart', search: false });
 const app = $('#app');
@@ -19,7 +19,7 @@ async function load() {
   STORES = Object.fromEntries((st || []).map(s => [s.id, { ...s, claimed: s.claimed ?? !!s.owner_id }]));
   LIVE = Object.fromEntries((pr || []).map(p => [p.id, p]));
   if (role?.profile) { ME.name ||= role.profile.name || ''; ME.phone ||= localPhone(role.profile.phone); }
-  cart.save(items.map(i => LIVE[i.id] ? { ...i, name: LIVE[i.id].name, price: optPrice(LIVE[i.id], i.opts), img: (LIVE[i.id].images || [])[0] || '' } : i));
+  cart.save(items.map(i => LIVE[i.id] ? { ...i, name: LIVE[i.id].name, name_ar: LIVE[i.id].name_ar, price: optPrice(LIVE[i.id], i.opts), img: (LIVE[i.id].images || [])[0] || '' } : i));
   draw();
 }
 
@@ -102,7 +102,7 @@ function bindRefs(sid) {
     const L = [...e.target.files]; e.target.value = ''; if (!L.length) return;
     if (L.length + refsOf(sid).length > 3) toast("The limit is 3 photos per order", true);
     if (a) { a.disabled = true; $('span', a).textContent = "Preparing…"; }
-    const { compress } = await import('../image.js?v=58');
+    const { compress } = await import('../image.js?v=59');
     for (const file of L.slice(0, 3 - refsOf(sid).length)) {
       try { const { full } = await compress(file, { max: 1400, thumb: 0, limit: 450e3 }); refsOf(sid).push(await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(full); })); }
       catch (er) { toast(errMsg(er), true); }
@@ -150,7 +150,7 @@ function group(sid, list) {
     const lp = LIVE[i.id]; const bad = gone.includes(i);
     return `<div class="row pad" style="gap:12px;border-bottom:1px solid #F3EEE6;padding-block:12px">
 <a href="/product/${i.id}" style="width:60px;height:60px;border-radius:10px;overflow:hidden;background:var(--sand);flex:none;display:flex;align-items:center;justify-content:center;font-weight:800;color:#7A6A44;text-decoration:none">${i.img ? `<img src="${esc(thumb(i.img))}" alt="" loading="lazy" style="width:100%;height:100%;object-fit:cover" onerror="this.onerror=null;this.src='${esc(i.img)}'">` : initial(i.name)}</a>
-<div class="grow col" style="gap:3px"><strong class="clamp2" style="font-size:14px">${esc(i.name)}</strong>${i.opt ? `<span class="small" style="color:var(--ink2)">${esc(i.opt)}</span>` : ''}
+<div class="grow col" style="gap:3px"><strong class="clamp2" style="font-size:14px">${esc(i.name)}</strong>${i.opt ? `<span class="small" style="color:var(--ink2)">${esc(optT(LIVE[i.id], i.opt))}</span>` : ''}
 <span class="small ${bad ? 'err' : 'muted'}">${bad ? (lp && lp.stock != null && lp.stock > 0 ? `Only ${lp.stock} available` : "Not available right now") : i.price != null ? money(i.price) : "Price on request"}</span></div>
 <div class="qty"><button data-q="${esc(i.key)}" data-d="1" aria-label="More">${ic('plus', 16)}</button><b class="num">${i.qty}</b><button data-q="${esc(i.key)}" data-d="-1" aria-label="${i.qty > 1 ? "Less" : "Delete"}">${ic(i.qty > 1 ? 'minus' : 'trash', 16)}</button></div></div>`;
   }).join('')}</div>
@@ -215,7 +215,7 @@ function bindLoc() {
 
 function waText(s, lines, { f, note, when, date, refs = 0, number = '', subtotal, fee, priced }) {
   return [`Hello ${s.name},`, number ? "You have a new order from Souq Almasharie" : "I’d like to order from your store on Souq Almasharie:", !!number && `Order number: ${number}`, '',
-    ...lines.map(l => `• ${l.qty} × ${l.name}${l.opt ? ` (${l.opt})` : ''}${l.price != null ? ` - ${moneyT(l.price)}` : ''}`), '',
+    ...lines.map(l => `• ${l.qty} × ${l.name_ar || l.name}${l.opt ? ` (${l.opt})` : ''}${l.price != null ? ` - ${moneyT(l.price)}` : ''}`), '',
     `Products total: ${!subtotal && !priced ? "Price on request" : moneyT(subtotal) + (priced ? '' : " + items priced on request")}`,
     `Pickup or delivery: ${FULFILL[f]}`, f === 'delivery' && `Delivery fee: ${fee == null ? "paid by me, we’ll agree on it" : fee > 0 ? moneyT(fee) : "Free"}`,
     !!payNames(s).length && `Your payment methods: ${payNames(s).join(", ")}`, `Name: ${ME.name}`, !number && `Mobile: ${localPhone(normPhone(ME.phone))}`,

@@ -1,4 +1,4 @@
-import { $, esc, ic, chrome, setCats, pageData, skel, skelCards, prio, prodCard, storeCard, bindAdds, CAT_ICONS, CONFIGURED } from '../core.js?v=58';
+import { $, esc, ic, chrome, setCats, pageData, skel, skelCards, prio, prodCard, storeCard, bindAdds, CAT_ICONS, CONFIGURED } from '../core.js?v=59';
 
 chrome({ tab: 'home', ad: true });
 const app = $('#app');

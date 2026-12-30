@@ -1,4 +1,4 @@
-import { sb, $, $$, esc, ic, chrome, qs, money, img, thumb, initial, tint, cart, toast, sheet, share, track, waLink, visitor, errMsg, busy, storeUrl, setTitle, prodCard, bindAdds, favBtn, bindFavs, licBadge, levelBadge, stars, ALLERGENS, dayAr, optGroups, optLabel, exFor, kindOf, CONFIGURED, pathParam, returnText, payText, isOffer, deliveryHtml, pageData, dlvHead, optPrice, priceFrom, priceHtml, pricedGroup, dayFull, contactOf } from '../core.js?v=58';
+import { sb, $, $$, esc, ic, chrome, qs, money, img, thumb, initial, tint, cart, toast, sheet, share, track, waLink, visitor, errMsg, busy, storeUrl, setTitle, prodCard, bindAdds, favBtn, bindFavs, licBadge, levelBadge, stars, ALLERGENS, dayAr, optGroups, optLabel, optT, exFor, kindOf, CONFIGURED, pathParam, returnText, payText, isOffer, deliveryHtml, pageData, dlvHead, optPrice, priceFrom, priceHtml, pricedGroup, dayFull, contactOf } from '../core.js?v=59';
 
 chrome({ active: 'market', tab: 'market', search: false });
 const app = $('#app');
@@ -70,13 +70,13 @@ function render() {
 </div>
 <div class="col" style="gap:14px">
   <div class="col" style="gap:8px">
-    <div class="row wrapx" style="gap:6px">${isOffer(P) ? `<span class="badge b-gold">${ic('gift', 12)} Offer</span>` : ''}${P.section && !/^((ال)?عرو?ض|offers?)$/i.test(P.section.trim()) ? `<span class="badge b-new">${esc(P.section)}</span>` : ''}${soldOut ? "<span class=\"badge b-bad\">Not available</span>" : P.prep_days > 0 ? `<span class="badge b-gold">${ic('clock', 12)} Pre-order</span>` : closed ? "<span class=\"badge b-bad\">The store is closed for now</span>" : dayFull(S) ? "<span class=\"badge b-warn\">Full for today</span>" : "<span class=\"badge b-ok\">Available today</span>"}${P.stock != null && P.stock > 0 && P.stock <= 5 ? `<span class="badge b-warn">Only ${P.stock} left</span>` : ''}</div>
+    <div class="row wrapx" style="gap:6px">${isOffer(P) ? `<span class="badge b-gold">${ic('gift', 12)} Offer</span>` : ''}${P.section && !/^((ال)?عرو?ض|offers?)$/i.test(P.section.trim()) ? `<span class="badge b-new">${esc(P.section_t || P.section)}</span>` : ''}${soldOut ? "<span class=\"badge b-bad\">Not available</span>" : P.prep_days > 0 ? `<span class="badge b-gold">${ic('clock', 12)} Pre-order</span>` : closed ? "<span class=\"badge b-bad\">The store is closed for now</span>" : dayFull(S) ? "<span class=\"badge b-warn\">Full for today</span>" : "<span class=\"badge b-ok\">Available today</span>"}${P.stock != null && P.stock > 0 && P.stock <= 5 ? `<span class="badge b-warn">Only ${P.stock} left</span>` : ''}</div>
     <h1 class="h1" style="font-size:26px">${esc(P.name)}</h1>
     <div class="row" style="gap:8px;align-items:baseline"><span class="price" style="font-size:24px" data-price aria-live="polite">${curHtml()}</span>${off ? `<span class="oldp" style="font-size:15px">${money(P.old_price)}</span><span class="badge b-gold">${off}% off</span>` : ''}</div>
     ${P.description ? `<p style="margin:0;white-space:pre-line;line-height:1.9;color:var(--ink2)">${esc(P.description)}</p>` : ''}
   </div>
 
-  ${groups.map((g, gi) => `<div class="col" style="gap:8px" data-grp="${gi}"><b class="h3" style="font-size:15px">${esc(g.n)} <span class="small muted" style="font-weight:400">(choose one)</span></b><div class="optrow" role="group" aria-label="${esc(g.n)}">${g.v.map(o => `<button class="opt" data-gi="${gi}" data-opt="${esc(o)}" aria-pressed="${o === picks[gi]}">${esc(o)}${g.p ? `<span class="num" style="display:block;font-size:12.5px;font-weight:400">${money(g.p[o])}</span>` : ''}</button>`).join('')}</div></div>`).join('')}
+  ${groups.map((g, gi) => `<div class="col" style="gap:8px" data-grp="${gi}"><b class="h3" style="font-size:15px">${esc(optT(P, g.n))} <span class="small muted" style="font-weight:400">(choose one)</span></b><div class="optrow" role="group" aria-label="${esc(optT(P, g.n))}">${g.v.map(o => `<button class="opt" data-gi="${gi}" data-opt="${esc(o)}" aria-pressed="${o === picks[gi]}">${esc(optT(P, o))}${g.p ? `<span class="num" style="display:block;font-size:12.5px;font-weight:400">${money(g.p[o])}</span>` : ''}</button>`).join('')}</div></div>`).join('')}
 
   ${food || P.allergens?.length ? `<div class="note" style="background:#FFF7E6;border:1px solid #F1DEB0;color:#5C4A1E;display:flex;flex-direction:column;gap:8px">
     <b class="row" style="gap:8px;color:#7A4F00">${ic('alert', 18)} ${ingL} and allergens</b>
@@ -98,7 +98,7 @@ function render() {
   ${S.deposit_note ? `<div class="note n-info small">${ic('lock', 14)} ${esc(S.deposit_note)}</div>` : ''}
 
   <div class="card pad col" style="gap:8px" id="revs"><div class="sk" style="height:60px"></div></div>
-  <div class="row wrapx" style="gap:14px">${(C => C ? `<a class="small" href="${esc(C.h)}" target="_blank" rel="noopener" data-c ${C.a}>${ic(C.i, 14)} Ask the store about the product${C.k === 'wa' ? '' : ' ' + C.on}</a>` : '')(contactOf(S, `Hello, I have a question about “${P.name}” on Souq Almasharie`))}<button class="link small" id="rep" style="color:var(--mute)">${ic('flag', 13)} Report this product</button></div>
+  <div class="row wrapx" style="gap:14px">${(C => C ? `<a class="small" href="${esc(C.h)}" target="_blank" rel="noopener" data-c ${C.a}>${ic(C.i, 14)} Ask the store about the product${C.k === 'wa' ? '' : ' ' + C.on}</a>` : '')(contactOf(S, `Hello, I have a question about “${P.name_ar || P.name}” on Souq Almasharie`))}<button class="link small" id="rep" style="color:var(--mute)">${ic('flag', 13)} Report this product</button></div>
 </div></div>
 <section class="sec" id="more"></section>
 </div>
@@ -117,12 +117,12 @@ ${canBuy ? `<div class="sticky-buy sm-only"><div class="qty"><button data-q="1" 
   });
   $$('[data-buy]').forEach(b => b.onclick = () => {
     const miss = picks.findIndex(v => !v);
-    if (miss > -1) { toast("Choose " + groups[miss].n + " first", true); $(`[data-grp="${miss}"]`)?.scrollIntoView({ block: 'center' }); return; }
+    if (miss > -1) { toast("Choose " + optT(P, groups[miss].n) + " first", true); $(`[data-grp="${miss}"]`)?.scrollIntoView({ block: 'center' }); return; }
     const opt = groups.length ? optLabel(groups, picks) : null;
     const note = $('#pnote').value.trim();
     cart.add({ id: P.id, name: P.name, price: cur(), images: P.images }, S, qty, opt, groups.length ? [...picks] : null);
-    if (note) { const k = 'sq_note_' + S.id; const prev = sessionStorage.getItem(k) || ''; sessionStorage.setItem(k, (prev ? prev + '\n' : '') + `${P.name}: ${note}`); }
-    const s = sheet("Added to cart", `<div class="col" style="gap:12px"><div class="row" style="gap:10px">${imgs[0] ? `<img src="${esc(thumb(imgs[0]))}" alt="" style="width:56px;height:56px;border-radius:10px;object-fit:cover">` : ''}<div class="col" style="gap:2px"><b>${esc(P.name)}${opt ? ` (${esc(opt)})` : ''}</b><span class="small muted">Quantity: ${qty}</span></div></div><div class="g sm-2" style="gap:8px"><a class="btn btn-p" href="/cart?to=s${S.id}">Complete order</a><button class="btn btn-l" data-close>Continue shopping</button></div></div>`);
+    if (note) { const k = 'sq_note_' + S.id; const prev = sessionStorage.getItem(k) || ''; sessionStorage.setItem(k, (prev ? prev + '\n' : '') + `${P.name_ar || P.name}: ${note}`); }
+    const s = sheet("Added to cart", `<div class="col" style="gap:12px"><div class="row" style="gap:10px">${imgs[0] ? `<img src="${esc(thumb(imgs[0]))}" alt="" style="width:56px;height:56px;border-radius:10px;object-fit:cover">` : ''}<div class="col" style="gap:2px"><b>${esc(P.name)}${opt ? ` (${esc(optT(P, opt))})` : ''}</b><span class="small muted">Quantity: ${qty}</span></div></div><div class="g sm-2" style="gap:8px"><a class="btn btn-p" href="/cart?to=s${S.id}">Complete order</a><button class="btn btn-l" data-close>Continue shopping</button></div></div>`);
     qty = 1; $$('[data-qv]').forEach(e => e.textContent = 1); $$('[data-tot]').forEach(e => e.innerHTML = totHtml());
   });
   $('#shareP').onclick = () => { track(S.id, 'share'); share(P.name, location.href, `${P.name} from ${S.name}`); };

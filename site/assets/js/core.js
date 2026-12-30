@@ -1,6 +1,6 @@
 // سوق المشاريع — الأساسيات المشتركة لكل الصفحات (النسخة 2.1)
-import { createClient } from '../vendor/supabase.js?v=58';
-import * as CFG from './config.js?v=58';
+import { createClient } from '../vendor/supabase.js?v=59';
+import * as CFG from './config.js?v=59';
 const { SUPABASE_URL, SUPABASE_ANON_KEY, SUPPORT_WHATSAPP, SUPPORT_EMAIL, SITE_URL, ADSENSE_CLIENT, GOOGLE_LOGIN } = CFG;
 // أي شي ثانوي (إحصائيات، إعلانات، تخزين) ينتظر لين تخلص الصفحة، عشان ما يبطّئ أول فتحة
 export const later = (fn, ms = 1500) => { const go = () => setTimeout(() => (window.requestIdleCallback || setTimeout)(fn), ms); document.readyState === 'complete' ? go() : addEventListener('load', go, { once: true }); };
@@ -190,6 +190,11 @@ export const optOk = (p, i) => { const g = optGroups(p); return !g.length || !i.
 export const dubaiDate = t => t ? new Date(new Date(t).getTime() + 4 * 36e5).toISOString().slice(0, 10) : '';
 export const dubaiDay = () => new Date(Date.now() + 4 * 3600e3).toISOString().slice(0, 10);
 export const dayFull = s => !!(s && (s.full ?? (s.full_days || []).includes(dubaiDay())));
+// الخيار للعرض: الزائر الإنجليزي يشوف ترجمة المتجر (opt_t من lang.js)، واللي ينرسل وينحفظ يبقى النص الأصلي
+export const optT = (p, s) => {
+  const m = p?.opt_t, t = x => m && Object.hasOwn(m, x) ? m[x] : x; if (!m || !s) return s;
+  return t(s) !== s ? t(s) : s.split(' · ').map(x => { const i = x.indexOf(': '); return i < 0 ? t(x) : `${t(x.slice(0, i))}: ${t(x.slice(i + 2))}`; }).join(' · ');
+};
 export const optLabel = (groups, picks) => groups.map((g, i) => `${g.n}: ${picks[i]}`).join(' · ');
 // شو ناقص في المنتج عشان يقدر العميل يختار ويطلب
 export function missingInfo(p, cat) {

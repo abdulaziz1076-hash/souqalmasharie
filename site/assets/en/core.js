@@ -1,7 +1,7 @@
 
-import { createClient } from '../vendor/supabase.js?v=58';
-import * as CFG from '../js/config.js?v=58';
-import { enFetch, enData, ar, tr, out, countAr, arNew } from './lang.js?v=58';
+import { createClient } from '../vendor/supabase.js?v=59';
+import * as CFG from '../js/config.js?v=59';
+import { enFetch, enData, ar, tr, out, countAr, arNew } from './lang.js?v=59';
 export { countAr, arNew, tr };
 const { SUPABASE_URL, SUPABASE_ANON_KEY, SUPPORT_WHATSAPP, SUPPORT_EMAIL, SITE_URL, ADSENSE_CLIENT, GOOGLE_LOGIN } = CFG;
 
@@ -169,6 +169,11 @@ export const optOk = (p, i) => { const g = optGroups(p); return !g.length || !i.
 export const dubaiDate = t => t ? new Date(new Date(t).getTime() + 4 * 36e5).toISOString().slice(0, 10) : '';
 export const dubaiDay = () => new Date(Date.now() + 4 * 3600e3).toISOString().slice(0, 10);
 export const dayFull = s => !!(s && (s.full ?? (s.full_days || []).includes(dubaiDay())));
+
+export const optT = (p, s) => {
+  const m = p?.opt_t, t = x => m && Object.hasOwn(m, x) ? m[x] : x; if (!m || !s) return s;
+  return t(s) !== s ? t(s) : s.split(' · ').map(x => { const i = x.indexOf(': '); return i < 0 ? t(x) : `${t(x.slice(0, i))}: ${t(x.slice(i + 2))}`; }).join(' · ');
+};
 export const optLabel = (groups, picks) => groups.map((g, i) => `${g.n}: ${picks[i]}`).join(' · ');
 
 export function missingInfo(p, cat) {

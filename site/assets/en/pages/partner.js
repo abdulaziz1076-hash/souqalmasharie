@@ -1,6 +1,6 @@
 
-import { sb, $, $$, esc, ic, ago, toast, sheet, busy, errMsg, waLink, normPhone, localPhone, brand, logout as doLogout, myRole, setTitle, CONFIGURED, pushCard, ding, parseNum, SUPPORT_WHATSAPP, langBtn } from '../core.js?v=58';
-import { KINDS, pic, stars, emChips, field, empty } from './pt-ui.js?v=58';
+import { sb, $, $$, esc, ic, ago, toast, sheet, busy, errMsg, waLink, normPhone, localPhone, brand, logout as doLogout, myRole, setTitle, CONFIGURED, pushCard, ding, parseNum, SUPPORT_WHATSAPP, langBtn } from '../core.js?v=59';
+import { KINDS, pic, stars, emChips, field, empty } from './pt-ui.js?v=59';
 
 const app = $('#app');
 let P, OWN = false, PERMS = null, C = { new: 0 }, V = {}, NAV = [], K = 'delivery';
@@ -34,7 +34,7 @@ async function boot() {
   if (error) return fail(esc(errMsg(error)));
   if (!data) { const r = await myRole(true).catch(() => null); return r?.store || r?.admin ? fail("This account has no partner dashboard", false) : location.replace('/account'); }
   use(data); K = NAVS[P.kind] ? P.kind : 'delivery'; NAV = [...NAVS[K], ...TAIL];
-  try { V = (await import(`./${FILES[K]}.js?v=58`)).views(ctx); } catch (e) { console.error(e); return fail("We couldn’t open the dashboard. Check your internet."); }
+  try { V = (await import(`./${FILES[K]}.js?v=59`)).views(ctx); } catch (e) { console.error(e); return fail("We couldn’t open the dashboard. Check your internet."); }
   document.body.insertAdjacentHTML('afterbegin', `<header class="hdr"><div class="wrap"><div class="hdr-in">${brand("Partner dashboard")}<span class="grow row" style="justify-content:flex-end;min-width:0;gap:10px"><b class="clamp1" style="font-size:15px">${esc(P.name)}</b></span>${langBtn()}</div></div></header>`);
   const L = NAV.filter(x => allow(x[0])), bn = L.slice(0, L.length > 4 ? 3 : 4), more = L.slice(bn.length);
   app.innerHTML = `<div class="wrap dash"><nav class="dnav" aria-label="Dashboard sections"><div class="pt-id">${pic(P.logo_url, KINDS[K][1], 44, 12)}<span class="col" style="gap:0;min-width:0"><b class="clamp1">${esc(P.name)}</b><span class="tiny muted">${KINDS[K][0]}</span></span></div>${L.map(([k, l, i]) => `<a href="#${k}" data-nav="${k}">${ic(i, 19)}<span>${l}</span>${k === BADGE[K] ? '<span class="dot" data-badge></span>' : ''}</a>`).join('')}<div class="hr" style="margin:8px 0"></div><a href="${help()}" target="_blank" rel="noopener">${ic('wa', 19)}<span>Message the Souq team</span></a><a href="/account">${ic('user', 19)}<span>My account</span></a><button id="lo1">${ic('logout', 19)}<span>Log out</span></button></nav>
@@ -82,7 +82,7 @@ ${V.alerts?.() || ''}
   if (P.stars_n) { const { data } = await sb.rpc('partner_reviews'), el = $('#hRev'); if (el && data?.length) el.innerHTML = `<div class="card pad col" style="gap:0"><div class="row between"><b class="h3">Store ratings</b>${stars(P)}</div>${data.slice(0, 5).map(r => `<div class="pt-row"><span class="grow"><b class="small">${esc(r.store)}</b>${r.note ? `<br><span class="small muted">${esc(r.note)}</span>` : ''}</span><span class="small" style="white-space:nowrap">${'★'.repeat(r.stars)}<br><span class="tiny muted">${ago(r.at)}</span></span></div>`).join('')}</div>`; }
 }
 
-async function vStaff() { const X = await import('./dash-extra.js?v=58'); X.init({}); await X.staffView('partner', H, P.name, K === 'courier' ? 'delivery' : K); }
+async function vStaff() { const X = await import('./dash-extra.js?v=59'); X.init({}); await X.staffView('partner', H, P.name, K === 'courier' ? 'delivery' : K); }
 
 async function vInfo() {
   let logo = ''; const dl = ['delivery', 'courier'].includes(K);
@@ -95,7 +95,7 @@ ${K === 'accountant' ? field('pf', "Your monthly fees start from (AED)", P.price
 ${dl ? '' : `<fieldset class="card pad col" style="gap:10px;border:1px solid var(--line);margin:0"><legend class="sr">Emirates</legend><b class="h3">Emirates you serve</b><span class="hint" style="margin-top:-6px">If you choose none, it means all emirates.</span>${emChips(P.emirates)}</fieldset>`}
 <div class="card pad"><b class="h3">Social</b><div class="g sm-1 md-2" style="gap:12px;margin-top:10px">${field('wa', "WhatsApp", localPhone(P.whatsapp), 'inputmode="tel" dir="ltr" style="text-align:left" placeholder="05xxxxxxxx"')}${field('ph', "Phone (optional)", P.phone, 'inputmode="tel" dir="ltr" style="text-align:left" maxlength="20"')}${field('ws', "Website (optional)", P.website, 'dir="ltr" maxlength="120"')}${field('ig', "Instagram (optional)", P.instagram, 'dir="ltr" maxlength="60"')}</div></div>
 <div class="err" id="ne" role="alert"></div><button class="btn btn-p">Save</button></form>`;
-  $('#lgf').onchange = async e => { const f = e.target.files[0]; if (!f) return; const lb = $('label[for=lgf]'); lb.textContent = "Uploading the logo…"; try { const { uploadImage } = await import('../image.js?v=58'); logo = await uploadImage('pt' + P.id, f, { folder: 'l', max: 400, thumb: 0, square: true }); $('#lg').innerHTML = pic(logo, 'image', 72, 18); lb.textContent = "Ready, press Save"; } catch (er) { lb.textContent = "Add logo"; toast(errMsg(er), true); } };
+  $('#lgf').onchange = async e => { const f = e.target.files[0]; if (!f) return; const lb = $('label[for=lgf]'); lb.textContent = "Uploading the logo…"; try { const { uploadImage } = await import('../image.js?v=59'); logo = await uploadImage('pt' + P.id, f, { folder: 'l', max: 400, thumb: 0, square: true }); $('#lg').innerHTML = pic(logo, 'image', 72, 18); lb.textContent = "Ready, press Save"; } catch (er) { lb.textContent = "Add logo"; toast(errMsg(er), true); } };
   $('#nf').onsubmit = async e => {
     e.preventDefault(); const er = m => { $('#ne').textContent = m; }; er('');
     const v = x => $(x)?.value.trim() ?? '', wa = v('#wa') ? normPhone(v('#wa')) : '', pf = parseNum(v('#pf'));

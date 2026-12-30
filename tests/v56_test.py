@@ -51,7 +51,7 @@ r=q("select category,method from fin_entries where store_id=1 and kind='payment'
 ok('السند يطلع إنجليزي','Packaging' in m.inner_text('#view'))
 # 5) الأسماء الإنجليزية من لوحة المتجر، والأصل ما يتغير
 go(m,'dashboard/store',2000); ok('خانة الاسم الإنجليزي',m.input_value('#snE')=='Sushi Crave'); n0=q('select name,emirate,category from stores where id=1')[0]; ok('الاسم العربي ما تبدل في الخانة',m.input_value('#sn')==n0[0])
-m.fill('#snE','Sushi Crave UAE'); m.click('#sf .btn-p'); m.wait_for_timeout(1500); ok('انحفظ الإنجليزي والعربي نفسه',q('select name_en,name,emirate,category from stores where id=1')[0]==('Sushi Crave UAE',)+n0,q('select name_en,name,emirate,category from stores where id=1'))
+m.click('#sf .enb summary'); m.fill('#snE','Sushi Crave UAE'); m.click('#sf .btn-p'); m.wait_for_timeout(1500); ok('انحفظ الإنجليزي والعربي نفسه',q('select name_en,name,emirate,category from stores where id=1')[0]==('Sushi Crave UAE',)+n0,q('select name_en,name,emirate,category from stores where id=1'))
 ok('اللوحة بدون أخطاء',not er(m),er(m)[:2])
 # 6) تسجيل متجر جديد بالإنجليزي
 e=f'en{N}@t.ae'; p=b.page(390,844); go(p,'signup?lang=en',1500); p.fill('#n','English Shop'); p.select_option('#c','gifts'); p.select_option('#e','Sharjah'); p.fill('#w','05077'+N); p.locator('form button.btn-p').click(); p.wait_for_timeout(900)

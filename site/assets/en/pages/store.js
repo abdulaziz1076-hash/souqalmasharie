@@ -1,5 +1,5 @@
-import { sb, $, $$, esc, ic, chrome, money, img, initial, tint, cart, toast, sheet, share, track, waLink, qs, catName, loadCats, MODES, visitor, errMsg, busy, storeUrl, setTitle, prodCard, bindAdds, favBtn, bindFavs, licBadge, levelBadge, stars, productUrl, CONFIGURED, countAr, pathParam, openInfo, DAYS_AR, timeAr, returnText, payText, payNames, deliveryHtml, pageData, skelCards, dlvHead, matchAr, dayFull, contactOf, localPhone, DL } from '../core.js?v=58';
-import { showMap, gmaps } from '../map.js?v=58';
+import { sb, $, $$, esc, ic, chrome, money, img, initial, tint, cart, toast, sheet, share, track, waLink, qs, catName, loadCats, MODES, visitor, errMsg, busy, storeUrl, setTitle, prodCard, bindAdds, favBtn, bindFavs, licBadge, levelBadge, stars, productUrl, CONFIGURED, countAr, pathParam, openInfo, DAYS_AR, timeAr, returnText, payText, payNames, deliveryHtml, pageData, skelCards, dlvHead, matchAr, dayFull, contactOf, localPhone, DL } from '../core.js?v=59';
+import { showMap, gmaps } from '../map.js?v=59';
 
 chrome({ active: 'market', tab: 'market', search: false });
 const app = $('#app');
@@ -73,7 +73,7 @@ function render() {
   <section class="col" style="gap:12px" aria-labelledby="ph">
     <div class="row between"><h2 class="h2" id="ph">Products <span class="small muted">(${PRODUCTS.length})</span></h2></div>
     ${PRODUCTS.length > 8 ? `<div class="hsearch card" style="border-color:var(--line2)">${ic('search', 18)}<label class="sr" for="ps">Search the store</label><input id="ps" placeholder="Search the store’s products"></div>` : ''}
-    ${sections.length > 1 ? `<div class="scroll-x" id="secs"><button class="chip on" data-sec="">All</button>${sections.map(s => `<button class="chip" data-sec="${esc(s)}">${esc(s)}</button>`).join('')}</div>` : ''}
+    ${sections.length > 1 ? `<div class="scroll-x" id="secs"><button class="chip on" data-sec="">All</button>${sections.map(s => `<button class="chip" data-sec="${esc(s)}">${esc(PRODUCTS.find(p => p.section === s && p.section_t)?.section_t || s)}</button>`).join('')}</div>` : ''}
     <div class="g sm-2 md-3" id="prods"></div>
   </section>
   <aside class="col" style="gap:14px">
@@ -108,7 +108,7 @@ function render() {
 }
 
 function drawProducts() {
-  const list = PRODUCTS.filter(p => (!section || p.section === section) && (!term || matchAr(term, p.name, p.section)));
+  const list = PRODUCTS.filter(p => (!section || p.section === section) && (!term || matchAr(term, p.name, p.section, p.section_t)));
   $('#prods').innerHTML = list.length ? list.map((p, i) => prodCard(p, { showStore: false, eager: i < 2 ? 2 : i < 6 ? 1 : 0 })).join('')
     : `<div class="card empty" style="grid-column:1/-1"><b>${PRODUCTS.length ? "No results" : "Products coming soon"}</b>${PRODUCTS.length ? "Try another word" : "You can ask the store what’s available."}</div>`;
   bindAdds($('#prods'), list);

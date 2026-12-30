@@ -1,6 +1,6 @@
 // النسخة الإنجليزية: أسماء العد، وترجمة النصوص اللي تجي من القاعدة، وإرجاعها عربي وقت الحفظ
-import D from './db.js?v=58';
-import * as CFG from '../js/config.js?v=58';
+import D from './db.js?v=59';
+import * as CFG from '../js/config.js?v=59';
 const AR = /[\u0621-\u064A]/, E = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const X = new Map(D.x), R = new Map(D.x.map(([a, e]) => [e, a])), M = new Map([...D.x, ...D.m]);
 const PL = D.p.map(([a, e]) => { const o = []; return [new RegExp('^' + a.split(/(\{\d[#@]?\})/).map(x => { const m = x.match(/^\{(\d)([#@]?)\}$/); if (!m) return E(x); o.push(+m[1]); return m[2] === '#' ? '([\\w./-]+)' : '([\\s\\S]+?)'; }).join('') + '$'), e, o]; });
@@ -27,7 +27,7 @@ export const arNew = (v, was) => v === (was ?? '') ? v : ar(v);
 const STAFF = /^\/(dashboard|admin|partner|driver|invoice)(\/|\.|$)/.test(location.pathname), ADMIN = /^\/admin(\/|\.|$)/.test(location.pathname);
 // ---------- نصوص يكتبها الناس: ما تنترجم في خانات التعديل، وتنحفظ مثل ما هي ----------
 // أي خانة نص جديدة في اللوحات لازم ينضاف اسمها هني. الاختبار v57 يكشف الناقص
-const OWN = new Set('name option_name option_values option_groups opt opts store_name customer_name title excerpt'.split(' '));
+const OWN = new Set('en en_auto name option_name option_values option_groups opt opts store_name customer_name title excerpt'.split(' '));
 const TYPED = new Set([...OWN, ...'section tagline about description descr ingredients area address customer_area notice pickup_note delivery_note deposit_note pay_note prep_time return_terms policy_cancel policy_return vat_name vat_address co unit inv_prefs services ship_note who reply driver driver_name courier_name contact org loc_note'.split(' '), ...(ADMIN ? ['status_reason', 'admin_note', 'outcome'] : [])]);
 const isRaw = (k, v, o) => {
   if (k === 'name') return !('slug' in o && !('id' in o) && !('logo' in o) && !('logo_url' in o)) && !/^(فرق )?السعر المتفق عليه$/.test(v);   // اسم التصنيف، وبند الفاتورة اللي تكتبه القاعدة، ينترجمون
@@ -37,17 +37,33 @@ const isRaw = (k, v, o) => {
   if (k === 'body') return 'slug' in o;
   return TYPED.has(k);
 };
-export const out = (v, k) => typeof v === 'string' ? (/^(password|email|code|slug)$/.test(k) ? v : ar(v)) : Array.isArray(v) ? v.map(x => out(x)) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([a, b]) => [R.get(a) || a, TYPED.has(a.replace(/^p_/, '')) ? b : out(b, a)])) : v;
+export const out = (v, k) => typeof v === 'string' ? (/^(password|email|code|slug)$/.test(k) ? v : ar(v)) : Array.isArray(v) ? v.map(x => out(x)) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([a, b]) => [R.get(a) || a, TYPED.has(a.replace(/^p_/, '')) || a.endsWith('_en') ? b : out(b, a)])) : v;
 // ---------- الاسم الإنجليزي اللي كتبه المتجر: مربوط برقم المتجر أو المنتج، مب بالنص ----------
 // صفحات العميل تعرضه. لوحات التعديل تبقى على الأصل
 let EN = null;
+const TEXTS = 'about area notice prep_time pickup_note delivery_note pay_note deposit_note return_terms policy_cancel policy_return ingredients'.split(' ');
 const named = (v, r) => {
   for (const a in v) if (a.endsWith('_en') && v[a]) r[a.slice(0, -3)] = v[a];
+  if (r.name !== v.name && 'name_en' in v) r.name_ar = v.name;   // رسائل الطلب للمتجر تستخدم اسمه الأصلي
+  // باقي الخانات (تحديث 59) في عمود en: خانات معروفة بس، والنص العربي لازم يكون موجود
+  const own = o => o && typeof o === 'object' && !Array.isArray(o) ? o : {}, co = (m, c) => c && Object.hasOwn(own(m), c) ? m[c] : null;
+  if (v.en) {
+    const e = own(v.en); delete r.en; delete r.en_auto;
+    for (const k of TEXTS) if (e[k] && v[k]) r[k] = e[k];
+    if (e.section && v.section) r.section_t = e.section;
+    if (e.opts) r.opt_t = own(e.opts);
+    for (const [g, p] of Object.entries(own(v.delivery_plan))) { const c = co(e.co, p?.co); if (c) r.delivery_plan[X.get(g) || g].co = c; }
+  }
+  const se = own(own(v.store).en), oc = co(se.co, v.delivery_info?.co);   // صفحة التتبع
+  if (oc) r.delivery_info.co = oc;
+  if (se.return_terms && v.return_policy?.terms) r.return_policy.terms = se.return_terms;
   if (!EN) return;
   const st = o => typeof o.id === 'number' ? EN.s[o.id] : EN.g[o.slug], s2 = v.store_id != null ? EN.s[v.store_id] : v.store_slug ? EN.g[v.store_slug] : null;
   if (v.slug && 'name' in v && ('logo_url' in v || 'logo' in v)) { const e = st(v); if (e) { if (e[0]) r.name = e[0]; if (e[1] && 'tagline' in v) r.tagline = e[1]; } }
-  else if (typeof v.id === 'string' && 'name' in v && EN.p[v.id]) r.name = EN.p[v.id];
+  else if (typeof v.id === 'string' && 'name' in v && EN.p[v.id]) { r.name = EN.p[v.id]; r.name_ar = v.name; }
   else if (v.slug && 'title' in v && EN.t[v.id]) { const e = EN.t[v.id]; if (e[0]) r.title = e[0]; if (e[1] && 'excerpt' in v) r.excerpt = e[1]; }
+  const x = typeof v.id === 'string' && 'name' in v && EN.x[v.id];
+  if (x) { if (x.s && v.section) r.section_t ||= x.s; if (x.o) r.opt_t ||= x.o; }
   // أصناف المرتجع بدون رقم منتج: نطابقها بأصناف نفس الطلب بس
   if (Array.isArray(v.items) && Array.isArray(r.return?.items)) { const m = new Map(v.items.filter(i => EN.p[i.id]).map(i => [i.name, EN.p[i.id]])); r.return.items = r.return.items.map(i => m.has(i.name) ? { ...i, name: m.get(i.name) } : i); }
   if (s2?.[0]) { if ('store_name' in v) r.store_name = s2[0]; if (typeof v.store === 'string') r.store = s2[0]; }
@@ -68,7 +84,7 @@ const names = () => NP ||= STAFF ? Promise.resolve() : Promise.race([new Promise
     if (d?.v !== 2) return;   // قاعدة ما وصلها تحديث 57: الأسماء تبقى عربي، وما نستخدم القاموس القديم
     c = { at: Date.now(), d }; try { sessionStorage.setItem('sq_en2', JSON.stringify(c)); } catch { }
   }
-  EN = { s: c.d.s || {}, p: c.d.p || {}, t: c.d.t || {}, g: Object.create(null) }; for (const e of Object.values(EN.s)) EN.g[e[2]] = e;
+  EN = { s: c.d.s || {}, p: c.d.p || {}, t: c.d.t || {}, x: c.d.x || {}, g: Object.create(null) }; for (const e of Object.values(EN.s)) EN.g[e[2]] = e;
 })().catch(() => { })]);
 if (!STAFF) names();
 export const enData = async d => { await names(); return inn(d); };

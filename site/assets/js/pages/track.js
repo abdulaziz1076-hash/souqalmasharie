@@ -1,5 +1,5 @@
-import { sb, $, $$, esc, ic, chrome, qs, money, toast, sheet, errMsg, busy, waLink, normPhone, myOrders, me, ORDER_STATUS, FULFILL, CASE_KINDS, whenAr, dayAr, ago, stars, trackUrl, copy, confirmBox, setTitle, CONFIGURED, PUSH, RET_STATUS, myRole, planText, slotText, returnText, payNames, payChips, feeText, refsSheet, contactOf } from '../core.js?v=58';
-import { gmaps } from '../map.js?v=58';
+import { optT, sb, $, $$, esc, ic, chrome, qs, money, toast, sheet, errMsg, busy, waLink, normPhone, myOrders, me, ORDER_STATUS, FULFILL, CASE_KINDS, whenAr, dayAr, ago, stars, trackUrl, copy, confirmBox, setTitle, CONFIGURED, PUSH, RET_STATUS, myRole, planText, slotText, returnText, payNames, payChips, feeText, refsSheet, contactOf } from '../core.js?v=59';
+import { gmaps } from '../map.js?v=59';
 
 chrome({ tab: 'orders', search: false });
 const app = $('#app');
@@ -68,7 +68,7 @@ function stages() {
 }
 
 function nudgeMsg() {
-  const lines = (O.items || []).map(i => `- ${i.name}${i.opt ? ' (' + i.opt + ')' : ''} × ${i.qty}`).join('\n');
+  const lines = (O.items || []).map(i => `- ${i.name_ar || i.name}${i.opt ? ' (' + i.opt + ')' : ''} × ${i.qty}`).join('\n');
   return `السلام عليكم، عندي طلب جديد في متجرك على سوق المشاريع\nرقم الطلب: ${O.number}\n${lines}\nالمجموع: ${money(Number(O.subtotal) + Number(O.fee || 0))}\n\nتفاصيل الطلب في لوحتك: ${location.origin}/dashboard/orders`;
 }
 // تنبيه العميل إذا تغيّر طلبه
@@ -143,7 +143,7 @@ ${O.can_review && O.can_act && LOGGED ? `<form class="card pad col" id="rvf" sty
 ${O.review ? `<div class="card pad col" style="gap:6px"><b class="h3">تقييمك</b>${stars(O.review.rating, 18)}${O.review.comment ? `<p class="small" style="margin:0">${esc(O.review.comment)}</p>` : ''}${O.review.reply ? `<div class="note n-info small"><b>رد المتجر:</b> ${esc(O.review.reply)}</div>` : ''}</div>` : ''}
 
 <div class="card pad col" style="gap:4px"><b class="h3" style="margin-bottom:6px">ملخص الطلب</b>
-${O.items.map(i => `<div class="kv"><span>${esc(i.name)}${i.opt ? ` (${esc(i.opt)})` : ''} × ${i.qty}</span><span class="num">${i.price != null ? money(i.price * i.qty) : 'حسب الاتفاق'}</span></div>`).join('')}
+${O.items.map(i => `<div class="kv"><span>${esc(i.name)}${i.opt ? ` (${esc(optT(i, i.opt))})` : ''} × ${i.qty}</span><span class="num">${i.price != null ? money(i.price * i.qty) : 'حسب الاتفاق'}</span></div>`).join('')}
 <div class="kv"><span>${FULFILL[O.fulfillment]}</span><span class="num">${O.fulfillment === 'delivery' ? feeText(O.fee) : ''}</span></div>
 <div class="kv tot"><span>الإجمالي</span><span class="num">${money(total)}${O.fee == null && O.fulfillment === 'delivery' ? ' + التوصيل' : ''}</span></div>
 ${O.refs_n ? `<div class="kv"><span>صور أرفقتها</span><span>${(O.refs || []).length ? `<button class="link small" id="refs">شوفها (${O.refs_n})</button>` : O.refs_n}</span></div>` : ''}
@@ -161,7 +161,7 @@ ${bad ? '' : `<div class="col" style="gap:6px;border-top:1px solid #EFEBE4;paddi
   const rb = $('#retBtn'); if (rb) rb.onclick = async () => {
     const R = await myRole().catch(() => null);
     if (!R) { if (await confirmBox('الإرجاع يحتاج حساب عشان نتابعه معك. تسوي حساب أو تدخل الحين؟ طلبك بينربط بحسابك بروحه.', 'دخول أو حساب جديد')) location.href = '/login?next=' + encodeURIComponent('/track?t=' + token); return; }
-    const s = sheet('طلب إرجاع', `<form class="col" style="gap:12px" id="rf"><p class="small muted" style="margin:0">اختر اللي تبي ترجّعه وكميته. المبلغ ينحسب من السعر المتفق عليه، وما يزيد عن اللي دفعته.</p>${O.items.map((i, k) => `<div class="row between" style="gap:8px"><span class="small grow">${esc(i.name)}${i.opt ? ' (' + esc(i.opt) + ')' : ''}${(p => p != null ? ' · ' + money(Math.round(p * 100) / 100) : '')(O.units?.[k] ?? i.price)}</span><select class="input" data-rq="${k}" style="width:84px">${Array.from({ length: (i.qty || 1) + 1 }, (_, n) => `<option value="${n}">${n}</option>`).join('')}</select></div>`).join('')}
+    const s = sheet('طلب إرجاع', `<form class="col" style="gap:12px" id="rf"><p class="small muted" style="margin:0">اختر اللي تبي ترجّعه وكميته. المبلغ ينحسب من السعر المتفق عليه، وما يزيد عن اللي دفعته.</p>${O.items.map((i, k) => `<div class="row between" style="gap:8px"><span class="small grow">${esc(i.name)}${i.opt ? ' (' + esc(optT(i, i.opt)) + ')' : ''}${(p => p != null ? ' · ' + money(Math.round(p * 100) / 100) : '')(O.units?.[k] ?? i.price)}</span><select class="input" data-rq="${k}" style="width:84px">${Array.from({ length: (i.qty || 1) + 1 }, (_, n) => `<option value="${n}">${n}</option>`).join('')}</select></div>`).join('')}
 <div class="field"><label class="label" for="rr">السبب</label><input class="input" id="rr" maxlength="300" required placeholder="مثال: المقاس ما ناسبني"></div><div class="err" id="re"></div><button class="btn btn-p btn-block">أرسل طلب الإرجاع</button></form>`);
     $('#rf', s.body).onsubmit = async e => {
       e.preventDefault();
@@ -181,7 +181,7 @@ ${bad ? '' : `<div class="col" style="gap:6px;border-top:1px solid #EFEBE4;paddi
   const eo = $('#editO'); if (eo) eo.onclick = () => {
     const q = O.items.map(i => i.qty);
     const s = sheet('عدّل طلبك', `<div class="col" style="gap:12px"><p class="small muted" style="margin:0">تقدر تعدل قبل ما يأكد المتجر. لإضافة منتج جديد، سوّ طلب ثاني.</p>
-<div class="col" style="gap:8px">${O.items.map((i, k) => `<div class="row between" style="gap:8px"><span class="grow small"><b>${esc(i.name)}</b>${i.opt ? ` <span class="muted">(${esc(i.opt)})</span>` : ''}${i.price != null ? `<br><span class="tiny muted">${money(i.price)} للحبة</span>` : ''}</span>
+<div class="col" style="gap:8px">${O.items.map((i, k) => `<div class="row between" style="gap:8px"><span class="grow small"><b>${esc(i.name)}</b>${i.opt ? ` <span class="muted">(${esc(optT(i, i.opt))})</span>` : ''}${i.price != null ? `<br><span class="tiny muted">${money(i.price)} للحبة</span>` : ''}</span>
 <div class="qty" role="group" aria-label="كمية ${esc(i.name)}"><button type="button" data-m="${k}" aria-label="أقل">−</button><output id="eq${k}">${i.qty}</output><button type="button" data-p="${k}" aria-label="أكثر">+</button></div></div>`).join('')}</div>
 <div class="field"><label class="label" for="en">ملاحظة للمتجر <span class="tiny muted" style="font-weight:400">(اختياري، تبدّل ملاحظتك القديمة)</span></label><textarea class="textarea" id="en" maxlength="300" style="min-height:70px"></textarea></div>
 <div class="err" id="ee" role="alert"></div><button class="btn btn-p" id="es">احفظ التعديل</button></div>`);

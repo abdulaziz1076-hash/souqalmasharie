@@ -1,7 +1,7 @@
-import { myRole, sb, $, $$, esc, ic, qs, money, n, ago, dateAr, whenAr, dayAr, toast, sheet, confirmBox, share, copy, busy, errMsg, waLink, waShare, normPhone, localPhone, thumb, initial, loadCats, brand, logout as doLogout, EMIRATES, MODES, ORDER_STATUS, OPEN_STATUSES, FULFILL, LEVELS, ALLERGENS, FOOD_CATS, CASE_KINDS, kindOf, EX, exFor, optGroups, missingInfo, storeUrl, trackUrl, levelBadge, stars, SUPPORT_WHATSAPP, setTitle, CONFIGURED, countAr, viewRouter, pushCard, ding, REGIONS, ABU, regionName, emirateOf, DAYS_AR, FIN_CATS, FIN_METHODS, RET_STATUS, returnText, deliveryGroups, deliveryHtml, regionsText, slotText, PAY, payNames, SOON, partnersOpen, parseNum, localDay, feeText, priceHtml, pricedGroup, refsSheet, CH, openStore, DL, langBtn } from '../core.js?v=58';
-import { uploadImage, removeImage, compress } from '../image.js?v=58';
-import { pickMap, gmaps } from '../map.js?v=58';
-import { supportList, newTicket } from '../support.js?v=58';
+import { myRole, sb, $, $$, esc, ic, qs, money, n, ago, dateAr, whenAr, dayAr, toast, sheet, confirmBox, share, copy, busy, errMsg, waLink, waShare, normPhone, localPhone, thumb, initial, loadCats, brand, logout as doLogout, EMIRATES, MODES, ORDER_STATUS, OPEN_STATUSES, FULFILL, LEVELS, ALLERGENS, FOOD_CATS, CASE_KINDS, kindOf, EX, exFor, optGroups, missingInfo, storeUrl, trackUrl, levelBadge, stars, SUPPORT_WHATSAPP, setTitle, CONFIGURED, countAr, viewRouter, pushCard, ding, REGIONS, ABU, regionName, emirateOf, DAYS_AR, FIN_CATS, FIN_METHODS, RET_STATUS, returnText, deliveryGroups, deliveryHtml, regionsText, slotText, PAY, payNames, SOON, partnersOpen, parseNum, localDay, feeText, priceHtml, pricedGroup, refsSheet, CH, openStore, DL, langBtn } from '../core.js?v=59';
+import { uploadImage, removeImage, compress } from '../image.js?v=59';
+import { pickMap, gmaps } from '../map.js?v=59';
+import { supportList, newTicket } from '../support.js?v=59';
 
 const app = $('#app');
 let U, S, LOC, CATS = [], COUNTS = {};
@@ -16,9 +16,9 @@ const allow = v => !NEED[v] || NEED[v].some(has);
 const navOf = v => SETUP.some(x => x[0] === v) || v === 'license' || v === 'ops' ? 'setup' : v;
 const BOTTOM = ['home', 'orders', 'products', 'finance'];
 // الأجزاء الثقيلة تتحمل وقت الحاجة بس
-const extra = async () => { const m = await import('./dash-extra.js?v=58'); m.init({ get S() { return S; }, get sup() { return SUPPORT; }, supBlock, has, errSheet, voucherSheet, saveStore, refresh: () => { if (CUR() === 'finance') vFinance(); else if (CUR() === 'home') vHome(); }, reload: loadStore }); return m; };
+const extra = async () => { const m = await import('./dash-extra.js?v=59'); m.init({ get S() { return S; }, get sup() { return SUPPORT; }, supBlock, has, errSheet, voucherSheet, saveStore, refresh: () => { if (CUR() === 'finance') vFinance(); else if (CUR() === 'home') vHome(); }, reload: loadStore }); return m; };
 // الشركاء: توصيل وموردين ومحاسبين وبرامج دعم
-const partnersMod = async () => { const m = await import('./dash-partners.js?v=58'); m.init({ get S() { return S; }, get SUPPORT() { return SUPPORT; }, has, owner: () => !PERMS && !SUPPORT, CUR: () => CUR(), H, count: ptCounts }); return m; };
+const partnersMod = async () => { const m = await import('./dash-partners.js?v=59'); m.init({ get S() { return S; }, get SUPPORT() { return SUPPORT; }, has, owner: () => !PERMS && !SUPPORT, CUR: () => CUR(), H, count: ptCounts }); return m; };
 let PTC = {};
 async function ptCounts() {
   if (SUPPORT) return; const { data: d } = await sb.rpc('store_partners'); PTC = d || {}; COUNTS.partners = PTC.offers || 0; $$('[data-badge=partners]').forEach(e => e.textContent = COUNTS.partners || '');
@@ -608,6 +608,39 @@ ${ok.length ? `<button class="btn btn-p btn-block" id="xgo" style="margin-top:12
     };
   };
 }
+// ---------- الخانات الإنجليزية: كلها مطوية تحت زر واحد في كل نموذج ----------
+// كل خانة لها مفتاح: about، أو "opts:كبير" للخيارات. إذا مفتاحها في en_auto، ترجمها النظام مب صاحب المتجر. وإذا عدلها تنشال العلامة
+const EN_COL = { name: 'name_en', tagline: 'tagline_en', description: 'description_en' };   // قبل تحديث 59 كانت أعمدة بروحها
+const enOn = k => (EN_COL[k] ? 'name_en' : 'en') in S;
+const enTag = (o, k) => (o?.en_auto || []).includes(k) ? ' <span class="badge b-gold" data-eauto>ترجمة تلقائية</span>' : '';
+const enF = (o, k, label, max, { id = 'en_' + k, val = EN_COL[k] ? o?.[EN_COL[k]] : o?.en?.[k], area = false, ph = '' } = {}) => {
+  if (!enOn(k)) return '';
+  const at = `id="${id}" data-ek="${esc(k)}" dir="ltr" lang="en" maxlength="${max}"${ph ? ` placeholder="${ph}"` : ''}`;
+  return `<div class="field" style="margin:0"><label class="label" for="${id}">${label}${enTag(o, k)}</label>${area ? `<textarea class="textarea" ${at} style="min-height:70px">${esc(val || '')}</textarea>` : `<input class="input" ${at} value="${esc(val || '')}">`}</div>`;
+};
+const enBox = inner => inner.trim() ? `<details class="card pad enb"><summary class="small" style="cursor:pointer;min-height:32px;display:list-item;align-content:center"><b>النص بالإنجليزي</b> <span class="muted">(اختياري)</span></summary><div class="col" style="gap:10px;margin-top:10px"><span class="hint">يطلع للي فاتح الموقع بالإنجليزي. الخانة الفاضية يشوفها بالعربي.</span>${inner}</div></details>` : '';
+// خانات تتبع كلام يكتبه المتجر في نفس النموذج (اختيارات المنتج، شركات التوصيل): مربوطة بالمنتج أو المتجر نفسه، وتظهر للكلام العربي بس
+const enMap = (el, o, g, words, map, title, max = 60) => {
+  if (!el || !enOn(g)) return;
+  const W = [...new Set(words)].filter(w => /[\u0621-\u064A]/.test(w)), sig = JSON.stringify(W); if (el.dataset.sig === sig) return;
+  el.dataset.sig = sig; el.innerHTML = W.length ? `<b class="small">${title}</b><div class="g sm-2" style="gap:10px">${W.map((w, i) => enF(o, `${g}:${w}`, esc(w), max, { id: `en_${g}${i}`, val: map[w] })).join('')}</div>` : '';
+  $$('[data-ek]', el).forEach(x => x.oninput = () => map[x.dataset.ek.slice(g.length + 1)] = x.value);
+};
+// يقرا الخانات اللي في النموذج، والباقي يبقى مثل ما هو
+function readEn(root, o) {
+  const F = $$('[data-ek]', root), row = {}; if (!F.length && !$('[data-eg]', root)) return row;
+  const en = { ...(o?.en || {}) }; let auto = [...(o?.en_auto || [])];
+  $$('[data-eg]', root).forEach(e => { const g = e.dataset.eg, K = new Set($$('[data-ek]', e).map(x => x.dataset.ek)); en[g] = {}; auto = auto.filter(k => !k.startsWith(g + ':') || K.has(k)); });
+  F.forEach(x => {
+    const k = x.dataset.ek, v = x.value.trim(), i = k.indexOf(':'), g = i > 0 ? k.slice(0, i) : null, w = k.slice(i + 1);
+    const was = k === 'loc_note' ? LOC?.note_en : EN_COL[k] ? o?.[EN_COL[k]] : g ? o?.en?.[g]?.[w] : o?.en?.[k];
+    if (v !== (was || '')) auto = auto.filter(z => z !== k);
+    if (k === 'loc_note') return;   // مع الموقع في جدوله، لأنه يمكن يكون مخفي عن الزوار
+    if (EN_COL[k]) row[EN_COL[k]] = v || null; else if (g) { if (v) en[g][w] = v; } else if (v) en[k] = v; else delete en[k];
+  });
+  for (const g of ['opts', 'co']) if (en[g] && !Object.keys(en[g]).length) delete en[g];
+  return enOn('en') ? { ...row, en, en_auto: auto } : row;
+}
 function editProduct(p, turnOn = false) {
   const isNew = !p;
   let pcat = p?.category || S.category;
@@ -628,11 +661,11 @@ function editProduct(p, turnOn = false) {
   <div class="field"><label class="label" for="ps">القسم</label><input class="input" id="ps" list="secl" maxlength="40" value="${esc(p?.section || '')}" placeholder="${esc(ex().sec)}"><datalist id="secl">${sections.map(x => `<option value="${esc(x)}">`).join('')}</datalist></div>
   <div class="field"><label class="label" for="pcat">يطلع في السوق تحت</label><select class="select" id="pcat"><option value="">نفس تصنيف المتجر (${esc(CATS.find(c => c.slug === S.category)?.name || '')})</option>${CATS.filter(c => c.slug !== S.category).map(c => `<option value="${c.slug}" ${p?.category === c.slug ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select><span class="hint">مثلاً كيكة في مطعم: اختر "حلويات" عشان تطلع لعملاء الحلويات.</span></div>
   <div class="field"><label class="label" for="pd">الوصف <span style="color:var(--bad)">*</span></label><textarea class="textarea" id="pd" maxlength="600" placeholder="${esc(ex().desc)}">${esc(p?.description || '')}</textarea></div>
-  ${'name_en' in S ? `<details class="card pad" ${p?.name_en ? 'open' : ''}><summary class="small" style="cursor:pointer"><b>الاسم والوصف بالإنجليزي</b> <span class="muted">(اختياري)</span></summary><div class="col" style="gap:10px;margin-top:10px"><div class="field"><label class="label" for="pnE">اسم المنتج بالإنجليزي</label><input class="input" id="pnE" dir="ltr" lang="en" maxlength="80" value="${esc(p?.name_en || '')}" placeholder="Chocolate cake"></div><div class="field"><label class="label" for="pdE">الوصف بالإنجليزي</label><textarea class="textarea" id="pdE" dir="ltr" lang="en" maxlength="600">${esc(p?.description_en || '')}</textarea></div><span class="hint">يطلع للي فاتح الموقع بالإنجليزي. إذا تركته فاضي، يشوف العربي.</span></div></details>` : ''}
   <div class="card pad col" id="ingBox" style="gap:10px;background:#FFFBF2;border-color:#F1DEB0"></div>
   <div class="card pad col" style="gap:10px"><div><b class="h3" style="font-size:15px">خيارات المنتج <span class="small muted" style="font-weight:400">(اختياري)</span></b><p class="tiny muted" style="margin:4px 0 0">كل خيار له اختياراته، والعميل يختار وحدة من كل خيار. مثلاً: <b>الحجم</b> (صغير، وسط، كبير) و<b>النكهة</b> (حار، عادي).</p></div>
     <div class="col" id="ogs" style="gap:10px"></div>
     <button type="button" class="btn btn-l btn-sm" id="ogAdd" style="align-self:flex-start">${ic('plus', 16)} <span id="ogAddT"></span></button></div>
+  ${enBox(enF(p, 'name', 'اسم المنتج', 80, { id: 'pnE', ph: 'Chocolate cake' }) + enF(p, 'description', 'الوصف', 600, { id: 'pdE', area: true }) + enF(p, 'section', 'القسم', 60) + enF(p, 'ingredients', 'المكونات أو الخامات', 900, { area: true }) + (enOn('opts') ? '<div class="col" style="gap:8px" id="enOg" data-eg="opts"></div>' : ''))}
   <div class="g sm-2" style="gap:10px">
     <div class="field"><label class="label" for="ppd">يحتاج تحضير مسبق</label><select class="select" id="ppd">${[0, 1, 2, 3, 5, 7, 14].map(d => `<option value="${d}" ${(p?.prep_days || 0) === d ? 'selected' : ''}>${d ? `${d} ${d === 1 ? 'يوم' : 'أيام'} قبل` : 'لا، متوفر نفس اليوم'}</option>`).join('')}</select></div>
     <div class="field"><label class="label" for="pst">الكمية المتوفرة</label><input class="input" id="pst" inputmode="numeric" value="${p?.stock ?? ''}" placeholder="فاضي = بدون حد"><span class="hint">تنقص تلقائياً مع كل طلب، وترجع إذا انلغى.</span></div></div>
@@ -659,6 +692,7 @@ function editProduct(p, turnOn = false) {
     $('#pi', s.body).oninput = e2 => ingV = e2.target.value;
     $$('[data-alg]', s.body).forEach(c => c.onchange = () => algV = $$('[data-alg]:checked', s.body).map(x => x.value));
   };
+  const OE = { ...(p?.en?.opts || {}) }, drawEn = () => enMap($('#enOg', s.body), p, 'opts', groups.flatMap(g => [g.n.trim(), ...vals(g)]), OE, 'خيارات المنتج');
   // السعر حسب الاختيار (مثل الحجم): خيار واحد بس، وسعر المنتج يصير أقل سعر
   const minP = () => { const g = groups.find(x => x.on); if (!g) return null; const a = vals(g).map(v => parseNum(g.p[v] ?? '')).filter(x => x >= 0.01); return a.length ? Math.min(...a) : null; };
   const syncP = () => {
@@ -676,7 +710,7 @@ ${g.on ? `<div class="g sm-2" style="gap:8px">${V2.map((v, k) => `<div class="fi
       $('[data-ogon]', b).onchange = e => { g.on = e.target.checked; if (g.on) { const v0 = $('#pp', s.body).value; vals(g).forEach(v => g.p[v] ??= v0); } drawPr(); };
       $$('[data-ogpv]', b).forEach(x => x.oninput = () => { g.p[x.dataset.ogpv] = x.value; syncP(); });
     });
-    syncP();
+    syncP(); drawEn();
   };
   const drawOg = () => {
     const e = ex();
@@ -687,7 +721,7 @@ ${g.on ? `<div class="g sm-2" style="gap:8px">${V2.map((v, k) => `<div class="fi
     drawPr();
     $('#ogAdd', s.body).hidden = groups.length >= 4;
     $('#ogAddT', s.body).textContent = groups.length ? `أضف خيار ثاني (مثل ${(e.g[1] || e.g[0])[0]})` : `أضف خيار (مثل ${e.g[0][0]})`;
-    $$('[data-ogn]', s.body).forEach(x => x.oninput = () => groups[+x.dataset.ogn].n = x.value);
+    $$('[data-ogn]', s.body).forEach(x => x.oninput = () => { groups[+x.dataset.ogn].n = x.value; drawEn(); });
     $$('[data-ogv]', s.body).forEach(x => x.oninput = () => { groups[+x.dataset.ogv].v = x.value; drawPr(); });
     $$('[data-ogx]', s.body).forEach(x => x.onclick = () => { groups.splice(+x.dataset.ogx, 1); drawOg(); });
   };
@@ -717,7 +751,7 @@ ${g.on ? `<div class="g sm-2" style="gap:8px">${V2.map((v, k) => `<div class="fi
       description: $('#pd', s.body).value.trim() || null, is_available: $('#pa', s.body).checked, images: imgs,
       ingredients: ingV.trim() || null, allergens: (kd() === 'food' || kd() === 'care') ? algV : [],
       option_groups: og, option_name: null, option_values: [],
-      ...('name_en' in S ? { name_en: $('#pnE', s.body).value.trim() || null, description_en: $('#pdE', s.body).value.trim() || null } : {}),
+      ...readEn(s.body, p),
       prep_days: +$('#ppd', s.body).value, stock: num($('#pst', s.body).value), category: $('#pcat', s.body).value || null
     };
     const miss = row.is_available ? missingInfo(row, pcat) : [];
@@ -770,13 +804,13 @@ async function vStore() {
   ${f('sn', 'اسم المشروع', S.name, 'maxlength="60" required')}
   <div class="field"><label class="label" for="sl">رابط متجرك</label><div class="row" style="gap:0;direction:ltr"><span class="small muted" style="padding:0 10px;white-space:nowrap;border:1px solid var(--line2);border-right:0;border-radius:12px 0 0 12px;min-height:48px;display:flex;align-items:center;background:var(--cream)">store/</span><input class="input" id="sl" value="${esc(S.slug)}" style="border-radius:0 12px 12px 0;text-align:left" maxlength="40" pattern="[a-z0-9-]+"></div><span class="hint">إنجليزي صغير وأرقام وشرطة (-) بس. مثال: um-salem. إذا غيّرته، الرابط القديم والـ QR المطبوع يبقون شغالين.</span></div>
   ${f('st', 'وصف قصير (يطلع تحت الاسم)', S.tagline, 'maxlength="120"')}
-  ${'name_en' in S ? `<div class="g sm-1 md-2" style="gap:10px">${f('snE', 'اسم المشروع بالإنجليزي (اختياري)', S.name_en, 'maxlength="60" dir="ltr" lang="en"')}${f('stE', 'الوصف القصير بالإنجليزي (اختياري)', S.tagline_en, 'maxlength="120" dir="ltr" lang="en"')}</div><span class="hint" style="margin-top:-6px">يطلعون للي فاتح الموقع بالإنجليزي. إذا تركتهم فاضيين، يشوف العربي.</span>` : ''}
   <div class="field"><label class="label" for="sa">عن المتجر</label><textarea class="textarea" id="sa" maxlength="1500">${esc(S.about || '')}</textarea></div>
   <div class="g sm-2" style="gap:10px">
     <div class="field"><label class="label" for="sc">التصنيف</label><select class="select" id="sc">${CATS.map(c => `<option value="${c.slug}" ${c.slug === S.category ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></div>
     <div class="field"><label class="label" for="se">الإمارة</label><select class="select" id="se">${EMIRATES.map(e => `<option ${e === S.emirate ? 'selected' : ''}>${e}</option>`).join('')}</select></div></div>
   <div class="g sm-2" style="gap:10px">${f('sar', 'المنطقة', S.area, 'maxlength="60" placeholder="مثال: الخوانيج"')}
     </div>
+  ${enBox(enF(S, 'name', 'اسم المشروع', 60, { id: 'snE' }) + enF(S, 'tagline', 'وصف قصير (يطلع تحت الاسم)', 120, { id: 'stE' }) + enF(S, 'about', 'عن المتجر', 2000, { area: true }) + enF(S, 'area', 'المنطقة', 80))}
 </div>
 <div class="card pad col" style="gap:12px"><b class="h3">التواصل</b><p class="small muted" style="margin:-6px 0 0;line-height:1.8">وحدة تكفي عشان تستقبل طلبات. الطلب يوصلك في لوحتك، وهذي عشان العميل يكلمك.</p>
   <div class="g sm-1 md-2" style="gap:10px">
@@ -821,7 +855,7 @@ async function vStore() {
     const web = v('#sweb'), mail = v('#sem');
     const row = { name: v('#sn'), slug: v('#sl').toLowerCase(), tagline: v('#st') || null, about: v('#sa') || null, category: v('#sc'), emirate: v('#se'), area: v('#sar') || null,
       whatsapp: wa || null, phone: v('#sp') || null, instagram: user('#si'),
-      tiktok: user('#stt'), snapchat: user('#ssc'), website: web || null, public_email: mail || null, ...('name_en' in S ? { name_en: v('#snE') || null, tagline_en: v('#stE') || null } : {}) };
+      tiktok: user('#stt'), snapchat: user('#ssc'), website: web || null, public_email: mail || null, ...readEn($('#sf'), S) };
     const er = row.name.length < 2 ? 'اكتب اسم المشروع' : !/^[a-z0-9][a-z0-9-]{2,39}$/.test(row.slug) ? 'الرابط لازم 3 أحرف أو أكثر، إنجليزي صغير وأرقام وشرطة بس' : !CH.some(c => row[c]) ? 'اكتب طريقة تواصل وحدة على الأقل: واتساب أو انستقرام أو غيرها' : wa && (isUAE ? !/^9715\d{8}$/.test(wa) : !/^[1-9]\d{10,14}$/.test(wa)) ? 'رقم الواتساب غير صحيح. الإماراتي مثل 0501234567، وغيره مع مفتاح الدولة مثل 00966…'
       : web && !/^(https?:\/\/)?([a-z0-9\u0600-\u06ff-]+\.)+[a-z\u0600-\u06ff]{2,}(:\d+)?([\/?#]\S*)?$/i.test(web) ? 'رابط الموقع غير صحيح، مثل example.com' : mail && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(mail) ? 'الإيميل العام غير صحيح' : '';
     if (er) return $('#serr').textContent = er;
@@ -876,9 +910,11 @@ async function vDelivery() {
   <label class="switch"><input type="checkbox" id="lp" ${LOC?.is_public ? 'checked' : ''}><span class="tr"></span><span>أظهر الموقع للكل في صفحة متجري</span></label>
   <span class="hint" style="margin-top:-6px">إذا مشروعك من البيت، الأفضل تخليه مخفي.</span>
 </div>
+${enBox(enF(S, 'pickup_note', 'أوقات الاستلام', 240) + enF(S, 'delivery_note', 'ملاحظة عن التوصيل', 240) + ('en' in S ? enF(S, 'loc_note', 'وصف المكان', 240, { id: 'lnE', val: LOC?.note_en }) + '<div class="col" style="gap:8px" id="enCo" data-eg="co"></div>' : ''))}
 <div class="err" id="oerr" role="alert"></div>
 <div class="savebar"><button class="btn btn-p btn-block">احفظ</button></div>
 </form>`;
+  const CE = { ...(S.en?.co || {}) };
   const read = () => {
     const fees = {}, plan = {};
     Z.forEach(z => z.regions.forEach(rg => {
@@ -891,7 +927,7 @@ async function vDelivery() {
       delivery_lead: +$('#ld').value, delivery_cut: $('#lc').value || null };
   };
   const prev = () => {
-    const d = read(); $('#leadBox').hidden = !Z.some(z => z.m === 'self');
+    const d = read(); enMap($('#enCo'), S, 'co', Z.filter(z => z.m === 'co').map(z => z.co.trim()), CE, 'شركات التوصيل'); $('#leadBox').hidden = !Z.some(z => z.m === 'self');
     $('#dlvPrev').innerHTML = d.delivers || d.pickup ? deliveryHtml(d).html : 'شغّل الاستلام أو اختر منطقة للتوصيل';
   };
   const draw = () => {
@@ -951,12 +987,12 @@ ${z.m === 'self' ? `<div class="field"><span class="label">أيام التوصي
         if (z.m === 'co' && !(+z.a >= 1 && +z.b >= +z.a && +z.b <= 30)) return fail(`مدة التوصيل لـ ${nm} غير صحيحة`, el);
       }
     }
-    const row = read();
+    const row = { ...read(), ...readEn($('#of'), S) }, le = $('#lnE')?.value.trim() || null;
     if (row.delivers && !row.delivery_fees && !await confirmBox('ما اخترت مناطق، فالتوصيل بيكون على العميل: يتفق معك على السعر، أو يرسل سائق من عنده. تحفظ كذا؟', 'احفظ')) return;
     if (row.free_over != null && (isNaN(row.free_over) || row.free_over < 0)) return fail('مبلغ التوصيل المجاني لازم يكون رقم', $('#fo'));
     if (!await saveStore(ev.submitter, row, '')) return;
     if (lat != null) {
-      const { data, error } = await sb.from('store_locations').upsert({ store_id: S.id, lat, lng, note: $('#ln').value.trim() || null, is_public: $('#lp').checked, updated_at: new Date().toISOString() }).select().single();
+      const { data, error } = await sb.from('store_locations').upsert({ store_id: S.id, lat, lng, note: $('#ln').value.trim() || null, ...($('#lnE') ? { note_en: le } : {}), is_public: $('#lp').checked, updated_at: new Date().toISOString() }).select().single();
       if (error) return fail(errMsg(error)); LOC = data;
     }
     toast('انحفظ'); vDelivery();
@@ -992,6 +1028,7 @@ async function vPolicies() {
   <div class="field"><label class="label" for="pr">وإذا وصل تالف أو ناقص أو مختلف عن الوصف؟</label><select class="select" id="prT" aria-label="قوالب الإرجاع إذا وصل تالف" style="margin-bottom:6px"><option value="">اختر قالب جاهز أو اكتب بنفسك</option>${POLICY_T.ret.map((t, i) => `<option value="${i}">${esc(t.slice(0, 60))}…</option>`).join('')}</select><textarea class="textarea" id="pr" maxlength="400" style="min-height:70px" placeholder="إذا تركته فاضي نكتب: يفتح مشكلة من صفحة طلبه خلال 48 ساعة من الاستلام">${esc(S.policy_return || '')}</textarea></div>
   <div class="note n-info small col" style="gap:4px" id="polPrev"></div>
 </div>
+${enBox(enF(S, 'pay_note', 'ملاحظة عن الدفع', 180) + enF(S, 'prep_time', 'مدة التجهيز المعتادة', 60) + enF(S, 'deposit_note', 'العربون', 300) + enF(S, 'policy_cancel', 'سياسة الإلغاء', 600, { area: true }) + enF(S, 'return_terms', 'شروط الإرجاع', 300) + enF(S, 'policy_return', 'إذا وصل تالف أو ناقص', 600, { area: true }))}
 <div class="err" id="oerr" role="alert"></div>
 <div class="savebar"><button class="btn btn-p btn-block">احفظ</button></div>
 </form>`;
@@ -1007,8 +1044,8 @@ async function vPolicies() {
     const mo = numIn($('#mo').value);
     if (mo != null && (isNaN(mo) || mo < 0)) return $('#oerr').textContent = 'أقل طلب لازم يكون رقم';
     const note = $('#pyn').value.trim();
-    if (/\d{8,}/.test(note.replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[\s-]/g, ''))) { $('#pyn').focus(); return $('#oerr').textContent = 'شيل رقم الحساب من ملاحظة الدفع، الصفحة يشوفها الكل. أرسله للعميل على الواتساب.'; }
-    await saveStore(ev.submitter, { ...ret(), pay_methods: $$('[name=pay]:checked').map(x => x.value), pay_note: note || null, min_order: mo, prep_time: $('#pt').value.trim() || null, deposit_note: $('#dp').value.trim() || null, policy_cancel: $('#pc').value.trim() || null });
+    if (/\d{8,}/.test(`${note}|${$('#en_pay_note')?.value || ''}`.replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[\s-]/g, ''))) { $('#pyn').focus(); return $('#oerr').textContent = 'شيل رقم الحساب من ملاحظة الدفع، الصفحة يشوفها الكل. أرسله للعميل على الواتساب.'; }
+    await saveStore(ev.submitter, { ...ret(), ...readEn($('#of'), S), pay_methods: $$('[name=pay]:checked').map(x => x.value), pay_note: note || null, min_order: mo, prep_time: $('#pt').value.trim() || null, deposit_note: $('#dp').value.trim() || null, policy_cancel: $('#pc').value.trim() || null });
   };
 }
 
@@ -1022,6 +1059,7 @@ async function vStatus() {
   <div class="g sm-3" style="gap:8px" role="radiogroup" aria-label="حالة المتجر">${Object.entries(MODES).map(([k, [l, c]]) => `<label class="choice" style="flex-direction:column;align-items:center;text-align:center;gap:6px"><input type="radio" name="mode" value="${k}" ${k === S.mode ? 'checked' : ''}><span class="badge ${c}">${l.split(' (')[0]}</span><span class="tiny muted">${{ open: 'كل شي عادي', busy: 'يستقبل مع تأخير', closed: 'ما يستقبل طلبات' }[k]}</span></label>`).join('')}</div>
   <div class="field" id="cuW" ${S.mode === 'closed' ? '' : 'hidden'}><label class="label" for="cu">يرجع يفتح يوم (اختياري)</label><input class="input" type="date" id="cu" min="${localDay(1)}" value="${S.closed_until || ''}"><span class="hint">يفتح بروحه بداية هذا اليوم. فاضي = يبقى مغلق لين تفتحه أنت.</span></div>
   <div class="field"><label class="label" for="nt">رسالة للعملاء (اختياري)</label><input class="input" id="nt" maxlength="140" value="${esc(S.notice || '')}" placeholder="مثال: طلبات العيد تنقفل يوم 5"></div>
+  ${enBox(enF(S, 'notice', 'رسالة للعملاء', 200))}
 </div>
 <div class="card pad col" style="gap:10px"><b class="h3">ساعات العمل</b>
   <label class="switch"><input type="checkbox" id="hrOn" ${HRS ? 'checked' : ''}><span class="tr"></span><span>عندي ساعات عمل محددة</span></label>
@@ -1050,7 +1088,7 @@ async function vStatus() {
     if (mode === 'closed' && $('#cu').value && $('#cu').value <= localDay()) return $('#oerr').textContent = 'تاريخ الفتح لازم يكون من بكرة وبعد';
     let hours = null;
     if ($('#hrOn').checked) { hours = {}; $$('[data-hd]:checked').forEach(c => { const i = c.dataset.hd, a = $(`[data-hs="${i}"]`).value, b = $(`[data-he="${i}"]`).value; if (a && b && a !== b) hours[i] = [a, b]; }); if (!Object.keys(hours).length) return $('#oerr').textContent = 'اختر يوم واحد على الأقل في ساعات العمل، أو طفّ ساعات العمل'; }
-    const row = { mode, closed_until: mode === 'closed' ? ($('#cu').value || null) : null, notice: $('#nt').value.trim() || null, hours };
+    const row = { mode, closed_until: mode === 'closed' ? ($('#cu').value || null) : null, notice: $('#nt').value.trim() || null, hours, ...readEn($('#of'), S) };
     if ('day_cap' in S) {
       const c = parseNum($('#dc').value); if ($('#dcOn').checked && !(Number.isInteger(c) && c >= 1 && c <= 500)) { $('#dc').focus(); return $('#oerr').textContent = 'اكتب حد الطلبات اليومي، رقم من 1 إلى 500'; }
       row.day_cap = $('#dcOn').checked ? c : null; if ($('#rfOn').checked !== (S.ref_ok ?? REF_CATS.includes(S.category))) row.ref_ok = $('#rfOn').checked;

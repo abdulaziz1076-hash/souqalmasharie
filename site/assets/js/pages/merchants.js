@@ -1,4 +1,4 @@
-import { $, sb, esc, ic, chrome, initial, CONFIGURED } from '../core.js?v=58';
+import { $, sb, esc, ic, chrome, initial, CONFIGURED } from '../core.js?v=59';
 
 chrome({ active: 'merchants', tab: 'acct', search: false, ad: true });
 const app = $('#app');

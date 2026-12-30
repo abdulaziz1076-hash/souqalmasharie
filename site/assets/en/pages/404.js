@@ -1,4 +1,4 @@
-import { $, chrome } from '../core.js?v=58';
+import { $, chrome } from '../core.js?v=59';
 
 {
   const P = ['market', 'store', 'product', 'cart', 'track', 'orders', 'favorites', 'account', 'login', 'signup', 'dashboard', 'admin', 'merchants', 'partners', 'blog', 'post', 'guide', 'terms', 'privacy', 'more', 'confirmed'];
