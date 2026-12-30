@@ -26,4 +26,4 @@ for i in ids[:24]:
     else: seen[1]+=1; o=json.loads(r['j'][0])['offers'] if r['j'] else {}; c=o.get('price')==float(price) and o['url']==S+'/product/'+i and o['priceCurrency']=='AED' and 'aggregateRating' not in r['j'][0]
     if not c or r['c']!=[S+'/product/'+i]: ok('منتج '+i,False,r); break
 ok(f'المنتجات: {seen[1]} بسعر و{seen[0]} بدون',seen[1]>0,seen)
-print('FAIL',len(F),F); raise SystemExit(bool(F))
+print('=== FAIL',len(F),F); raise SystemExit(bool(F))

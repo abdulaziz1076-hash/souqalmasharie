@@ -52,8 +52,7 @@ function page(tpl, { title, desc, img, url }) {
     .replace(/<meta property="og:description" content="[^"]*">/, `<meta property="og:description" content="${D}">\n<meta property="og:url" content="${attr(url)}">`)
     .replace(/<meta property="og:image" content="[^"]*">/, `<meta property="og:image" content="${attr(abs(img))}">`);
 }
-// ملفين لنفس الصفحة: واحد للرابط اللي آخره شرطة، وواحد باسم الرابط نفسه (name.html)
-const save = (dir, html) => { mkdirSync(dir, { recursive: true }); writeFileSync(`${dir}/index.html`, html); writeFileSync(`${dir}.html`, html); };
+const save = (dir, html) => { mkdirSync(dir, { recursive: true }); writeFileSync(`${dir}/index.html`, html); };
 const tplS = readFileSync('site/store.html', 'utf8'), tplP = readFileSync('site/product.html', 'utf8'), tplB = readFileSync('site/post.html', 'utf8');
 const { SEO } = await import('data:text/javascript,' + encodeURIComponent(readFileSync('site/assets/js/seo.js', 'utf8'))), catName = c => cats.find(x => x.slug === c)?.name;
 const full = stores;
