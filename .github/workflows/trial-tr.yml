@@ -20,21 +20,14 @@ jobs:
           - { id: qwen3-8b, hf: 'Qwen/Qwen3-8B-GGUF:Q4_K_M' }
     steps:
       - uses: actions/checkout@v4
-      - name: llama.cpp
-        env: { GH_TOKEN: '${{ github.token }}' }
-        run: |
-          mkdir -p /tmp/l && cd /tmp/l
-          gh release view -R ggml-org/llama.cpp --json tagName,assets -q '.tagName, (.assets[].name | select(test("ubuntu")))' | tee assets.txt
-          gh release download -R ggml-org/llama.cpp -p 'llama-*-bin-ubuntu-x64.*' -O pkg || true
-          (tar xzf pkg 2>/dev/null || unzip -q pkg); find . -name llama-server
       - name: run
         run: |
-          S=$(find /tmp/l -name llama-server -type f | head -1); chmod +x $S; export LD_LIBRARY_PATH=$(dirname $S)
-          ($S -hf '${{ matrix.hf }}' --no-mmproj -c 4096 -t 4 --jinja --port 8080 > /tmp/srv.log 2>&1 &)
-          for i in $(seq 1 240); do curl -sf localhost:8080/health >/dev/null && break; sleep 5; done
-          python3 .github/trial/run.py '${{ matrix.id }}' || true
-          mkdir -p .github/trial/out; [ -f .github/trial/out/${{ matrix.id }}.json ] || (cat /tmp/l/assets.txt; tail -40 /tmp/srv.log) > .github/trial/out/${{ matrix.id }}.log
-          ls -la ~/.cache/llama.cpp ~/.cache/huggingface 2>/dev/null | head -20 >> .github/trial/out/${{ matrix.id }}.info; nproc >> .github/trial/out/${{ matrix.id }}.info; free -g | head -2 >> .github/trial/out/${{ matrix.id }}.info
+          mkdir -p /tmp/c .github/trial/out
+          docker pull -q ghcr.io/ggml-org/llama.cpp:server
+          docker run -d --name s -p 8080:8080 -v /tmp/c:/root/.cache ghcr.io/ggml-org/llama.cpp:server -hf '${{ matrix.hf }}' --no-mmproj -c 4096 -t 4 --jinja --host 0.0.0.0 --port 8080
+          for i in $(seq 1 200); do curl -sf localhost:8080/health >/dev/null && break; [ "$(docker inspect -f '{{.State.Running}}' s)" = true ] || break; sleep 5; done
+          python3 .github/trial/run.py '${{ matrix.id }}' || docker logs --tail 40 s > .github/trial/out/${{ matrix.id }}.log 2>&1
+          (docker inspect -f '{{index .RepoDigests 0}}' ghcr.io/ggml-org/llama.cpp:server; sudo find /tmp/c -name '*.gguf' -exec ls -laL {} \;; nproc; free -g | head -2) > .github/trial/out/${{ matrix.id }}.info 2>&1
       - name: save
         if: always()
         run: |
