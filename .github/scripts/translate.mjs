@@ -69,11 +69,12 @@ const ALLERGY = [['حليب حليبي حليبيه لبن البان روب ز�
   ['قمح', 'wheat'], ['طحين دقيق', 'flour'], ['سميد', 'semolina'], ['برغل', 'bulg'], ['شعير', 'barley'], ['شوفان', 'oat'], ['خبز', 'bread|toast|bun|loaf'], ['بسكويت* بسكوت*', 'biscuit|cookie'], ['معكرونه مكرونه باستا نودلز', 'pasta|macaron|noodle|spaghetti'], ['جلوتين غلوتين', 'gluten'], ['خردل', 'mustard'], ['كرفس', 'celery'], ['ترمس', 'lupin']].map(([a, e]) => [a.split(' '), e]);
 const norm = w => w.replace(/[\u064B-\u0652\u0640]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي');
 const NEG = new Set('بدون خالي خاليه بلا غير لا ليس'.split(' '));
-const forms = w => { const o = new Set([w]); for (const p of ['وال', 'بال', 'فال', 'كال', 'ولل', 'لل', 'ال', 'و', 'ب', 'ل', 'ف']) if (w.startsWith(p) && w.length - p.length >= 3) { o.add(w.slice(p.length)); if (p === 'و' && /^ب/.test(w.slice(1))) o.add(w.slice(2)); } return o; };
+const forms = w => { const o = new Set([w]); for (const p of ['وبال', 'وكال', 'وفال', 'وال', 'بال', 'فال', 'كال', 'ولل', 'لل', 'ال', 'و', 'ب', 'ل', 'ف']) if (w.startsWith(p) && w.length - p.length >= 3) { o.add(w.slice(p.length)); if (p === 'و' && /^ب/.test(w.slice(1))) o.add(w.slice(2)); } return o; };
 const isWord = (w, L) => { const F = forms(w); return L.some(x => x.endsWith('*') ? [...F].some(f => f.startsWith(x.slice(0, -1))) : F.has(x)); };
 // كل جملة لحالها: [فيه المادة؟، بدون؟]
 const arSide = (t, L) => { const o = new Set(); for (const c of t.split(/[.،,؛;\n•()]+/)) { let neg = false; const W = norm(c).split(/[^ء-ي]+/).filter(Boolean); W.forEach((w, i) => {
   if (NEG.has(w) || NEG.has(w.replace(/^و/, '')) || (w === 'ما' && /^(في|فيه|فيها|يحتوي|تحتوي|نستخدم|نحط)$/.test(W[i + 1] || ''))) neg = true;
+  else if (/^و(فيه|فيها|يحتوي|تحتوي|معه|معها|بال.{3,})$/.test(w)) neg = false;
   if (isWord(w, L) && !(L[0] === 'جوز' && /^(ال)?(هند|طيب)/.test(W[i + 1] || ''))) o.add(neg); }); } return o; };
 const enSide = (t, re) => { const o = new Set(); for (const c of t.split(/[.,;\n•()]+/)) for (const m of c.matchAll(new RegExp(re, 'gi'))) o.add(/\b(no|non|not|without|zero|free (from|of)|doesn.t|don.t)\b/i.test(c.slice(0, m.index)) || /^\w*[- ]free\b/i.test(c.slice(m.index + m[0].length))); return o; };
 function allergy(a, en) { for (const [L, e] of ALLERGY) { const x = arSide(a, L); if (!x.size) continue; const y = enSide(en, e); for (const n of x) if (!y.has(n)) return `${n ? 'انقلب معنى بدون' : 'ناقصه'} ${L[0]}`; if (y.size > x.size) return 'معنى زايد ' + L[0]; } return ''; }
