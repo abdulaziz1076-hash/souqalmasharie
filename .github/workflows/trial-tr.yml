@@ -1,0 +1,42 @@
+name: تجربة ترجمة
+on:
+  push:
+    branches: ['v57-check']
+    paths: ['.github/trial/run.py', '.github/workflows/trial-tr.yml']
+permissions:
+  contents: write
+jobs:
+  t:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { id: gemma4-e4b, hf: 'ggml-org/gemma-4-E4B-it-GGUF' }
+          - { id: gemma3-4b, hf: 'ggml-org/gemma-3-4b-it-GGUF:Q4_K_M' }
+          - { id: gemma3-12b, hf: 'ggml-org/gemma-3-12b-it-GGUF:Q4_K_M' }
+          - { id: qwen3-4b, hf: 'Qwen/Qwen3-4B-GGUF:Q4_K_M' }
+          - { id: qwen3-8b, hf: 'Qwen/Qwen3-8B-GGUF:Q4_K_M' }
+    steps:
+      - uses: actions/checkout@v4
+      - name: llama.cpp
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          mkdir -p /tmp/l && cd /tmp/l
+          gh release view -R ggml-org/llama.cpp --json tagName,assets -q '.tagName, (.assets[].name | select(test("ubuntu")))' | tee assets.txt
+          gh release download -R ggml-org/llama.cpp -p 'llama-*-bin-ubuntu-x64.*' -O pkg || true
+          (tar xzf pkg 2>/dev/null || unzip -q pkg); find . -name llama-server
+      - name: run
+        run: |
+          S=$(find /tmp/l -name llama-server -type f | head -1); chmod +x $S; export LD_LIBRARY_PATH=$(dirname $S)
+          ($S -hf '${{ matrix.hf }}' --no-mmproj -c 4096 -t 4 --jinja --port 8080 > /tmp/srv.log 2>&1 &)
+          for i in $(seq 1 240); do curl -sf localhost:8080/health >/dev/null && break; sleep 5; done
+          python3 .github/trial/run.py '${{ matrix.id }}' || true
+          mkdir -p .github/trial/out; [ -f .github/trial/out/${{ matrix.id }}.json ] || (cat /tmp/l/assets.txt; tail -40 /tmp/srv.log) > .github/trial/out/${{ matrix.id }}.log
+          ls -la ~/.cache/llama.cpp ~/.cache/huggingface 2>/dev/null | head -20 >> .github/trial/out/${{ matrix.id }}.info; nproc >> .github/trial/out/${{ matrix.id }}.info; free -g | head -2 >> .github/trial/out/${{ matrix.id }}.info
+      - name: save
+        if: always()
+        run: |
+          git config user.name souq-bot; git config user.email souq-bot@users.noreply.github.com
+          git add .github/trial/out && git commit -qm "نتيجة تجربة ${{ matrix.id }}" && for i in 1 2 3 4 5 6; do git pull --rebase -q && git push -q && exit 0; sleep $((RANDOM%8+2)); done
