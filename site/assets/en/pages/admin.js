@@ -1,6 +1,6 @@
-import { sb, $, $$, esc, ic, md, copy, money, n, ago, dateAr, toast, sheet, confirmBox, busy, errMsg, waLink, siteUrl, storeUrl, trackUrl, debounce, brand, logout, myRole, stars, EMIRATES, ORDER_STATUS, LEVELS, CASE_KINDS, setTitle, CONFIGURED, countAr, viewRouter, pushCard, deliveryGroups, regionsText, planText, feeText, refsSheet, SHIP_ST, partnerUrl, langBtn } from '../core.js?v=60';
-import { TICKET_KINDS } from '../support.js?v=60';
-import { uploadImage } from '../image.js?v=60';
+import { sb, $, $$, esc, ic, md, copy, money, n, ago, dateAr, toast, sheet, confirmBox, busy, errMsg, waLink, siteUrl, storeUrl, trackUrl, debounce, brand, logout, myRole, stars, EMIRATES, ORDER_STATUS, LEVELS, CASE_KINDS, setTitle, CONFIGURED, countAr, viewRouter, pushCard, deliveryGroups, regionsText, planText, feeText, refsSheet, SHIP_ST, partnerUrl, langBtn } from '../core.js?v=61';
+import { TICKET_KINDS } from '../support.js?v=61';
+import { uploadImage } from '../image.js?v=61';
 
 const app = $('#app');
 const TABS = [['home', "Overview", 'chart'], ['stores', "Stores", 'store'], ['licenses', "Licences", 'shield'], ['orders', "Orders", 'orders'], ['cases', "Issues", 'alert'], ['finance', "Finance", 'wallet'], ['reviews', "Reviews", 'star'], ['partners', "Partners", 'users'], ['blog', "Blog", 'edit'], ['tickets', "Tickets", 'help'], ['reports', "Reports", 'flag'], ['team', "Staff", 'users'], ['log', "Log and backups", 'lock'], ['deletions', "Account deletion", 'trash']];
@@ -599,7 +599,7 @@ async function vFinance() {
   $$('[data-rc]').forEach(b => b.onclick = async () => { const note = prompt("Decision (the customer sees it)"); if (!note) return; const { error } = await sb.rpc('return_action', { p_id: +b.dataset.rc, p_action: 'close', p_note: note }); if (error) return toast(errMsg(error), true); toast("Done"); vFinance(); });
 }
 
-async function vTeam() { const m = await import('./dash-extra.js?v=60'); await m.staffView('platform', (t, s, a = '') => `<div class="row between wrapx" style="gap:10px;margin-bottom:14px"><div><h1 class="h2">${t}</h1><p class="small muted" style="margin:2px 0 0">${s}</p></div>${a}</div>`, "the Souq Almasharie team"); }
+async function vTeam() { const m = await import('./dash-extra.js?v=61'); await m.staffView('platform', (t, s, a = '') => `<div class="row between wrapx" style="gap:10px;margin-bottom:14px"><div><h1 class="h2">${t}</h1><p class="small muted" style="margin:2px 0 0">${s}</p></div>${a}</div>`, "the Souq Almasharie team"); }
 const V = { team: vTeam, finance: vFinance, home: vHome, stores: vStores, licenses: vLicenses, orders: vOrders, cases: vCases, reviews: vReviews, partners: vPartners, blog: vBlog, tickets: vTickets, reports: vReports, log: vLog, deletions: vDeletions };
 boot();
 

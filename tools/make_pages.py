@@ -72,7 +72,7 @@ T = '''<!doctype html>
 <meta name="apple-mobile-web-app-title" content="سوق المشاريع">
 <link rel="preconnect" href="https://xyepcwptfihnztgghimx.supabase.co" crossorigin>
 {early}{langjs}
-<link rel="stylesheet" href="/assets/css/app.css?v=60">
+<link rel="stylesheet" href="/assets/css/app.css?v=61">
 <script type="speculationrules">{{"prefetch":[{{"where":{{"href_matches":"/*"}},"eagerness":"moderate"}}]}}</script>
 </head>
 <body>
@@ -94,7 +94,7 @@ def langjs(page):
     import json
     r = [p[len(SITE + '/assets/'):] for p, q in deps(f'{SITE}/assets/js/pages/{page}.js', [])]
     js = lambda s: json.dumps(s, ensure_ascii=False).replace('<', '\\u003c')
-    s = LANGJS.replace('__V__', '?v=60').replace('__TITLE__', js(EN[page][0])).replace('__DESC__', js(EN[page][1])).replace('__DEPS__', json.dumps(r, separators=(',', ':'))).replace('__PAGE__', page)
+    s = LANGJS.replace('__V__', '?v=61').replace('__TITLE__', js(EN[page][0])).replace('__DESC__', js(EN[page][1])).replace('__DEPS__', json.dumps(r, separators=(',', ':'))).replace('__PAGE__', page)
     # نفس الصفحة باللغتين، عشان قوقل يعرفهم
     alt = '' if page in ('store', 'product', 'post') or not next(x[3] for x in PAGES if x[0] == page) else ''.join(f'<link rel="alternate" hreflang="{l}" href="https://souqalmasharie.onrender.com/{"" if page == "index" else page}{q}">\n' for l, q in (('ar', ''), ('en', '?lang=en'), ('x-default', '')))
     return alt + s

@@ -1,5 +1,5 @@
 
-import { sb, $, esc, ic, siteUrl, errMsg, busy, toast } from './core.js?v=60';
+import { sb, $, esc, ic, siteUrl, errMsg, busy, toast } from './core.js?v=61';
 
 const K = 'sq_wait';
 

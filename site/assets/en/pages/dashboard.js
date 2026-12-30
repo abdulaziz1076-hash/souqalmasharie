@@ -1,9 +1,9 @@
-import { arNew, readPend, tr } from '../lang.js?v=60';
-import { myRole, sb, $, $$, esc, ic, qs, money, n, ago, dateAr, whenAr, dayAr, toast, sheet, confirmBox, share, copy, busy, errMsg, waLink, waShare, normPhone, localPhone, thumb, initial, loadCats, brand, logout as doLogout, EMIRATES, MODES, ORDER_STATUS, OPEN_STATUSES, FULFILL, LEVELS, ALLERGENS, FOOD_CATS, CASE_KINDS, kindOf, EX, exFor, optGroups, missingInfo, storeUrl, trackUrl, levelBadge, stars, SUPPORT_WHATSAPP, setTitle, CONFIGURED, countAr, viewRouter, pushCard, ding, REGIONS, ABU, regionName, emirateOf, DAYS_AR, FIN_CATS, FIN_METHODS, RET_STATUS, returnText, deliveryGroups, deliveryHtml, regionsText, slotText, PAY, payNames, SOON, partnersOpen, parseNum, localDay, feeText, priceHtml, pricedGroup, refsSheet, CH, openStore, DL, langBtn } from '../core.js?v=60';
-import { uploadImage, removeImage, compress } from '../image.js?v=60';
-import { pickMap, gmaps } from '../map.js?v=60';
-import { supportList, newTicket } from '../support.js?v=60';
-import { autoText, autoWord, loadAuto } from '../auto.js?v=60';
+import { arNew, readPend, tr } from '../lang.js?v=61';
+import { myRole, sb, $, $$, esc, ic, qs, money, n, ago, dateAr, whenAr, dayAr, toast, sheet, confirmBox, share, copy, busy, errMsg, waLink, waShare, normPhone, localPhone, thumb, initial, loadCats, brand, logout as doLogout, EMIRATES, MODES, ORDER_STATUS, OPEN_STATUSES, FULFILL, LEVELS, ALLERGENS, FOOD_CATS, CASE_KINDS, kindOf, EX, exFor, optGroups, missingInfo, storeUrl, trackUrl, levelBadge, stars, SUPPORT_WHATSAPP, setTitle, CONFIGURED, countAr, viewRouter, pushCard, ding, REGIONS, ABU, regionName, emirateOf, DAYS_AR, FIN_CATS, FIN_METHODS, RET_STATUS, returnText, deliveryGroups, deliveryHtml, regionsText, slotText, PAY, payNames, SOON, partnersOpen, parseNum, localDay, feeText, priceHtml, pricedGroup, refsSheet, CH, openStore, DL, langBtn } from '../core.js?v=61';
+import { uploadImage, removeImage, compress } from '../image.js?v=61';
+import { pickMap, gmaps } from '../map.js?v=61';
+import { supportList, newTicket } from '../support.js?v=61';
+import { autoText, autoWord, autoFail, loadAuto } from '../auto.js?v=61';
 
 const app = $('#app');
 let U, S, LOC, CATS = [], COUNTS = {};
@@ -18,9 +18,9 @@ const allow = v => !NEED[v] || NEED[v].some(has);
 const navOf = v => SETUP.some(x => x[0] === v) || v === 'license' || v === 'ops' ? 'setup' : v;
 const BOTTOM = ['home', 'orders', 'products', 'finance'];
 
-const extra = async () => { const m = await import('./dash-extra.js?v=60'); m.init({ get S() { return S; }, get sup() { return SUPPORT; }, supBlock, has, errSheet, voucherSheet, saveStore, refresh: () => { if (CUR() === 'finance') vFinance(); else if (CUR() === 'home') vHome(); }, reload: loadStore }); return m; };
+const extra = async () => { const m = await import('./dash-extra.js?v=61'); m.init({ get S() { return S; }, get sup() { return SUPPORT; }, supBlock, has, errSheet, voucherSheet, saveStore, refresh: () => { if (CUR() === 'finance') vFinance(); else if (CUR() === 'home') vHome(); }, reload: loadStore }); return m; };
 
-const partnersMod = async () => { const m = await import('./dash-partners.js?v=60'); m.init({ get S() { return S; }, get SUPPORT() { return SUPPORT; }, has, owner: () => !PERMS && !SUPPORT, CUR: () => CUR(), H, count: ptCounts }); return m; };
+const partnersMod = async () => { const m = await import('./dash-partners.js?v=61'); m.init({ get S() { return S; }, get SUPPORT() { return SUPPORT; }, has, owner: () => !PERMS && !SUPPORT, CUR: () => CUR(), H, count: ptCounts }); return m; };
 let PTC = {};
 async function ptCounts() {
   if (SUPPORT) return; const { data: d } = await sb.rpc('store_partners'); PTC = d || {}; COUNTS.partners = PTC.offers || 0; $$('[data-badge=partners]').forEach(e => e.textContent = COUNTS.partners || '');
@@ -615,12 +615,16 @@ const autoOf = (o, k) => {
   if (!AE || !o?.id) return ''; const e = o === S ? AE.s[S.id] : AE.p[o.id], i = k.indexOf(':');
   return !e ? '' : i > 0 ? autoWord(e, k.slice(0, i), k.slice(i + 1)) : k === 'loc_note' ? autoText(e, 'note', LOC?.note) : autoText(e, k, o[k]);
 };
+const autoNo = (o, k) => {
+  if (!AE || !o?.id) return false; const e = o === S ? AE.s[S.id] : AE.p[o.id], i = k.indexOf(':');
+  return i > 0 ? autoFail(e, k.slice(0, i), '', k.slice(i + 1)) : k === 'loc_note' ? autoFail(e, 'note', LOC?.note) : autoFail(e, k, o[k]);
+};
 document.addEventListener('click', e => { const b = e.target.closest?.('[data-euse]'), x = b && document.getElementById(b.dataset.euse); if (!x) return; e.preventDefault(); x.value = x.placeholder; x.dispatchEvent(new Event('input', { bubbles: true })); b.remove(); x.focus(); });
 const enTag = (o, k) => (o?.en_auto || []).includes(k) ? " <span class=\"badge b-gold\" data-eauto>Automatic translation</span>" : '';
 const enF = (o, k, label, max, { id = 'en_' + k, val = EN_COL[k] ? o?.[EN_COL[k]] : o?.en?.[k], area = false, ph = '' } = {}) => {
   if (!enOn(k)) return '';
   const au = val ? '' : autoOf(o, k), pl = au || ph, at = `id="${id}" data-ek="${esc(k)}" dir="ltr" lang="en" maxlength="${max}"${pl ? ` placeholder="${esc(pl)}"` : ''}`;
-  return `<div class="field" style="margin:0"><label class="label" for="${id}">${label}${au ? " <span class=\"badge b-gold\" data-eauto>Automatic translation</span>" : enTag(o, k)}</label>${au ? `<button type="button" class="link small" data-euse="${id}" style="align-self:flex-start;min-height:28px">Edit the translation</button>` : ''}${area ? `<textarea class="textarea" ${at} style="min-height:70px">${esc(val || '')}</textarea>` : `<input class="input" ${at} value="${esc(val || '')}">`}</div>`;
+  return `<div class="field" style="margin:0"><label class="label" for="${id}">${label}${au ? " <span class=\"badge b-gold\" data-eauto>Automatic translation</span>" : !val && autoNo(o, k) ? " <span class=\"badge b-warn\" data-eno>We couldn’t translate this. Please write it yourself</span>" : enTag(o, k)}</label>${au ? `<button type="button" class="link small" data-euse="${id}" style="align-self:flex-start;min-height:28px">Edit the translation</button>` : ''}${area ? `<textarea class="textarea" ${at} style="min-height:70px">${esc(val || '')}</textarea>` : `<input class="input" ${at} value="${esc(val || '')}">`}</div>`;
 };
 const enBox = inner => inner.trim() ? `<details class="card pad enb"><summary class="small" style="cursor:pointer;min-height:32px;display:list-item;align-content:center"><b>Text in English</b> <span class="muted">(optional)</span></summary><div class="col" style="gap:10px;margin-top:10px"><span class="hint">Shown to people using the site in English. We translate empty boxes automatically, and anything you write is used instead.</span>${inner}</div></details>` : '';
 
@@ -644,6 +648,27 @@ function readEn(root, o) {
   });
   for (const g of ['opts', 'co']) if (en[g] && !Object.keys(en[g]).length) delete en[g];
   return enOn('en') ? { ...row, en, en_auto: auto } : row;
+}
+
+async function staleEn(root, o, row) {
+  if (!o) return true;
+  const t = x => String(x ?? '').replace(/\r/g, '').trim(), loc = k => k === 'loc_note';
+  const L = $$('[data-ek]', root).filter(x => {
+    const k = x.dataset.ek; if (k.includes(':')) return false;
+    const was = t(loc(k) ? LOC?.note_en : EN_COL[k] ? o[EN_COL[k]] : o.en?.[k]); if (!was || t(x.value) !== was) return false;
+    const a = t(loc(k) ? $('#ln').value : row[k]); if (a === t(loc(k) ? LOC?.note : o[k])) return false;
+    if (!a) x.value = ''; return !!a;   // العربي انمسح: الإنجليزي ينمسح معه
+  });
+  if (L.length) {
+    const c = await new Promise(res => {
+      const s = sheet("The English text is out of date", `<div class="col" style="gap:12px" id="stEn"><p style="margin:0;line-height:1.8">You changed the Arabic, but the English is still the old text in: <b>${L.map(x => esc($(`label[for="${x.id}"]`, root).firstChild.textContent.trim())).join(", ")}</b></p>${L.some(x => x.dataset.ek === 'ingredients') ? "<div class=\"note n-warn small\">People using the site in English will see the old ingredients, which is risky for anyone with an allergy.</div>" : ''}
+<button type="button" class="btn btn-p btn-block" data-st="new">Remove the old text and translate it for me</button><button type="button" class="btn btn-l btn-block" data-st="edit">I’ll edit it myself</button><button type="button" class="btn btn-l btn-block" data-st="keep">The English is still right, keep it</button></div>`, { onClose: () => res('edit') });
+      $$('[data-st]', s.body).forEach(b => b.onclick = () => { res(b.dataset.st); s.close(); });
+    });
+    if (c === 'edit') { const d = L[0].closest('details'); if (d) d.open = true; L[0].scrollIntoView({ block: 'center' }); L[0].focus(); return false; }
+    if (c === 'new') L.forEach(x => x.value = '');
+  }
+  Object.assign(row, readEn(root, o)); return true;
 }
 function editProduct(p, turnOn = false) {
   const isNew = !p;
@@ -768,7 +793,7 @@ ${g.on ? `<div class="g sm-2" style="gap:8px">${V2.map((v, k) => `<div class="fi
       : miss.length ? `To show the product to customers, add: ${miss.join(", ")}. Or untick “Available to order” and finish it later.` : '';
     if (er) { $('#perr', s.body).textContent = er; $('#perr', s.body).scrollIntoView({ block: 'center' }); return; }
     if (row.old_price != null && (row.price == null || row.old_price <= row.price)) row.old_price = null;
-    const b = ev.submitter; busy(b, true);
+    const b = ev.submitter; if (!await staleEn(s.body, p, row)) return; busy(b, true);
 
     if (!isNew) {
       if (row.stock === (stock0 ?? null)) delete row.stock;
@@ -862,7 +887,7 @@ async function vStore() {
     const er = row.name.length < 2 ? "Enter the business name" : !/^[a-z0-9][a-z0-9-]{2,39}$/.test(row.slug) ? "The link must be 3 characters or more: lowercase English letters, numbers and hyphens only" : !CH.some(c => row[c]) ? "Add at least one contact channel: WhatsApp, Instagram or another" : wa && (isUAE ? !/^9715\d{8}$/.test(wa) : !/^[1-9]\d{10,14}$/.test(wa)) ? "The WhatsApp number isn’t valid. UAE numbers look like 0501234567, and others need the country code, like 00966…"
       : web && !/^(https?:\/\/)?([a-z0-9\u0600-\u06ff-]+\.)+[a-z\u0600-\u06ff]{2,}(:\d+)?([\/?#]\S*)?$/i.test(web) ? "The website isn’t valid. It should look like example.com" : mail && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(mail) ? "The public email isn’t valid" : '';
     if (er) return $('#serr').textContent = er;
-    const b = ev.submitter; busy(b, true); $('#serr').textContent = '';
+    const b = ev.submitter; if (!await staleEn($('#sf'), S, row)) return; busy(b, true); $('#serr').textContent = '';
     const { data, error } = await sb.from('stores').update(row).eq('id', S.id).select().single();
     busy(b, false);
     if (error) return $('#serr').textContent = errMsg(error);
@@ -988,10 +1013,11 @@ ${z.m === 'self' ? `<div class="field"><span class="label">Delivery days (the cu
         if (z.m === 'co' && !(+z.a >= 1 && +z.b >= +z.a && +z.b <= 30)) return fail(`The delivery time for ${nm} isn’t valid`, el);
       }
     }
-    const row = { ...read(), ...readEn($('#of'), S) }, le = $('#lnE')?.value.trim() || null;
+    const row = { ...read(), ...readEn($('#of'), S) };
     if (row.delivers && !row.delivery_fees && !await confirmBox("You didn’t choose any areas, so customers will arrange delivery: they agree a price with you or send their own driver. Save it like this?", "Save")) return;
     if (row.free_over != null && (isNaN(row.free_over) || row.free_over < 0)) return fail("The free delivery amount must be a number", $('#fo'));
-    if (!await saveStore(ev.submitter, row, '')) return;
+    const sb1 = ev.submitter; if (!await staleEn($('#of'), S, row)) return; const le = $('#lnE')?.value.trim() || null;
+    if (!await saveStore(sb1, row, '')) return;
     if (lat != null) {
       const { data, error } = await sb.from('store_locations').upsert({ store_id: S.id, lat, lng, note: $('#ln').value.trim() || null, ...($('#lnE') ? { note_en: le } : {}), is_public: $('#lp').checked, updated_at: new Date().toISOString() }).select().single();
       if (error) return fail(errMsg(error)); LOC = data;
@@ -1045,7 +1071,8 @@ ${enBox(enF(S, 'pay_note', "Note about payment", 180) + enF(S, 'prep_time', "Usu
     if (mo != null && (isNaN(mo) || mo < 0)) return $('#oerr').textContent = "The minimum order must be a number";
     const note = $('#pyn').value.trim();
     if (/\d{8,}/.test(`${note}|${$('#en_pay_note')?.value || ''}`.replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[\s-]/g, ''))) { $('#pyn').focus(); return $('#oerr').textContent = "Remove the account number from the payment note, because everyone can see the page. Send it to the customer on WhatsApp."; }
-    await saveStore(ev.submitter, { ...ret(), ...readEn($('#of'), S), pay_methods: $$('[name=pay]:checked').map(x => x.value), pay_note: note || null, min_order: mo, prep_time: $('#pt').value.trim() || null, deposit_note: $('#dp').value.trim() || null, policy_cancel: arNew($('#pc').value.trim(), S.policy_cancel) || null });
+    const b = ev.submitter, row = { ...ret(), ...readEn($('#of'), S), pay_methods: $$('[name=pay]:checked').map(x => x.value), pay_note: note || null, min_order: mo, prep_time: $('#pt').value.trim() || null, deposit_note: $('#dp').value.trim() || null, policy_cancel: arNew($('#pc').value.trim(), S.policy_cancel) || null };
+    if (await staleEn($('#of'), S, row)) await saveStore(b, row);
   };
 }
 
@@ -1093,7 +1120,7 @@ async function vStatus() {
       row.day_cap = $('#dcOn').checked ? c : null; if ($('#rfOn').checked !== (S.ref_ok ?? REF_CATS.includes(S.category))) row.ref_ok = $('#rfOn').checked;
     }
     const vis = $('#vis'); if (!vis.disabled) row.status = vis.checked ? 'active' : 'disabled';
-    await saveStore(ev.submitter, row);
+    const b = ev.submitter; if (await staleEn($('#of'), S, row)) await saveStore(b, row);
   };
 }
 

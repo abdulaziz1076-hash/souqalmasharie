@@ -1,6 +1,6 @@
-import { savePend, readPend } from '../lang.js?v=60';
-import { sb, $, esc, ic, qs, errMsg, busy, loadCats, EMIRATES, normPhone, siteUrl, toast, brand, CONFIGURED, countAr, GOOGLE_LOGIN, GOOGLE_ICON, localPhone, IN_APP, inAppNote, openStore, langBtn, LANG } from '../core.js?v=60';
-import { confirmWait, waiting, stopWaiting } from '../confirm-wait.js?v=60';
+import { savePend, readPend } from '../lang.js?v=61';
+import { sb, $, esc, ic, qs, errMsg, busy, loadCats, EMIRATES, normPhone, siteUrl, toast, brand, CONFIGURED, countAr, GOOGLE_LOGIN, GOOGLE_ICON, localPhone, IN_APP, inAppNote, openStore, langBtn, LANG } from '../core.js?v=61';
+import { confirmWait, waiting, stopWaiting } from '../confirm-wait.js?v=61';
 
 document.body.insertAdjacentHTML('afterbegin', `<header class="hdr"><div class="wrap"><div class="hdr-in">${brand("Open your store")}<span class="grow"></span>${langBtn()}<a class="acct" href="/login?next=${encodeURIComponent('/signup' + location.search)}">${ic('user', 18)}<span>I have an account</span></a></div></div></header>`);
 const app = $('#app');

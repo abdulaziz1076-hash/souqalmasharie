@@ -1,8 +1,8 @@
 export default [
-  ['signup.js', /^/, "import { savePend, readPend } from '../lang.js?v=60';\n"],
-  ['dashboard.js', /^/, "import { readPend } from '../lang.js?v=60';\n"],
-  ['market.js', /^/, "import { tr } from '../lang.js?v=60';\n"],
-  ['core.js', "import * as CFG from './config.js?v=60';", "import * as CFG from './config.js?v=60';\nimport { enFetch, enData, ar, tr, out, countAr, arNew } from './lang.js?v=60';\nexport { countAr, arNew, tr };"],
+  ['signup.js', /^/, "import { savePend, readPend } from '../lang.js?v=61';\n"],
+  ['dashboard.js', /^/, "import { readPend } from '../lang.js?v=61';\n"],
+  ['market.js', /^/, "import { tr } from '../lang.js?v=61';\n"],
+  ['core.js', "import * as CFG from './config.js?v=61';", "import * as CFG from './config.js?v=61';\nimport { enFetch, enData, ar, tr, out, countAr, arNew } from './lang.js?v=61';\nexport { countAr, arNew, tr };"],
   ['core.js', "export const LANG = 'ar'", "export const LANG = 'en'"],
   ['core.js', "createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {", "createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {\n  global: { fetch: enFetch },"],
   ['core.js', "new URLSearchParams(Object.entries(args)", "new URLSearchParams(Object.entries(out(args))"],
