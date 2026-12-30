@@ -1,0 +1,5 @@
+ghcr.io/ggml-org/llama.cpp@sha256:78a923e719db95803ffc5d1ab7f2c34e75eaebf12aad0d22e4eeb2ecc6d1c97c
+-rw-r--r-- 1 root root 5027783488 Dec 30 08:13 /tmp/c/huggingface/hub/models--Qwen--Qwen3-8B-GGUF/snapshots/7c41481f57cb95916b40956ab2f0b139b296d974/Qwen3-8B-Q4_K_M.gguf
+4
+               total        used        free      shared  buff/cache   available
+Mem:              15           5           3           0           7          10
