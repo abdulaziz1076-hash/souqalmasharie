@@ -1,4 +1,4 @@
-import { sb, $, $$, esc, ic, chrome, qs, money, img, thumb, initial, tint, cart, toast, sheet, share, track, waLink, visitor, errMsg, busy, storeUrl, setTitle, prodCard, bindAdds, favBtn, bindFavs, licBadge, levelBadge, stars, ALLERGENS, dayAr, optGroups, optLabel, optT, orderVia, exFor, kindOf, CONFIGURED, pathParam, returnText, payText, isOffer, deliveryHtml, pageData, dlvHead, optPrice, priceFrom, priceHtml, pricedGroup, dayFull, contactOf } from '../core.js?v=59';
+import { sb, $, $$, esc, ic, chrome, qs, money, img, thumb, initial, tint, cart, toast, sheet, share, track, waLink, visitor, errMsg, busy, storeUrl, setTitle, prodCard, bindAdds, favBtn, bindFavs, licBadge, levelBadge, stars, ALLERGENS, dayAr, optGroups, optLabel, optT, orderVia, exFor, kindOf, CONFIGURED, pathParam, returnText, payText, isOffer, deliveryHtml, pageData, dlvHead, optPrice, priceFrom, priceHtml, pricedGroup, dayFull, contactOf } from '../core.js?v=60';
 
 chrome({ active: 'market', tab: 'market', search: false });
 const app = $('#app');
@@ -35,6 +35,7 @@ function gone() {
   app.innerHTML = `<div class="wrap sec"><div class="card empty"><b>This product isn’t available</b> It may have been deleted, or the store is paused right now.<div style="margin-top:14px"><a class="btn btn-p" href="/market">Back to the market</a></div></div></div>`;
 }
 
+const ingAr = () => P.ing_ar ? `<span class="tiny" style="display:block;margin-top:6px;opacity:.8" data-auto>Automatic translation</span><span dir="rtl" lang="ar" style="display:block;white-space:pre-line">${esc(P.ing_ar)}</span>` : '';
 const cur = () => optPrice(P, picks);
 const chosen = () => { const i = pricedGroup(P); return i < 0 || !!picks?.[i]; };
 const curHtml = () => P.price == null ? "Ask for the price" : chosen() ? money(cur()) : priceHtml(P);
@@ -80,10 +81,10 @@ function render() {
 
   ${food || P.allergens?.length ? `<div class="note" style="background:#FFF7E6;border:1px solid #F1DEB0;color:#5C4A1E;display:flex;flex-direction:column;gap:8px">
     <b class="row" style="gap:8px;color:#7A4F00">${ic('alert', 18)} ${ingL} and allergens</b>
-    <span style="white-space:pre-line">${P.ingredients ? esc(P.ingredients) : `The store hasn’t written the ${ingL} yet. Ask before you order if you have an allergy.`}</span>
+    <span style="white-space:pre-line">${P.ingredients ? esc(P.ingredients) + ingAr() : `The store hasn’t written the ${ingL} yet. Ask before you order if you have an allergy.`}</span>
     ${P.allergens?.length ? `<div class="row wrapx" style="gap:6px"><span class="small">Contains:</span>${P.allergens.map(a => `<span class="alg">${ALLERGENS[a] || esc(a)}</span>`).join('')}</div>` : ''}
   </div>` : ''}
-  ${!food && !P.allergens?.length && P.ingredients ? `<div class="card pad col" style="gap:6px"><b class="small">${ingL}</b><span class="small" style="white-space:pre-line">${esc(P.ingredients)}</span></div>` : ''}
+  ${!food && !P.allergens?.length && P.ingredients ? `<div class="card pad col" style="gap:6px"><b class="small">${ingL}</b><span class="small" style="white-space:pre-line">${esc(P.ingredients)}${ingAr()}</span></div>` : ''}
 
   ${canBuy && dayFull(S) ? `<div class="note n-warn small">${ic('clock', 14)} This store’s orders are full for today. Add it to your cart and send your order tomorrow${S.delivery_plan ? ", or choose another delivery day" : ''}.</div>` : ''}
   ${canBuy ? `<div class="row md-up" style="gap:10px"><div class="qty"><button data-q="1" aria-label="More">${ic('plus', 18)}</button><b class="num" data-qv aria-live="polite">1</b><button data-q="-1" aria-label="Less">${ic('minus', 18)}</button></div><button class="btn btn-p grow" data-buy>${ic('cart', 18)} Add to cart</button></div>${orderVia(S)}`

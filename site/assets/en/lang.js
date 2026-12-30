@@ -1,6 +1,7 @@
 // النسخة الإنجليزية: أسماء العد، وترجمة النصوص اللي تجي من القاعدة، وإرجاعها عربي وقت الحفظ
-import D from './db.js?v=59';
-import * as CFG from '../js/config.js?v=59';
+import D from './db.js?v=60';
+import * as CFG from '../js/config.js?v=60';
+import { autoText, autoWord, loadAuto } from './auto.js?v=60';
 const AR = /[\u0621-\u064A]/, E = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const X = new Map(D.x), R = new Map(D.x.map(([a, e]) => [e, a])), M = new Map([...D.x, ...D.m]);
 const PL = D.p.map(([a, e]) => { const o = []; return [new RegExp('^' + a.split(/(\{\d[#@]?\})/).map(x => { const m = x.match(/^\{(\d)([#@]?)\}$/); if (!m) return E(x); o.push(+m[1]); return m[2] === '#' ? '([\\w./-]+)' : '([\\s\\S]+?)'; }).join('') + '$'), e, o]; });
@@ -42,6 +43,27 @@ export const out = (v, k) => typeof v === 'string' ? (/^(password|email|code|slu
 // صفحات العميل تعرضه. لوحات التعديل تبقى على الأصل
 let EN = null;
 const TEXTS = 'about area notice prep_time pickup_note delivery_note pay_note deposit_note return_terms policy_cancel policy_return ingredients'.split(' ');
+// ---------- الترجمة التلقائية: للي ما كتبه المتجر بالإنجليزي وما هو في القاموس. وأي شي كتبه المتجر يسبقها ----------
+let AU = null;
+const ALL = ['name', 'tagline', 'description', ...TEXTS];
+const autos = (v, r) => {
+  if (!AU) return;
+  const st = o => o?.id != null && AU.s[o.id] || AU.g[o?.slug], own = o => o && typeof o === 'object' && !Array.isArray(o) ? o : {};
+  const S = v.slug && 'name' in v && ('logo_url' in v || 'logo' in v) ? st(v) : null, P = !S && typeof v.id === 'string' && 'name' in v ? AU.p[v.id] : null, E = S || P;
+  if (E) {
+    for (const k of ALL) if (v[k] && AR.test(r[k])) { const t = autoText(E, k, v[k]); if (t) { r[k] = t; if (k === 'name') r.name_ar = v.name; if (k === 'ingredients') r.ing_ar = v.ingredients; } }
+    if (v.section && !r.section_t && AR.test(r.section)) r.section_t = autoText(E, 'section', v.section) || undefined;
+    if (E.opts) r.opt_t = { ...E.opts, ...r.opt_t };
+    for (const [g, p] of Object.entries(own(v.delivery_plan))) { const q = r.delivery_plan[X.get(g) || g]; if (p?.co && AR.test(q.co)) q.co = autoWord(E, 'co', p.co) || q.co; }
+  }
+  const O = v.store_id != null ? AU.s[v.store_id] : AU.g[v.store_slug];
+  if (O) for (const k of ['store_name', 'store']) if (typeof v[k] === 'string' && AR.test(r[k])) r[k] = autoText(O, 'name', v[k]) || r[k];
+  // صفحة المتجر: وصف المكان. وصفحة التتبع: شركة التوصيل وشروط الإرجاع
+  const Z = st(own(v.s)) || st(own(v.store)); if (!Z) return;
+  if (v.loc?.note && AR.test(r.loc.note)) r.loc.note = autoText(Z, 'note', v.loc.note) || r.loc.note;
+  if (v.delivery_info?.co && AR.test(r.delivery_info.co)) r.delivery_info.co = autoWord(Z, 'co', v.delivery_info.co) || r.delivery_info.co;
+  if (v.return_policy?.terms && AR.test(r.return_policy.terms)) r.return_policy.terms = autoText(Z, 'return_terms', v.return_policy.terms) || r.return_policy.terms;
+};
 const named = (v, r) => {
   for (const a in v) if (a.endsWith('_en') && v[a]) r[a.slice(0, -3)] = v[a];
   if (r.name !== v.name && 'name_en' in v) r.name_ar = v.name;   // رسائل الطلب للمتجر تستخدم اسمه الأصلي
@@ -65,7 +87,7 @@ const named = (v, r) => {
   const x = typeof v.id === 'string' && 'name' in v && EN.x[v.id];
   if (x) { if (x.s && v.section) r.section_t ||= x.s; if (x.o) r.opt_t ||= x.o; }
   // أصناف المرتجع بدون رقم منتج: نطابقها بأصناف نفس الطلب بس
-  if (Array.isArray(v.items) && Array.isArray(r.return?.items)) { const m = new Map(v.items.filter(i => EN.p[i.id]).map(i => [i.name, EN.p[i.id]])); r.return.items = r.return.items.map(i => m.has(i.name) ? { ...i, name: m.get(i.name) } : i); }
+  if (Array.isArray(v.items) && Array.isArray(r.return?.items)) { const m = new Map(v.items.map((i, n) => [i.name, r.items[n].name])); r.return.items = r.return.items.map(i => m.has(i.name) ? { ...i, name: m.get(i.name) } : i); }
   if (s2?.[0]) { if ('store_name' in v) r.store_name = s2[0]; if (typeof v.store === 'string') r.store = s2[0]; }
 };
 const inn = v => {
@@ -73,11 +95,13 @@ const inn = v => {
   if (Array.isArray(v)) return v.map(inn);
   if (!v || typeof v !== 'object') return v;
   const r = {}; for (const [a, b] of Object.entries(v)) r[X.get(a) || a] = isRaw(a, b, v) ? b : inn(b);
-  if (!STAFF) named(v, r);
+  if (!STAFF) { named(v, r); autos(v, r); }
   return r;
 };
 let NP;
-const names = () => NP ||= STAFF ? Promise.resolve() : Promise.race([new Promise(r => setTimeout(r, 2500)), (async () => {
+const names = () => NP ||= STAFF ? Promise.resolve() : Promise.race([new Promise(r => setTimeout(r, 2500)), Promise.all([loadAuto().then(d => {
+  if (!d) return; const g = Object.create(null); for (const e of Object.values(d.s)) if (e.slug) g[e.slug] = e; AU = { ...d, g };
+}), (async () => {
   let c = null; try { sessionStorage.removeItem('sq_ent'); c = JSON.parse(sessionStorage.getItem('sq_en2') || 'null'); } catch { }
   if (!c || Date.now() - c.at > 6e5) {
     const r = await fetch(CFG.SUPABASE_URL + '/rest/v1/rpc/en_texts?apikey=' + CFG.SUPABASE_ANON_KEY), d = r.ok ? await r.json() : null;
@@ -85,7 +109,7 @@ const names = () => NP ||= STAFF ? Promise.resolve() : Promise.race([new Promise
     c = { at: Date.now(), d }; try { sessionStorage.setItem('sq_en2', JSON.stringify(c)); } catch { }
   }
   EN = { s: c.d.s || {}, p: c.d.p || {}, t: c.d.t || {}, x: c.d.x || {}, g: Object.create(null) }; for (const e of Object.values(EN.s)) EN.g[e[2]] = e;
-})().catch(() => { })]);
+})().catch(() => { })])]);
 if (!STAFF) names();
 export const enData = async d => { await names(); return inn(d); };
 export async function enFetch(url, o = {}) {

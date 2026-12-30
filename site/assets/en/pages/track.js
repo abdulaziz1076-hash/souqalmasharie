@@ -1,5 +1,5 @@
-import { optT, sb, $, $$, esc, ic, chrome, qs, money, toast, sheet, errMsg, busy, waLink, normPhone, myOrders, me, ORDER_STATUS, FULFILL, CASE_KINDS, whenAr, dayAr, ago, stars, trackUrl, copy, confirmBox, setTitle, CONFIGURED, PUSH, RET_STATUS, myRole, planText, slotText, returnText, payNames, payChips, feeText, refsSheet, contactOf } from '../core.js?v=59';
-import { gmaps } from '../map.js?v=59';
+import { optT, sb, $, $$, esc, ic, chrome, qs, money, toast, sheet, errMsg, busy, waLink, normPhone, myOrders, me, ORDER_STATUS, FULFILL, CASE_KINDS, whenAr, dayAr, ago, stars, trackUrl, copy, confirmBox, setTitle, CONFIGURED, PUSH, RET_STATUS, myRole, planText, slotText, returnText, payNames, payChips, feeText, refsSheet, contactOf } from '../core.js?v=60';
+import { gmaps } from '../map.js?v=60';
 
 chrome({ tab: 'orders', search: false });
 const app = $('#app');

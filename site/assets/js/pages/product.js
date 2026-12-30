@@ -1,4 +1,4 @@
-import { sb, $, $$, esc, ic, chrome, qs, money, img, thumb, initial, tint, cart, toast, sheet, share, track, waLink, visitor, errMsg, busy, storeUrl, setTitle, prodCard, bindAdds, favBtn, bindFavs, licBadge, levelBadge, stars, ALLERGENS, dayAr, optGroups, optLabel, optT, orderVia, exFor, kindOf, CONFIGURED, pathParam, returnText, payText, isOffer, deliveryHtml, pageData, dlvHead, optPrice, priceFrom, priceHtml, pricedGroup, dayFull, contactOf } from '../core.js?v=59';
+import { sb, $, $$, esc, ic, chrome, qs, money, img, thumb, initial, tint, cart, toast, sheet, share, track, waLink, visitor, errMsg, busy, storeUrl, setTitle, prodCard, bindAdds, favBtn, bindFavs, licBadge, levelBadge, stars, ALLERGENS, dayAr, optGroups, optLabel, optT, orderVia, exFor, kindOf, CONFIGURED, pathParam, returnText, payText, isOffer, deliveryHtml, pageData, dlvHead, optPrice, priceFrom, priceHtml, pricedGroup, dayFull, contactOf } from '../core.js?v=60';
 
 chrome({ active: 'market', tab: 'market', search: false });
 const app = $('#app');
@@ -35,6 +35,8 @@ function gone() {
   app.innerHTML = `<div class="wrap sec"><div class="card empty"><b>المنتج غير متاح</b>يمكن انحذف، أو المتجر متوقف حالياً.<div style="margin-top:14px"><a class="btn btn-p" href="/market">ارجع للسوق</a></div></div></div>`;
 }
 
+// مكونات ترجمها النظام: نقولها للعميل ونعرض النص الأصلي معها، عشان اللي عنده حساسية يتأكد
+const ingAr = () => P.ing_ar ? `<span class="tiny" style="display:block;margin-top:6px;opacity:.8" data-auto>ترجمة تلقائية</span><span dir="rtl" lang="ar" style="display:block;white-space:pre-line">${esc(P.ing_ar)}</span>` : '';
 const cur = () => optPrice(P, picks);
 const chosen = () => { const i = pricedGroup(P); return i < 0 || !!picks?.[i]; };
 const curHtml = () => P.price == null ? 'اسأل عن السعر' : chosen() ? money(cur()) : priceHtml(P);
@@ -80,10 +82,10 @@ function render() {
 
   ${food || P.allergens?.length ? `<div class="note" style="background:#FFF7E6;border:1px solid #F1DEB0;color:#5C4A1E;display:flex;flex-direction:column;gap:8px">
     <b class="row" style="gap:8px;color:#7A4F00">${ic('alert', 18)} ${ingL} والحساسية</b>
-    <span style="white-space:pre-line">${P.ingredients ? esc(P.ingredients) : `المتجر ما كتب ${ingL} بعد. اسأله قبل الطلب إذا عندك حساسية.`}</span>
+    <span style="white-space:pre-line">${P.ingredients ? esc(P.ingredients) + ingAr() : `المتجر ما كتب ${ingL} بعد. اسأله قبل الطلب إذا عندك حساسية.`}</span>
     ${P.allergens?.length ? `<div class="row wrapx" style="gap:6px"><span class="small">يحتوي على:</span>${P.allergens.map(a => `<span class="alg">${ALLERGENS[a] || esc(a)}</span>`).join('')}</div>` : ''}
   </div>` : ''}
-  ${!food && !P.allergens?.length && P.ingredients ? `<div class="card pad col" style="gap:6px"><b class="small">${ingL}</b><span class="small" style="white-space:pre-line">${esc(P.ingredients)}</span></div>` : ''}
+  ${!food && !P.allergens?.length && P.ingredients ? `<div class="card pad col" style="gap:6px"><b class="small">${ingL}</b><span class="small" style="white-space:pre-line">${esc(P.ingredients)}${ingAr()}</span></div>` : ''}
 
   ${canBuy && dayFull(S) ? `<div class="note n-warn small">${ic('clock', 14)} اكتملت طلبات اليوم عند هذا المتجر. أضفه للسلة وأرسل طلبك بكرة${S.delivery_plan ? '، أو اختر يوم توصيل ثاني' : ''}.</div>` : ''}
   ${canBuy ? `<div class="row md-up" style="gap:10px"><div class="qty"><button data-q="1" aria-label="زيادة">${ic('plus', 18)}</button><b class="num" data-qv aria-live="polite">1</b><button data-q="-1" aria-label="نقص">${ic('minus', 18)}</button></div><button class="btn btn-p grow" data-buy>${ic('cart', 18)} أضف للسلة</button></div>${orderVia(S)}`

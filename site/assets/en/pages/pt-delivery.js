@@ -1,7 +1,7 @@
 
-import { sb, $, $$, esc, ic, money, n, ago, dateAr, dubaiDate, dayAr, whenAr, toast, sheet, confirmBox, busy, errMsg, waLink, normPhone, localPhone, copy, siteUrl, countAr, REGIONS, regionName, slotText, parseNum, SHIP_ST } from '../core.js?v=59';
-import { gmaps } from '../map.js?v=59';
-import { fixSheet, reasonSheet, doneSheet, kpi, empty, emChips, safe, saveExcel } from './pt-ui.js?v=59';
+import { sb, $, $$, esc, ic, money, n, ago, dateAr, dubaiDate, dayAr, whenAr, toast, sheet, confirmBox, busy, errMsg, waLink, normPhone, localPhone, copy, siteUrl, countAr, REGIONS, regionName, slotText, parseNum, SHIP_ST } from '../core.js?v=60';
+import { gmaps } from '../map.js?v=60';
+import { fixSheet, reasonSheet, doneSheet, kpi, empty, emChips, safe, saveExcel } from './pt-ui.js?v=60';
 
 let X, tab = 'new', q = '', DRV = null;
 const H = (...a) => X.H(...a), CUR = () => X.CUR(), has = p => X.has(p);

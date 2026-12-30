@@ -1,6 +1,6 @@
 
-import { tr, sb, $, $$, esc, ic, qs, money, n, ago, dateAr, toast, sheet, confirmBox, busy, errMsg, waLink, countAr, thumb, parseNum, regionName, REGIONS, SOON, FIN_METHODS } from '../core.js?v=59';
-import { KINDS, Q_ST, J_ST, PROG, SUP_CATS, pic, stars, empty, tabsH, linesH, reasonSheet, site, safe } from './pt-ui.js?v=59';
+import { tr, sb, $, $$, esc, ic, qs, money, n, ago, dateAr, toast, sheet, confirmBox, busy, errMsg, waLink, countAr, thumb, parseNum, regionName, REGIONS, SOON, FIN_METHODS } from '../core.js?v=60';
+import { KINDS, Q_ST, J_ST, PROG, SUP_CATS, pic, stars, empty, tabsH, linesH, reasonSheet, site, safe } from './pt-ui.js?v=60';
 
 let X, tab = '', all = false, ALL = [], ME = null, PR = [];
 const MN = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"], mName = m => `${MN[+m.slice(5, 7) - 1]} ${m.slice(0, 4)}`;

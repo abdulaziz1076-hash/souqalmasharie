@@ -1,5 +1,5 @@
 
-import { sb, $, $$, esc, ic, ago, toast, sheet, busy, errMsg } from './core.js?v=59';
+import { sb, $, $$, esc, ic, ago, toast, sheet, busy, errMsg } from './core.js?v=60';
 
 export const TICKET_KINDS = {
   account: "My account (login, password, my details)",

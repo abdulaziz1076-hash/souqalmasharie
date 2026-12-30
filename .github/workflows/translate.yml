@@ -1,0 +1,52 @@
+name: الترجمة التلقائية
+on:
+  schedule:
+    - cron: '7,37 * * * *'   # كل نص ساعة. لما يصير المستودع خاص تنقص إلى كل كم ساعة
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: translate
+  cancel-in-progress: false
+jobs:
+  translate:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      # نموذج مفتوح من Google (رخصة Apache 2.0)، بنسخة وبصمة ثابتة
+      MODEL: https://huggingface.co/ggml-org/gemma-4-E4B-it-GGUF/resolve/8903cb408c7df39cde2ed15fac397e6d7be92951/gemma-4-E4B-it-Q8_0.gguf
+      SHA: __SHA__
+      IMAGE: ghcr.io/ggml-org/llama.cpp@sha256:78a923e719db95803ffc5d1ab7f2c34e75eaebf12aad0d22e4eeb2ecc6d1c97c
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - id: plan
+        run: node .github/scripts/translate.mjs plan
+      - name: تشغيل النموذج والترجمة
+        id: tr
+        continue-on-error: true
+        if: steps.plan.outputs.n != '0'
+        run: |
+          mkdir -p /tmp/m && curl -fsSL --retry 3 -o /tmp/m/m.gguf "$MODEL" && echo "$SHA  /tmp/m/m.gguf" | sha256sum -c -
+          docker run -d --name llm --network bridge -p 127.0.0.1:18080:8080 -v /tmp/m:/m:ro "$IMAGE" -m /m/m.gguf -c 4096 -np 1 --jinja --host 0.0.0.0 --port 8080
+          for i in $(seq 1 90); do curl -sf localhost:18080/health >/dev/null && break; sleep 3; done
+          node .github/scripts/translate.mjs run
+      - name: حفظ الترجمة
+        if: always() && steps.plan.outputs.n != '0'
+        run: |
+          git config user.name "souq-bot"
+          git config user.email "souq-bot@users.noreply.github.com"
+          git add site/assets/auto-en.json
+          git diff --cached --quiet && exit 0
+          git commit -m "ترجمة تلقائية لنصوص المتاجر"
+          for i in 1 2 3; do git pull --rebase -q && git push -q && exit 0; sleep 5; done
+          exit 1
+      # فشل النموذج ما يوقف الموقع. إيميل التنبيه مرة في اليوم بس، مب كل نص ساعة
+      - name: تنبيه إذا فشل
+        if: steps.tr.outcome == 'failure'
+        run: |
+          echo "::warning::الترجمة ما اشتغلت، والموقع يعرض العربي. نعيدها المرة الجاية"
+          [ "$(date -u +%H)" != "05" ]

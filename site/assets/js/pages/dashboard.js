@@ -1,7 +1,8 @@
-import { myRole, sb, $, $$, esc, ic, qs, money, n, ago, dateAr, whenAr, dayAr, toast, sheet, confirmBox, share, copy, busy, errMsg, waLink, waShare, normPhone, localPhone, thumb, initial, loadCats, brand, logout as doLogout, EMIRATES, MODES, ORDER_STATUS, OPEN_STATUSES, FULFILL, LEVELS, ALLERGENS, FOOD_CATS, CASE_KINDS, kindOf, EX, exFor, optGroups, missingInfo, storeUrl, trackUrl, levelBadge, stars, SUPPORT_WHATSAPP, setTitle, CONFIGURED, countAr, viewRouter, pushCard, ding, REGIONS, ABU, regionName, emirateOf, DAYS_AR, FIN_CATS, FIN_METHODS, RET_STATUS, returnText, deliveryGroups, deliveryHtml, regionsText, slotText, PAY, payNames, SOON, partnersOpen, parseNum, localDay, feeText, priceHtml, pricedGroup, refsSheet, CH, openStore, DL, langBtn } from '../core.js?v=59';
-import { uploadImage, removeImage, compress } from '../image.js?v=59';
-import { pickMap, gmaps } from '../map.js?v=59';
-import { supportList, newTicket } from '../support.js?v=59';
+import { myRole, sb, $, $$, esc, ic, qs, money, n, ago, dateAr, whenAr, dayAr, toast, sheet, confirmBox, share, copy, busy, errMsg, waLink, waShare, normPhone, localPhone, thumb, initial, loadCats, brand, logout as doLogout, EMIRATES, MODES, ORDER_STATUS, OPEN_STATUSES, FULFILL, LEVELS, ALLERGENS, FOOD_CATS, CASE_KINDS, kindOf, EX, exFor, optGroups, missingInfo, storeUrl, trackUrl, levelBadge, stars, SUPPORT_WHATSAPP, setTitle, CONFIGURED, countAr, viewRouter, pushCard, ding, REGIONS, ABU, regionName, emirateOf, DAYS_AR, FIN_CATS, FIN_METHODS, RET_STATUS, returnText, deliveryGroups, deliveryHtml, regionsText, slotText, PAY, payNames, SOON, partnersOpen, parseNum, localDay, feeText, priceHtml, pricedGroup, refsSheet, CH, openStore, DL, langBtn } from '../core.js?v=60';
+import { uploadImage, removeImage, compress } from '../image.js?v=60';
+import { pickMap, gmaps } from '../map.js?v=60';
+import { supportList, newTicket } from '../support.js?v=60';
+import { autoText, autoWord, loadAuto } from '../auto.js?v=60';
 
 const app = $('#app');
 let U, S, LOC, CATS = [], COUNTS = {};
@@ -16,9 +17,9 @@ const allow = v => !NEED[v] || NEED[v].some(has);
 const navOf = v => SETUP.some(x => x[0] === v) || v === 'license' || v === 'ops' ? 'setup' : v;
 const BOTTOM = ['home', 'orders', 'products', 'finance'];
 // الأجزاء الثقيلة تتحمل وقت الحاجة بس
-const extra = async () => { const m = await import('./dash-extra.js?v=59'); m.init({ get S() { return S; }, get sup() { return SUPPORT; }, supBlock, has, errSheet, voucherSheet, saveStore, refresh: () => { if (CUR() === 'finance') vFinance(); else if (CUR() === 'home') vHome(); }, reload: loadStore }); return m; };
+const extra = async () => { const m = await import('./dash-extra.js?v=60'); m.init({ get S() { return S; }, get sup() { return SUPPORT; }, supBlock, has, errSheet, voucherSheet, saveStore, refresh: () => { if (CUR() === 'finance') vFinance(); else if (CUR() === 'home') vHome(); }, reload: loadStore }); return m; };
 // الشركاء: توصيل وموردين ومحاسبين وبرامج دعم
-const partnersMod = async () => { const m = await import('./dash-partners.js?v=59'); m.init({ get S() { return S; }, get SUPPORT() { return SUPPORT; }, has, owner: () => !PERMS && !SUPPORT, CUR: () => CUR(), H, count: ptCounts }); return m; };
+const partnersMod = async () => { const m = await import('./dash-partners.js?v=60'); m.init({ get S() { return S; }, get SUPPORT() { return SUPPORT; }, has, owner: () => !PERMS && !SUPPORT, CUR: () => CUR(), H, count: ptCounts }); return m; };
 let PTC = {};
 async function ptCounts() {
   if (SUPPORT) return; const { data: d } = await sb.rpc('store_partners'); PTC = d || {}; COUNTS.partners = PTC.offers || 0; $$('[data-badge=partners]').forEach(e => e.textContent = COUNTS.partners || '');
@@ -612,13 +613,20 @@ ${ok.length ? `<button class="btn btn-p btn-block" id="xgo" style="margin-top:12
 // كل خانة لها مفتاح: about، أو "opts:كبير" للخيارات. إذا مفتاحها في en_auto، ترجمها النظام مب صاحب المتجر. وإذا عدلها تنشال العلامة
 const EN_COL = { name: 'name_en', tagline: 'tagline_en', description: 'description_en' };   // قبل تحديث 59 كانت أعمدة بروحها
 const enOn = k => (EN_COL[k] ? 'name_en' : 'en') in S;
+// الخانة الفاضية اللي ترجمها النظام: نعرض ترجمته فيها بالرمادي مع العلامة، والمتجر يقدر ياخذها ويعدلها. إذا كتب شي، كلامه هو اللي يطلع
+let AE = null; loadAuto().then(d => AE = d);
+const autoOf = (o, k) => {
+  if (!AE || !o?.id) return ''; const e = o === S ? AE.s[S.id] : AE.p[o.id], i = k.indexOf(':');
+  return !e ? '' : i > 0 ? autoWord(e, k.slice(0, i), k.slice(i + 1)) : k === 'loc_note' ? autoText(e, 'note', LOC?.note) : autoText(e, k, o[k]);
+};
+document.addEventListener('click', e => { const b = e.target.closest?.('[data-euse]'), x = b && document.getElementById(b.dataset.euse); if (!x) return; e.preventDefault(); x.value = x.placeholder; x.dispatchEvent(new Event('input', { bubbles: true })); b.remove(); x.focus(); });
 const enTag = (o, k) => (o?.en_auto || []).includes(k) ? ' <span class="badge b-gold" data-eauto>ترجمة تلقائية</span>' : '';
 const enF = (o, k, label, max, { id = 'en_' + k, val = EN_COL[k] ? o?.[EN_COL[k]] : o?.en?.[k], area = false, ph = '' } = {}) => {
   if (!enOn(k)) return '';
-  const at = `id="${id}" data-ek="${esc(k)}" dir="ltr" lang="en" maxlength="${max}"${ph ? ` placeholder="${ph}"` : ''}`;
-  return `<div class="field" style="margin:0"><label class="label" for="${id}">${label}${enTag(o, k)}</label>${area ? `<textarea class="textarea" ${at} style="min-height:70px">${esc(val || '')}</textarea>` : `<input class="input" ${at} value="${esc(val || '')}">`}</div>`;
+  const au = val ? '' : autoOf(o, k), pl = au || ph, at = `id="${id}" data-ek="${esc(k)}" dir="ltr" lang="en" maxlength="${max}"${pl ? ` placeholder="${esc(pl)}"` : ''}`;
+  return `<div class="field" style="margin:0"><label class="label" for="${id}">${label}${au ? ' <span class="badge b-gold" data-eauto>ترجمة تلقائية</span>' : enTag(o, k)}</label>${au ? `<button type="button" class="link small" data-euse="${id}" style="align-self:flex-start;min-height:28px">عدّل الترجمة</button>` : ''}${area ? `<textarea class="textarea" ${at} style="min-height:70px">${esc(val || '')}</textarea>` : `<input class="input" ${at} value="${esc(val || '')}">`}</div>`;
 };
-const enBox = inner => inner.trim() ? `<details class="card pad enb"><summary class="small" style="cursor:pointer;min-height:32px;display:list-item;align-content:center"><b>النص بالإنجليزي</b> <span class="muted">(اختياري)</span></summary><div class="col" style="gap:10px;margin-top:10px"><span class="hint">يطلع للي فاتح الموقع بالإنجليزي. الخانة الفاضية يشوفها بالعربي.</span>${inner}</div></details>` : '';
+const enBox = inner => inner.trim() ? `<details class="card pad enb"><summary class="small" style="cursor:pointer;min-height:32px;display:list-item;align-content:center"><b>النص بالإنجليزي</b> <span class="muted">(اختياري)</span></summary><div class="col" style="gap:10px;margin-top:10px"><span class="hint">يطلع للي فاتح الموقع بالإنجليزي. الخانة الفاضية نترجمها لك تلقائياً، وإذا كتبت فيها يطلع كلامك.</span>${inner}</div></details>` : '';
 // خانات تتبع كلام يكتبه المتجر في نفس النموذج (اختيارات المنتج، شركات التوصيل): مربوطة بالمنتج أو المتجر نفسه، وتظهر للكلام العربي بس
 const enMap = (el, o, g, words, map, title, max = 60) => {
   if (!el || !enOn(g)) return;
