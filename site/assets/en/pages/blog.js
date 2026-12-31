@@ -1,7 +1,7 @@
-import { sb, $, $$, esc, ic, chrome, ago, n, skel, setTitle, CONFIGURED } from '../core.js?v=62';
+import { sb, $, $$, esc, ic, chrome, ago, n, skel, setTitle, CONFIGURED } from '../core.js?v=63';
 
 chrome({ active: 'blog', tab: 'acct', search: false, ad: true });
-setTitle("Blog");
+setTitle("Home business blog for the UAE");
 const K = { article: ["Guide", 'b-new'], discussion: ["Open discussion", 'b-gold'], news: ["News", 'b-ok'] };
 const qt = new URLSearchParams(location.search).get('t');
 let tab = ['article', 'discussion', 'news'].includes(qt) ? qt : '';

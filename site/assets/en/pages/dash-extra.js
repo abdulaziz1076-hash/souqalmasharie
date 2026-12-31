@@ -1,5 +1,5 @@
 
-import { sb, $, $$, esc, ic, n, money, ago, dateAr, dubaiDate, toast, sheet, confirmBox, busy, errMsg, waLink, normPhone, copy, siteUrl, countAr, FIN_METHODS, DH, parseNum, optGroups, pricedGroup, SHIP_ST, invDue } from '../core.js?v=62';
+import { sb, $, $$, esc, ic, n, money, ago, dateAr, dubaiDate, toast, sheet, confirmBox, busy, errMsg, waLink, normPhone, copy, siteUrl, countAr, FIN_METHODS, DH, parseNum, optGroups, pricedGroup, SHIP_ST, invDue } from '../core.js?v=63';
 
 let X; // سياق اللوحة: المتجر والصلاحيات وأدوات العرض
 export const init = ctx => { X = ctx; };

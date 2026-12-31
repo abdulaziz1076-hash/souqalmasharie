@@ -1,8 +1,8 @@
-import { sb, $, $$, esc, ic, chrome, qs, EMIRATES, errMsg, busy, toast, waLink, setTitle, CONFIGURED, myRole } from '../core.js?v=62';
-import { pic, site } from './pt-ui.js?v=62';
+import { sb, $, $$, esc, ic, chrome, qs, EMIRATES, errMsg, busy, toast, waLink, setTitle, CONFIGURED, myRole } from '../core.js?v=63';
+import { pic, site } from './pt-ui.js?v=63';
 
 chrome({ active: 'partners', tab: 'acct', search: false, ad: true });
-setTitle("Partners");
+setTitle('Partner with home businesses in the UAE');
 const KINDS = {
   delivery: { t: "Courier company", i: 'truck', d: "Store orders reach you ready with the address and the amount.", l: ["Your prices for each emirate, and stores choose you with one tap", "A link for each driver, no account needed", "A clear statement of account with every store"], f: "The areas you cover, delivery types (standard, chilled, same day) and approximate prices" },
   courier: { t: "Independent courier", i: 'user', d: "Deliver with your own car? Take orders from stores in your area.", l: ["You set your own price", "You accept what suits your time", "You know how much to collect for each order"], f: "The areas you deliver to, your hours, and your car type" },

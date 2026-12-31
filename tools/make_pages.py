@@ -31,20 +31,20 @@ PAGES = [
 ]
 EN = {
     'index': ('Souq Almasharie | Products from home businesses in the UAE', 'Sweets, homemade food, perfume and gifts from home businesses in the UAE. Order directly from the owner and follow your order step by step.'),
-    'market': ('Market · Souq Almasharie', 'Browse stores and products from home businesses across the UAE by category and emirate.'),
+    'market': ('Shop from home businesses in the UAE · Souq Almasharie', 'Browse products from home businesses by category and emirate: homemade food, incense and perfume, drinks, and beauty. Order directly from the store.'),
     'store': ('Store · Souq Almasharie', 'A store on Souq Almasharie.'), 'product': ('Product · Souq Almasharie', 'A product from a home business in the UAE.'),
     'track': ('Track order · Souq Almasharie', 'Follow your order step by step.'), 'orders': ('My orders · Souq Almasharie', 'Your orders on Souq Almasharie.'),
     'account': ('My account · Souq Almasharie', 'Your account on Souq Almasharie.'), 'cart': ('Cart · Souq Almasharie', 'Your cart.'),
     'favorites': ('Favourites · Souq Almasharie', 'Your favourite products and stores.'), 'more': ('More · Souq Almasharie', 'Souq Almasharie links.'),
-    'merchants': ('Open your store for free · Souq Almasharie', 'Open a store for your home business in minutes: a page in your name, organised orders with clear steps, statistics and a QR code. No commission.'),
-    'blog': ('Blog and discussions · Souq Almasharie', 'Guides for home businesses in the UAE, market news, and open discussions with store owners and customers.'),
+    'merchants': ('Free online store for home businesses · Souq Almasharie', 'Open a store for your home business in minutes: a page in your name, organised orders with clear steps, statistics and a QR code. No commission.'),
+    'blog': ('Home business blog for the UAE · Souq Almasharie', 'Guides for home businesses in the UAE, market news, and open discussions with store owners and customers.'),
     'post': ('Blog · Souq Almasharie', 'Articles and discussions on Souq Almasharie.'), 'signup': ('Open your store · Souq Almasharie', 'Register your home business on Souq Almasharie.'),
     'login': ('Log in · Souq Almasharie', 'Login for customers and store owners.'), 'confirmed': ('Email confirmed · Souq Almasharie', 'Email confirmation.'),
     'dashboard': ('Store dashboard · Souq Almasharie', 'Store dashboard.'), 'partner': ('Partner dashboard · Souq Almasharie', 'Partner dashboard: delivery, supply, accounting and support.'),
     'driver': ('Order delivery · Souq Almasharie', 'Delivery details for the driver.'),
-    'partners': ('Partners · Souq Almasharie', 'Join Souq Almasharie as a partner: courier companies, couriers, suppliers, accountants and organisations that support home businesses in the UAE.'),
-    'admin': ('Admin · Souq Almasharie', 'Admin dashboard.'), 'guide': ('Guide · Souq Almasharie', 'How to order from Souq Almasharie, and a guide to home business licences in the UAE.'),
-    'terms': ('Terms · Souq Almasharie', 'Souq Almasharie terms of use.'), 'privacy': ('Privacy · Souq Almasharie', 'Souq Almasharie privacy policy.'),
+    'partners': ('Partner with home businesses in the UAE · Souq Almasharie', 'Join Souq Almasharie as a partner: courier companies, couriers, suppliers, accountants and organisations that support home businesses in the UAE.'),
+    'admin': ('Admin · Souq Almasharie', 'Admin dashboard.'), 'guide': ('How to order and home business guide · Souq Almasharie', 'How to order from Souq Almasharie, and a guide to home business licences in the UAE.'),
+    'terms': ('Terms of use · Souq Almasharie', 'How orders, delivery, payment, invoices and issues work on Souq Almasharie, and what each store is responsible for.'), 'privacy': ('Privacy policy · Souq Almasharie', 'What information Souq Almasharie collects, why we use it, and who can see it.'),
     'invoice': ('Invoice · Souq Almasharie', 'An order invoice from Souq Almasharie.'), '404': ('Page not found · Souq Almasharie', 'Page not found.'),
 }
 # لغة الزائر: من الرابط (?lang=en) أو من آخر اختيار له. رأس الصفحة يحمل ملفات لغته بس
@@ -72,7 +72,7 @@ T = '''<!doctype html>
 <meta name="apple-mobile-web-app-title" content="سوق المشاريع">
 <link rel="preconnect" href="https://xyepcwptfihnztgghimx.supabase.co" crossorigin>
 {early}{langjs}
-<link rel="stylesheet" href="/assets/css/app.css?v=62">
+<link rel="stylesheet" href="/assets/css/app.css?v=63">
 <script type="speculationrules">{{"prefetch":[{{"where":{{"href_matches":"/*"}},"eagerness":"moderate"}}]}}</script>
 </head>
 <body>
@@ -101,7 +101,7 @@ def langjs(page):
     r = [p[len(SITE + '/assets/'):] for p, q in deps(f'{SITE}/assets/js/pages/{page}.js', [])]
     js = lambda s: json.dumps(s, ensure_ascii=False).replace('<', '\\u003c')
     index = next(x[3] for x in PAGES if x[0] == page)
-    s = LANGJS.replace('__CANON__', CANON.replace('__ALT__', ALTS if page in ('store', 'product', 'post', 'market') else '') if index else '').replace('__V__', '?v=62').replace('__TITLE__', js(EN[page][0])).replace('__DESC__', js(EN[page][1])).replace('__DEPS__', json.dumps(r, separators=(',', ':'))).replace('__PAGE__', page)
+    s = LANGJS.replace('__CANON__', CANON.replace('__ALT__', ALTS if page in ('store', 'product', 'post', 'market') else '') if index else '').replace('__V__', '?v=63').replace('__TITLE__', js(EN[page][0])).replace('__DESC__', js(EN[page][1])).replace('__DEPS__', json.dumps(r, separators=(',', ':'))).replace('__PAGE__', page)
     # نفس الصفحة باللغتين، عشان قوقل يعرفهم
     alt = '' if page in ('store', 'product', 'post', 'market') or not next(x[3] for x in PAGES if x[0] == page) else ''.join(f'<link rel="alternate" hreflang="{l}" href="https://souqalmasharie.onrender.com/{"" if page == "index" else page}{q}">\n' for l, q in (('ar', ''), ('en', '?lang=en'), ('x-default', '')))
     return alt + s

@@ -3884,7 +3884,9 @@
 "product.js|سياسة المتجر": "Store policy",
 "track.js|سياسة المتجر": "Store policy",
 "privacy.js|سياسة الخصوصية": "Privacy policy",
-"مدونة المشاريع المنزلية في الإمارات": "Blog",
+"مدونة المشاريع المنزلية في الإمارات": "Home business blog for the UAE",
+"نسخة اليوم فيها {0}، والموجود الحين {1}. إذا بدلتها تضيع نسخة اليوم. نزّلها على جهازك أول.": "Today’s backup has {0}, and there are now {1}. If you replace it, today’s backup is lost. Download it to your device first.",
+"بدّل نسخة اليوم": "Replace today’s backup",
 "{0} | {1} في {2}": "{0} | {1} in {2}",
 "product.js|{0} من {1}": "{0} by {1}"
 }

@@ -1,5 +1,5 @@
-import { sb, $, $$, esc, ic, chrome, qs, ago, n, md, toast, busy, errMsg, myRole, share, confirmBox, setTitle, CONFIGURED, pathParam, DL } from '../core.js?v=62';
-import { SEO } from '../seo.js?v=62';
+import { sb, $, $$, esc, ic, chrome, qs, ago, n, md, toast, busy, errMsg, myRole, share, confirmBox, setTitle, CONFIGURED, pathParam, DL } from '../core.js?v=63';
+import { SEO, SEO_EN } from '../seo.js?v=63';
 
 chrome({ active: 'blog', tab: 'acct', search: false, ad: true });
 const app = $('#app');
@@ -12,7 +12,7 @@ async function init() {
   const { data } = await sb.from('posts').select('*').eq('slug', pathParam('post') || qs('s') || '').maybeSingle();
   if (!data) { setTitle('غير موجود'); app.innerHTML = '<div class="wrap sec"><div class="card empty"><b>الموضوع غير موجود</b><div style="margin-top:12px"><a class="btn btn-p" href="/blog">المدونة</a></div></div></div>'; return; }
   P = data;
-  const seo = document.documentElement.lang === 'ar' && Object.hasOwn(SEO.post, P.slug) ? SEO.post[P.slug] : [P.title, P.excerpt];
+  const own = (document.documentElement.lang === 'en' ? SEO_EN : SEO).post, seo = Object.hasOwn(own, P.slug) ? own[P.slug] : [P.title, P.excerpt];
   setTitle(seo[0]);
   const mdesc = document.querySelector('meta[name=description]'); if (mdesc && seo[1]) mdesc.content = seo[1];
   ROLE = await myRole().catch(() => null);

@@ -22,6 +22,6 @@ $P >/dev/null -f seed.sql || exit 1
 cp -r ../site $W/site; python3 gateway.py $W/site 8801 > $W/gw.log 2>&1 & G=$!; trap 'kill $G 2>/dev/null; rm -rf $W anon.txt' EXIT; sleep 3; head -1 $W/gw.log | awk '{print $2}' > anon.txt
 K=$(cat anon.txt); sed -i -E "s#https://[a-z]+\.supabase\.co/rest#http://127.0.0.1:8801/rest#; s#K='eyJ[^']+'#K='$K'#" $W/site/*.html
 # e2e أول دايماً: هو اللي يسوي حسابات التجربة
-S="${*:-v502_test v52_test v53_test v54_test v55_test v56_test v57_test v58_test v59_test v60_test v61_test v62_test}"; F=0; for t in e2e ${S//e2e/}; do
+S="${*:-v502_test v52_test v53_test v54_test v55_test v56_test v57_test v58_test v59_test v60_test v61_test v62_test v63_test}"; F=0; for t in e2e ${S//e2e/}; do
   timeout 600 python3 $t.py > $W/$t.log 2>&1; if { [ $t = e2e ] && grep -q '^ERRORS \[\]' $W/$t.log; } || grep -q '^=== FAIL 0' $W/$t.log; then echo "✓ $t"; else echo "✗ $t"; grep -E '^FAIL|^ERR|SQLERR|Error' $W/$t.log | cut -c1-300 | head -20; tail -3 $W/$t.log | cut -c1-300; F=1; fi
 done; exit $F

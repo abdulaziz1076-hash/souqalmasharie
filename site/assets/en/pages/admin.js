@@ -1,6 +1,6 @@
-import { sb, $, $$, esc, ic, md, copy, money, n, ago, dateAr, toast, sheet, confirmBox, busy, errMsg, waLink, siteUrl, storeUrl, trackUrl, debounce, brand, logout, myRole, stars, EMIRATES, ORDER_STATUS, LEVELS, CASE_KINDS, setTitle, CONFIGURED, countAr, viewRouter, pushCard, deliveryGroups, regionsText, planText, feeText, refsSheet, SHIP_ST, partnerUrl, langBtn } from '../core.js?v=62';
-import { TICKET_KINDS } from '../support.js?v=62';
-import { uploadImage } from '../image.js?v=62';
+import { sb, $, $$, esc, ic, md, copy, money, n, ago, dateAr, toast, sheet, confirmBox, busy, errMsg, waLink, siteUrl, storeUrl, trackUrl, debounce, brand, logout, myRole, stars, EMIRATES, ORDER_STATUS, LEVELS, CASE_KINDS, setTitle, CONFIGURED, countAr, viewRouter, pushCard, deliveryGroups, regionsText, planText, feeText, refsSheet, SHIP_ST, partnerUrl, langBtn, dubaiDate } from '../core.js?v=63';
+import { TICKET_KINDS } from '../support.js?v=63';
+import { uploadImage } from '../image.js?v=63';
 
 const app = $('#app');
 const TABS = [['home', "Overview", 'chart'], ['stores', "Stores", 'store'], ['licenses', "Licences", 'shield'], ['orders', "Orders", 'orders'], ['cases', "Issues", 'alert'], ['finance', "Finance", 'wallet'], ['reviews', "Reviews", 'star'], ['partners', "Partners", 'users'], ['blog', "Blog", 'edit'], ['tickets', "Tickets", 'help'], ['reports', "Reports", 'flag'], ['team', "Staff", 'users'], ['log', "Log and backups", 'lock'], ['deletions', "Account deletion", 'trash']];
@@ -526,6 +526,15 @@ ${data.length ? data.map(l => `<tr><td class="small muted nowrap">${ago(l.create
   backups();
 }
 
+
+async function shrunk() {
+  const { data, error } = await sb.rpc('admin_backups'); if (error) return { error };
+  const t = data.find(b => b.day === dubaiDate(Date.now())); if (!t) return {};
+  const c = await Promise.all(['orders', 'products', 'stores'].map(x => sb.from(x).select('id', { count: 'exact', head: true })));
+  const bad = c.find(x => x.error || x.count == null); if (bad) return { error: bad.error || new Error('count') };
+  const L = [['orders', "Order"], ['products', "product"], ['stores', "Store"]].map(([k, w], i) => [t[k] || 0, c[i].count, w]).filter(([was, now]) => now < was);
+  return L.length ? { was: L.map(([was, , w]) => countAr(was, w)).join(' · '), now: L.map(([, now, w]) => countAr(now, w)).join(' · ') } : {};
+}
 async function backups() {
   const box = $('#bk'); if (!box) return;
   const { data, error } = await sb.rpc('admin_backups');
@@ -535,7 +544,12 @@ async function backups() {
 <p class="small muted" style="margin:0;line-height:1.8">A backup is made automatically every day at 3:10 am, and we keep the last 7 days. Download one to your computer every week. The file has customer data and account emails (no passwords or photo files), so keep it somewhere private and never send it to anyone.</p>
 <div class="col" style="gap:0">${data.map(b => `<div class="row between wrapx" style="gap:8px;padding:9px 0;border-top:1px solid var(--line)"><span class="col" style="gap:2px"><b class="small">${dateAr(b.day)}</b><span class="tiny muted">${countAr(b.orders || 0, 'طلب')} · ${countAr(b.products || 0, 'منتج')} · ${countAr(b.stores || 0, 'متجر')}</span></span><button class="btn btn-l btn-sm" data-bk="${b.day}">${ic('download', 15)} Download</button></div>`).join('')}</div>
 <button class="btn btn-o btn-sm" id="bkNow" style="align-self:flex-start">${ic('plus', 15)} Back up now</button>`;
-  $('#bkNow').onclick = async e => { busy(e.target, true); const { error } = await sb.rpc('admin_backup_now'); if (error) { busy(e.target, false); return toast(errMsg(error), true); } toast("New backup saved"); backups(); };
+  $('#bkNow').onclick = async e => {
+    busy(e.target, true);
+    const less = await shrunk(); if (less.error) { busy(e.target, false); return toast(errMsg(less.error), true); }
+    if (less.was) { busy(e.target, false); if (!await confirmBox(`Today’s backup has ${less.was}, and there are now ${less.now}. If you replace it, today’s backup is lost. Download it to your device first.`, "Replace today’s backup", true)) return; busy(e.target, true); }
+    const { error } = await sb.rpc('admin_backup_now'); if (error) { busy(e.target, false); return toast(errMsg(error), true); } toast("New backup saved"); backups();
+  };
   $$('[data-bk]', box).forEach(b => b.onclick = async () => {
     busy(b, true); const { data: d, error } = await sb.rpc('admin_backup_get', { p_day: b.dataset.bk }); busy(b, false);
     if (error) return toast(errMsg(error), true);
@@ -599,7 +613,7 @@ async function vFinance() {
   $$('[data-rc]').forEach(b => b.onclick = async () => { const note = prompt("Decision (the customer sees it)"); if (!note) return; const { error } = await sb.rpc('return_action', { p_id: +b.dataset.rc, p_action: 'close', p_note: note }); if (error) return toast(errMsg(error), true); toast("Done"); vFinance(); });
 }
 
-async function vTeam() { const m = await import('./dash-extra.js?v=62'); await m.staffView('platform', (t, s, a = '') => `<div class="row between wrapx" style="gap:10px;margin-bottom:14px"><div><h1 class="h2">${t}</h1><p class="small muted" style="margin:2px 0 0">${s}</p></div>${a}</div>`, "the Souq Almasharie team"); }
+async function vTeam() { const m = await import('./dash-extra.js?v=63'); await m.staffView('platform', (t, s, a = '') => `<div class="row between wrapx" style="gap:10px;margin-bottom:14px"><div><h1 class="h2">${t}</h1><p class="small muted" style="margin:2px 0 0">${s}</p></div>${a}</div>`, "the Souq Almasharie team"); }
 const V = { team: vTeam, finance: vFinance, home: vHome, stores: vStores, licenses: vLicenses, orders: vOrders, cases: vCases, reviews: vReviews, partners: vPartners, blog: vBlog, tickets: vTickets, reports: vReports, log: vLog, deletions: vDeletions };
 boot();
 

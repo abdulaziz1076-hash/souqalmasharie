@@ -1,4 +1,4 @@
-import { sb, $, ic, brand, CONFIGURED, langBtn } from '../core.js?v=62';
+import { sb, $, ic, brand, CONFIGURED, langBtn } from '../core.js?v=63';
 
 document.body.insertAdjacentHTML('afterbegin', `<header class="hdr"><div class="wrap"><div class="hdr-in">${brand('')}<span class="grow"></span>${langBtn()}</div></div></header>`);
 const app = $('#app');

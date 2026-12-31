@@ -13752,3 +13752,83 @@ cross join lateral (select count(*) n, count(*) filter (where m <> '') bad, stri
   from public.products x where x.store_id = s.id and x.is_available) y) p
 where s.status <> 'deleted' order by s.owner_id is null, s.id;
 notify pgrst, 'reload schema';
+
+-- ---------- إصلاح الاسترجاع (تشغل على القاعدة الحية 31 ديسمبر 2026) ----------
+-- إصلاح الاسترجاع من النسخة الاحتياطية. يبدل دالة الاسترجاع بس، وما يلمس أي بيانات. آمن يتكرر.
+-- 1) الدالة القديمة توقف في Supabase: permission denied to set parameter "session_replication_role"
+-- 2) وما كانت ترجع ربط الفاتورة بطلبها ومتجرها
+-- 3) خيار يرجع القيم اللي تغيرت، وخيار جدول معين بس
+-- الناقص بس:                 select * from backup.restore(backup.day('2026-12-30'));
+-- قيم جدول معين اللي تغيرت:   select * from backup.restore(backup.day('2026-12-30'), array['products'], true);
+-- مشروع جديد من الملف:       select * from backup.restore_new($json$ محتوى الملف $json$);
+begin;
+drop function if exists backup.restore(jsonb);
+create or replace function backup.restore(p jsonb, p_only text[] default null, p_overwrite boolean default false)
+returns table (tbl text, in_backup bigint, added bigint, fixed bigint, missing bigint)
+language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
+declare d jsonb := coalesce(p->'tables', p); m record; r regclass; t text; c text; k text; tc text; sc text; st text; src text; n bigint; f bigint; x bigint; g bigint; tx text;
+begin
+  if d is null or not d ? 'stores' then raise exception 'الملف مب نسخة سوق المشاريع'; end if;
+  -- مشروع جديد: صاحب نفس الإيميل ياخذ متجره حتى لو رقم حسابه تغير
+  tx := d::text;
+  for m in select a->>'id' o, u.id::text n from jsonb_array_elements(coalesce(d->'accounts', '[]')) a join auth.users u on lower(u.email) = lower(a->>'email') where u.id::text <> a->>'id' loop tx := replace(tx, m.o, m.n); end loop;
+  d := tx::jsonb;
+  set local session_replication_role = replica;   -- بدون تنبيهات ولا فواتير جديدة. لازم أمر set، لأن Supabase ما يسمح بـ set_config هني
+  for t in select q from jsonb_object_keys(d) q where to_regclass('public.' || quote_ident(q)) is not null and q <> 'accounts' and (p_only is null or q = any(p_only)) order by 1 loop
+    r := to_regclass('public.' || quote_ident(t)); f := 0; x := 0;
+    src := format('jsonb_populate_recordset(null::%s, $1) s', r);
+    select string_agg(quote_ident(a.attname), ',' order by a.attnum) into c from pg_attribute a where a.attrelid = r and a.attnum > 0 and not a.attisdropped and a.attgenerated = '' and (d->t->0) ? a.attname;
+    if c is null then continue; end if;
+    select string_agg(format('t.%1$I = s.%1$I', a.attname), ' and ') into k from pg_index i join pg_attribute a on a.attrelid = i.indrelid and a.attnum = any(i.indkey) where i.indrelid = r and i.indisprimary;
+    if p_overwrite and k is not null then
+      select string_agg(format('%1$I = s.%1$I', a.attname), ', '), string_agg(format('t.%I', a.attname), ', ' order by a.attnum), string_agg(format('s.%I', a.attname), ', ' order by a.attnum) into st, tc, sc
+        from pg_attribute a where a.attrelid = r and a.attnum > 0 and not a.attisdropped and a.attgenerated = '' and (d->t->0) ? a.attname
+         and not exists (select 1 from pg_index i where i.indrelid = r and i.indisprimary and a.attnum = any(i.indkey));
+      if st is not null then
+        execute format('update %s t set %s from %s where %s and row(%s) is distinct from row(%s)', r, st, src, k, tc, sc) using d->t; get diagnostics f = row_count;
+      end if;
+    end if;
+    execute format('insert into %s (%s) overriding system value select %s from %s on conflict do nothing', r, c, c, src) using d->t;
+    get diagnostics n = row_count;
+    if k is not null then execute format('select count(*) from %s where not exists (select 1 from %s t where %s)', src, r, k) into x using d->t; end if;
+    tbl := t; in_backup := jsonb_array_length(d->t); added := n; fixed := f; missing := x;
+    if n + f + x > 0 then return next; end if;
+  end loop;
+  -- سطر موجود بس انقطع ربطه لما انحذف الأصل (فاتورة طلبها انحذف): نرجع الربط إذا الأصل موجود الحين
+  for m in select con.conrelid::regclass rel, cl.relname::text t, a.attname col, con.confrelid::regclass pr, pa.attname pcol,
+             (select string_agg(format('t.%1$I = s.%1$I', ka.attname), ' and ') from pg_index i join pg_attribute ka on ka.attrelid = i.indrelid and ka.attnum = any(i.indkey) where i.indrelid = con.conrelid and i.indisprimary) k
+           from pg_constraint con join pg_class cl on cl.oid = con.conrelid join pg_attribute a on a.attrelid = con.conrelid and a.attnum = con.conkey[1] join pg_attribute pa on pa.attrelid = con.confrelid and pa.attnum = con.confkey[1]
+           where con.contype = 'f' and con.confdeltype = 'n' and cardinality(con.conkey) = 1 and con.connamespace = 'public'::regnamespace and d ? cl.relname::text and (p_only is null or cl.relname::text = any(p_only)) loop
+    execute format('update %1$s t set %2$I = s.%2$I from jsonb_populate_recordset(null::%1$s, $1) s where %3$s and t.%2$I is null and s.%2$I is not null and exists (select 1 from %4$s q where q.%5$I = s.%2$I)', m.rel, m.col, m.k, m.pr, m.pcol) using d->m.t;
+    get diagnostics g = row_count;
+    if g > 0 then tbl := m.t || ' (ربط ' || m.col || ')'; in_backup := null; added := 0; fixed := g; missing := 0; return next; end if;
+  end loop;
+  -- حساب ما عاد موجود: المتجر يبقى بدون صاحب، ويستلمه برابط
+  for m in select con.conrelid::regclass r, a.attname col, a.attnotnull nn from pg_constraint con join pg_attribute a on a.attrelid = con.conrelid and a.attnum = con.conkey[1]
+           where con.contype = 'f' and con.confrelid = 'auth.users'::regclass and con.connamespace = 'public'::regnamespace loop
+    if m.nn then execute format('delete from %s x where not exists (select 1 from auth.users u where u.id = x.%I)', m.r, m.col);
+    else execute format('update %s x set %I = null where %I is not null and not exists (select 1 from auth.users u where u.id = x.%I)', m.r, m.col, m.col, m.col); end if;
+  end loop;
+  set local session_replication_role = origin;
+  insert into public.order_keys (order_id) select id from public.orders on conflict do nothing;
+  for m in select c2.oid::regclass r, a.attname col, pg_get_serial_sequence(c2.oid::regclass::text, a.attname) sq from pg_class c2 join pg_attribute a on a.attrelid = c2.oid and a.attnum > 0 and not a.attisdropped
+           where c2.relnamespace = 'public'::regnamespace and c2.relkind = 'r' and pg_get_serial_sequence(c2.oid::regclass::text, a.attname) is not null loop
+    execute format('select setval(%L, greatest((select coalesce(max(%I), 0) from %s), (select last_value from %s)))', m.sq, m.col, m.r, m.sq);
+  end loop;
+  perform setval('public.order_number_seq', greatest((select coalesce(max(substr(number, 4)::bigint), 0) from public.orders where number ~ '^SQ-[0-9]+$'), (select last_value from public.order_number_seq)));
+end $$;
+-- مشروع Supabase جديد بس: يفضي المتاجر والمنتجات اللي يحطها ملف التركيب، ويحط بدالها اللي في النسخة. يرفض يشتغل على قاعدة شغالة
+create or replace function backup.restore_new(p jsonb) returns table (tbl text, in_backup bigint, added bigint, fixed bigint, missing bigint)
+language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
+declare d jsonb := coalesce(p->'tables', p); l text;
+begin
+  if d is null or not d ? 'stores' then raise exception 'الملف مب نسخة سوق المشاريع'; end if;
+  if exists (select 1 from public.orders) or exists (select 1 from public.invoices) or (select count(distinct day) from backup.snaps) > 1 then
+    raise exception 'وقفنا وما تغير شي: هذي قاعدة شغالة. الأمر هذا لمشروع جديد فاضي بس'; end if;
+  select string_agg(format('public.%I', q), ', ') into l from jsonb_object_keys(d) q where to_regclass('public.' || quote_ident(q)) is not null and q <> 'accounts';
+  execute 'truncate ' || l || ' cascade';
+  return query select * from backup.restore(p);
+end $$;
+revoke all on function backup.restore(jsonb, text[], boolean), backup.restore_new(jsonb) from public, anon, authenticated;
+commit;
+select 'الإصلاح ركب' as "النتيجة";
