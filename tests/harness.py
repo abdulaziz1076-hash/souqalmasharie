@@ -40,7 +40,7 @@ class B:
         pg = ctx.new_page()
         pg.errors = []
         pg.on('pageerror', lambda e: pg.errors.append('PAGEERR ' + str(e)))
-        pg.on('console', lambda m: m.type == 'error' and pg.errors.append('CONSOLE ' + m.text))
+        pg.on('console', lambda m: m.type == 'error' and pg.errors.append('CONSOLE ' + ((m.location or {}).get('url') or '')[-120:] + ' ' + m.text))
         pg.on('dialog', lambda d: d.accept())
         return pg
     def close(self):
