@@ -2,10 +2,14 @@
  "v": 1,
  "s": {
   "5": {
-   "slug": "cards-play-qs",
    "co": {
     "شركة توصيل": "Delivery company"
-   }
+   },
+   "slug": "cards-play-qs",
+   "pay_note": [
+    "wvq2zd",
+    "The order will not be accepted unless payment is made and confirmed on WhatsApp"
+   ]
   }
  },
  "p": {}
