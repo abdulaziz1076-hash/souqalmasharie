@@ -1,6 +1,6 @@
 -- ============================================================
 -- سوق المشاريع · تحديث 64
--- الدفع: العميل يختار الطريقة، يحوّل ويبلغ المتجر، والمتجر يعرف المدفوع من غير المدفوع قبل ما يقبل
+-- حالة الدفع: المتجر يعرف المدفوع من غير المدفوع قبل ما يقبل. الدفع نفسه بينه وبين العميل، وما نحفظ أي بيانات بنكية
 -- التوصيل: سبب واضح إذا ما ينفع، والإدارة تشوف وش ناقص كل شركة
 -- تشغله قبل ما ينزل الموقع، والموقع الحالي يبقى شغال معه. آمن تشغله أكثر من مرة، وما يغير بيانات أي متجر أو طلب.
 -- ============================================================
@@ -26,54 +26,39 @@ end $$;
 -- صورة من البيانات قبل التغيير، نقارن فيها في الآخر (بدون جدول مؤقت، لأن محرر Supabase يتلخبط فيه)
 delete from backup.pre where ver = 'v64-chk';
 insert into backup.pre (ver, tbl, n, data)
-  select 'v64-chk', 'stores', count(*), coalesce(jsonb_object_agg(id::text, to_jsonb(s) - array['mode','closed_until','status','status_reason','updated_at','level','boost','day_cap','ref_ok','en','en_auto']), '{}') from public.stores s
+  select 'v64-chk', 'stores', count(*), coalesce(jsonb_object_agg(id::text, to_jsonb(s) - array['mode','closed_until','status','status_reason','updated_at','level','boost','day_cap','ref_ok','pay_early']), '{}') from public.stores s
   union all select 'v64-chk', 'products', count(*), coalesce(jsonb_object_agg(id::text, to_jsonb(p) - array['en','en_auto']), '{}') from public.products p
-  union all select 'v64-chk', 'orders', count(*), coalesce(jsonb_object_agg(id::text, to_jsonb(o) - array['refs','stock_held','pay_method','pay_early','pay_claimed_at','pay_receipt','pay_ok_at','pay_reminded_at','pay_paid','refund_due','refunded_at']), '{}') from public.orders o
+  union all select 'v64-chk', 'orders', count(*), coalesce(jsonb_object_agg(id::text, to_jsonb(o) - array['refs','stock_held','pay_method','pay_early','pay_claimed_at','pay_ok_at','pay_reminded_at','pay_paid','refund_due','refunded_at']), '{}') from public.orders o
   union all select 'v64-chk', 'invoices', count(*), coalesce(jsonb_object_agg(id::text, to_jsonb(i)), '{}') from public.invoices i
   union all select 'v64-chk', 'fin_entries', count(*), coalesce(jsonb_object_agg(id::text, to_jsonb(f)), '{}') from public.fin_entries f;
 
--- ---------- 1) الأعمدة والجدول الخاص ----------
--- بيانات التحويل بجدول لحاله، لأن جدول المتاجر يقراه الكل. ما تطلع إلا لصاحب الطلب من track_order
-create table if not exists public.store_pay (
-  store_id bigint primary key references public.stores(id) on delete cascade,
-  holder text check (char_length(holder) <= 80), bank text check (char_length(bank) <= 60), number text check (char_length(number) <= 34),
-  early boolean not null default false, updated_at timestamptz not null default now());
-alter table public.store_pay enable row level security;
-revoke all on public.store_pay from public, anon, authenticated;
-grant select on public.store_pay to authenticated;
-drop policy if exists store_pay_read on public.store_pay;
-create policy store_pay_read on public.store_pay for select to authenticated using (public.can(store_id, 'orders') or public.can(store_id, 'store'));
+-- ---------- 1) الأعمدة ----------
+-- متى المتجر يبي الدفع: مع الطلب أو بعد القبول. ما نحفظ رقم حساب ولا رابط دفع ولا إيصال، المتجر والعميل يتراسلونها بينهم
+alter table public.stores add column if not exists pay_early boolean not null default false;
 
 -- الطلبات القديمة: pay_method فاضي، فما يطلع لها علامة ولا يتغير فيها شي
 alter table public.orders add column if not exists pay_method text, add column if not exists pay_early boolean not null default false,
-  add column if not exists pay_claimed_at timestamptz, add column if not exists pay_receipt text, add column if not exists pay_ok_at timestamptz,
+  add column if not exists pay_claimed_at timestamptz, add column if not exists pay_ok_at timestamptz,
   add column if not exists pay_reminded_at timestamptz, add column if not exists pay_paid numeric(10,2) not null default 0,
   add column if not exists refund_due numeric(10,2) not null default 0, add column if not exists refunded_at timestamptz;
 do $$ begin
   if not exists (select 1 from pg_constraint where conname = 'orders_pay_method_chk') then alter table public.orders add constraint orders_pay_method_chk check (pay_method in ('cod', 'transfer', 'link', 'card')); end if;
 end $$;
 create index if not exists orders_pay_wait on public.orders (store_id) where pay_method in ('transfer', 'link') and pay_ok_at is null;
--- إيصال مرفوع بتذكرة لطلب معين
-alter table public.ref_files add column if not exists for_order uuid references public.orders(id) on delete set null;
-
--- إذا تغير صاحب المتجر أو انحذف حسابه، بيانات تحويل الأول تنحذف عشان ما يتحول له شي
-create or replace function public.trg_store_pay_owner() returns trigger language plpgsql security definer set search_path = public, pg_temp as $$
-begin delete from public.store_pay where store_id = new.id; return null; end $$;
-drop trigger if exists store_pay_owner on public.stores;
-create trigger store_pay_owner after update of owner_id on public.stores for each row when (old.owner_id is distinct from new.owner_id and old.owner_id is not null) execute function public.trg_store_pay_owner();
-
 -- ---------- 2) حساب الدفع: من السندات بس، مب من كلام أحد ----------
 create or replace function public.order_priced(o public.orders) returns boolean language sql immutable set search_path = public, pg_temp as $$
   select coalesce(o.subtotal, 0) > 0 and (not exists (select 1 from jsonb_array_elements(o.items) i where i->>'price' is null) or coalesce(o.proposal_status = 'accepted' and o.proposal->>'total' is not null, false)) $$;
--- وقت الدفع: مع الطلب إذا المتجر اختارها، أو بعد القبول. والسعر حسب الاتفاق ما ينفتح إلا بعد ما يتحدد
+-- مفتوح للدفع: من أول ما ينرسل الطلب، لأن المتجر ممكن يطلب المبلغ قبل ما يقبل. والسعر حسب الاتفاق لين يتحدد
 create or replace function public.pay_open(o public.orders) returns boolean language sql immutable set search_path = public, pg_temp as $$
   select coalesce(o.pay_method in ('transfer', 'link') and o.pay_ok_at is null and o.proposal_status is distinct from 'pending' and public.order_priced(o)
-    and coalesce(o.subtotal, 0) + coalesce(o.delivery_fee, 0) > o.pay_paid
-    and (o.status in ('confirmed', 'preparing', 'ready', 'out') or (o.status = 'new' and o.pay_early)), false) $$;
+    and coalesce(o.subtotal, 0) + coalesce(o.delivery_fee, 0) > o.pay_paid and o.status in ('new', 'confirmed', 'preparing', 'ready', 'out'), false) $$;
+-- حان وقته: بعد القبول، أو من الحين إذا المتجر يبي الدفع مع الطلب. منها التذكير
+create or replace function public.pay_now(o public.orders) returns boolean language sql immutable set search_path = public, pg_temp as $$
+  select public.pay_open(o) and (o.status <> 'new' or o.pay_early) $$;
 create or replace function public.pay_state(o public.orders) returns text language sql immutable set search_path = public, pg_temp as $$
   select case when o.pay_method is null then null when o.refund_due > 0 then 'refund' when o.pay_claimed_at is not null then 'claimed'
-    when o.status in ('declined', 'cancelled', 'expired', 'no_show') then case when o.refunded_at is not null then 'refunded' end
-    when o.pay_ok_at is not null then 'paid' when o.pay_method in ('cod', 'card') then 'cash' else 'unpaid' end $$;
+    when o.status in ('declined', 'cancelled', 'expired', 'no_show') and o.refunded_at is not null then 'refunded'
+    when o.pay_ok_at is not null then 'paid' when o.status in ('declined', 'cancelled', 'expired', 'no_show') then null when o.pay_method in ('cod', 'card') then 'cash' else 'unpaid' end $$;
 
 create or replace function public.pay_sync(p uuid) returns void language plpgsql security definer set search_path = public, pg_temp as $$
 declare o public.orders; v numeric; t numeric; shut boolean; ok boolean; back numeric;
@@ -83,13 +68,13 @@ begin
   select coalesce(sum(case when f.kind = 'receipt' then f.amount when f.category = 'مرتجعات' and f.return_id is null then -f.amount else 0 end), 0) into v
     from public.fin_entries f where f.status = 'ok' and (f.order_id = p or f.invoice_id = (select id from public.invoices where order_id = p));
   v := greatest(v, 0); t := coalesce(o.subtotal, 0) + coalesce(o.delivery_fee, 0);
-  shut := o.status in ('declined', 'cancelled', 'expired', 'no_show');
+  shut := o.status in ('declined', 'cancelled', 'expired');   -- ما استلم: حسب سياسة المتجر، فما ينفتح إرجاع بروحه
   ok := not shut and t > 0 and v >= t - 0.009 and public.order_priced(o);
   back := case when shut then v when t > 0 then greatest(v - t, 0) else 0 end;
   update public.orders set pay_paid = v, pay_ok_at = case when ok then coalesce(pay_ok_at, now()) end, refund_due = back,
          pay_claimed_at = case when ok or (shut and v > 0) then null else pay_claimed_at end where id = p;
   if back > 0 and o.refund_due = 0 then
-    perform public.notify('store', o.store_id::text, 'رجّع المبلغ للعميل ' || o.number, trim(to_char(back, 'FM9999990.##'), '.') || ' درهم. وبعد ما ترجعه سجله من الطلب', '/dashboard/orders', 'pay-' || o.id);
+    perform public.notify('store', o.store_id::text, 'رجّع المبلغ للعميل ' || o.number, trim(to_char(back, 'FM9999990.##'), '.') || ' درهم، خلال 14 يوم. وبعد ما ترجعه سجله من الطلب', '/dashboard/orders', 'pay-' || o.id);
   end if;
 end $$;
 create or replace function public.trg_pay_order() returns trigger language plpgsql security definer set search_path = public, pg_temp as $$
@@ -117,32 +102,7 @@ end $$;
 drop trigger if exists pay_fin on public.fin_entries;
 create trigger pay_fin after insert or update of status on public.fin_entries for each row execute function public.trg_pay_fin();
 
--- ---------- 3) المتجر: بيانات التحويل، ذكّره، وصلني المبلغ، رجّعت المبلغ ----------
-create or replace function public.iban_ok(p text) returns boolean language plpgsql immutable set search_path = public, pg_temp as $$
-declare r text; c text; m int := 0;
-begin
-  if p !~ '^[A-Z]{2}[0-9]{2}[A-Z0-9]{11,30}$' or (p like 'AE%' and length(p) <> 23) then return false; end if;
-  r := substr(p, 5) || substr(p, 1, 4);
-  foreach c in array regexp_split_to_array(r, '') loop
-    if c ~ '[A-Z]' then m := (m * 100 + ascii(c) - 55) % 97; else m := (m * 10 + c::int) % 97; end if;
-  end loop;
-  return m = 1;
-end $$;
--- صاحب المتجر بس، مثل رقم الواتساب. الموظف والإدارة ما يغيرون الحساب اللي تروح له الفلوس
-create or replace function public.set_store_pay(p_store bigint, p_holder text, p_bank text, p_number text, p_early boolean) returns void language plpgsql security definer set search_path = public, pg_temp as $$
-declare s public.stores; n text := nullif(upper(regexp_replace(coalesce(p_number, ''), '[\s-]', '', 'g')), ''); h text := nullif(trim(coalesce(p_holder, '')), '');
-begin
-  select * into s from public.stores where id = p_store and owner_id = auth.uid() and status <> 'deleted';
-  if not found then raise exception 'owner_only' using errcode = '42501'; end if;
-  if n is not null then
-    if n ~ '^[A-Z]{2}' then if not public.iban_ok(n) then raise exception 'bad_iban'; end if;
-    elsif n !~ '^[0-9]{6,24}$' then raise exception 'bad_iban'; end if;
-    if char_length(coalesce(h, '')) < 3 then raise exception 'pay_holder'; end if;
-  elsif coalesce(p_early, false) and 'transfer' = any(s.pay_methods) then raise exception 'pay_details_first'; end if;
-  insert into public.store_pay (store_id, holder, bank, number, early) values (s.id, case when n is not null then left(h, 80) end, case when n is not null then left(nullif(trim(coalesce(p_bank, '')), ''), 60) end, n, coalesce(p_early, false))
-  on conflict (store_id) do update set holder = excluded.holder, bank = excluded.bank, number = excluded.number, early = excluded.early, updated_at = now();
-end $$;
-
+-- ---------- 3) المتجر: ذكّره، وصلني المبلغ، رجّعت المبلغ ----------
 -- ذكّره. وإذا قال إنه حوّل والمتجر ما لقى شي: ترجع "ما دفع" ويوصله السبب
 create or replace function public.pay_remind(p_order uuid) returns text language plpgsql security definer set search_path = public, pg_temp as $$
 declare o public.orders;
@@ -151,13 +111,13 @@ begin
   if not found or not public.can(o.store_id, 'orders') then raise exception 'not_allowed' using errcode = '42501'; end if;
   if o.pay_claimed_at is not null then
     update public.orders set pay_claimed_at = null, pay_reminded_at = now() where id = o.id;
-    perform public.notify('order', o.id::text, 'المتجر ما وصله تحويلك ' || o.number, case when o.status in ('declined', 'cancelled', 'expired', 'no_show') then 'إذا حوّلت فعلاً، كلم المتجر وأرسل له الإيصال' else 'تأكد من التحويل، وأرفق الإيصال من صفحة الطلب' end, '/track?t=' || o.token, 'pay-' || o.id);
+    perform public.notify('order', o.id::text, 'المتجر ما وصله تحويلك ' || o.number, 'إذا حوّلت فعلاً، أرسل له الإيصال على الواتساب', '/track?t=' || o.token, 'pay-' || o.id);
     return 'missing';
   end if;
   if not public.pay_open(o) then raise exception 'pay_closed'; end if;
   if o.pay_reminded_at > now() - interval '1 hour' then raise exception 'remind_wait'; end if;
   update public.orders set pay_reminded_at = now() where id = o.id;
-  perform public.notify('order', o.id::text, 'باقي تحويل مبلغ الطلب ' || o.number, 'افتح الطلب وحوّل المبلغ، وبعدها اضغط «حوّلت»', '/track?t=' || o.token, 'pay-' || o.id);
+  perform public.notify('order', o.id::text, 'باقي تحويل مبلغ الطلب ' || o.number, 'حوّل بالبيانات اللي أرسلها لك المتجر، وبعدها اضغط «حوّلت»', '/track?t=' || o.token, 'pay-' || o.id);
   return 'sent';
 end $$;
 
@@ -183,71 +143,38 @@ begin
   return jsonb_build_object('number', n, 'amount', rest);
 end $$;
 
--- رجّعت المبلغ: سند صرف مرة وحدة، وبكامل المطلوب إرجاعه
-create or replace function public.pay_refund(p_order uuid, p_method text) returns jsonb language plpgsql security definer set search_path = public, pg_temp as $$
-declare o public.orders; n int;
+-- رجّعت المبلغ: سند صرف مرة وحدة، بكامل المطلوب. والعميل اللي ما استلم حسب سياسة المتجر
+create or replace function public.pay_refund(p_order uuid, p_method text, p_amount numeric default null) returns jsonb language plpgsql security definer set search_path = public, pg_temp as $$
+declare o public.orders; n int; a numeric;
 begin
   select * into o from public.orders where id = p_order for update;
   if not found or not (public.can(o.store_id, 'orders') or public.can(o.store_id, 'finance')) then raise exception 'not_allowed' using errcode = '42501'; end if;
   if p_method is null or p_method not in ('كاش', 'تحويل بنكي', 'بطاقة') then raise exception 'bad_input'; end if;
-  if o.refund_due <= 0 then return jsonb_build_object('done', true); end if;
+  a := o.refund_due;
+  if o.status = 'no_show' and o.refunded_at is null then   -- ما استلم: المتجر يقرر كم يرجّع
+    a := round(coalesce(p_amount, o.pay_paid), 2);
+    if a < 0 or a > o.pay_paid then raise exception 'bad_amount'; end if;
+  end if;
+  if coalesce(a, 0) <= 0 then return jsonb_build_object('done', true); end if;
   n := public.fin_next(o.store_id, 'payment');
   insert into public.fin_entries (store_id, kind, number, amount, party, category, method, note, order_id, auto)
-  values (o.store_id, 'payment', n, o.refund_due, o.customer_name, 'مرتجعات', p_method, 'استرجاع مبلغ طلب ' || o.number, o.id, false);
+  values (o.store_id, 'payment', n, a, o.customer_name, 'مرتجعات', p_method, 'استرجاع مبلغ طلب ' || o.number, o.id, false);
   update public.orders set refunded_at = now() where id = o.id;
-  perform public.notify('order', o.id::text, 'المتجر رجّع لك المبلغ ' || o.number, trim(to_char(o.refund_due, 'FM9999990.##'), '.') || ' درهم. إذا ما وصلك كلم المتجر', '/track?t=' || o.token, 'pay-' || o.id);
-  return jsonb_build_object('number', n, 'amount', o.refund_due);
+  perform public.notify('order', o.id::text, 'المتجر رجّع لك المبلغ ' || o.number, trim(to_char(a, 'FM9999990.##'), '.') || ' درهم. إذا ما وصلك كلم المتجر', '/track?t=' || o.token, 'pay-' || o.id);
+  return jsonb_build_object('number', n, 'amount', a);
 end $$;
 
--- ---------- 4) العميل: "حوّلت" والإيصال ----------
-create or replace function public.pay_ticket(p_token text) returns text language plpgsql security definer set search_path = public, pg_temp as $$
-declare o public.orders; p text;
-begin
-  select * into o from public.orders where id = public.order_ref(p_token, true) for update;
-  if not found then raise exception 'order_not_found'; end if;
-  if not public.pay_open(o) then raise exception 'pay_closed'; end if;
-  if (select count(*) from public.ref_files where for_order = o.id) >= 6 then raise exception 'too_many_tries'; end if;
-  p := o.store_id || '/' || replace(gen_random_uuid()::text, '-', '');
-  insert into public.ref_files (path, store_id, for_order) values (p, o.store_id, o.id);
-  return p;
-end $$;
-create or replace function public.pay_claim(p_token text, p_receipt text default null) returns void language plpgsql security definer set search_path = public, pg_temp as $$
+-- ---------- 4) العميل: "حوّلت" ----------
+create or replace function public.pay_claim(p_token text) returns void language plpgsql security definer set search_path = public, pg_temp as $$
 declare o public.orders;
 begin
   select * into o from public.orders where id = public.order_ref(p_token, true) for update;
   if not found then raise exception 'order_not_found'; end if;
   if not public.pay_open(o) then raise exception 'pay_closed'; end if;
-  if p_receipt is not null then
-    update public.ref_files r set order_id = o.id where r.path = p_receipt and r.for_order = o.id and r.order_id is null and not r.gone
-      and exists (select 1 from storage.objects x where x.bucket_id = 'refs' and x.name = r.path);
-    if not found then raise exception 'bad_ref'; end if;
-    if o.pay_receipt is not null then update public.ref_files set gone = true where path = o.pay_receipt; end if;
-  elsif o.pay_claimed_at is not null then return; end if;
-  update public.orders set pay_claimed_at = coalesce(pay_claimed_at, now()), pay_receipt = coalesce(p_receipt, pay_receipt) where id = o.id;
-  perform public.notify('store', o.store_id::text, case when o.pay_claimed_at is null then 'العميل يقول إنه حوّل ' else 'العميل أرفق إيصال التحويل ' end || o.number, 'شيّك حسابك، وإذا وصلك اضغط «وصلني المبلغ»', '/dashboard/orders', 'pay-' || o.id);
+  if o.pay_claimed_at is not null then return; end if;
+  update public.orders set pay_claimed_at = now() where id = o.id;
+  perform public.notify('store', o.store_id::text, 'العميل يقول إنه حوّل ' || o.number, 'شيّك حسابك، وإذا وصلك اضغط «وصلني المبلغ»', '/dashboard/orders', 'pay-' || o.id);
 end $$;
-
--- الإيصال يشوفه المتجر والعميل والإدارة بس، وينحذف مثل باقي الصور بعد 60 يوم من انتهاء الطلب
-CREATE OR REPLACE FUNCTION public.ref_read(p_name text)
- RETURNS boolean
- LANGUAGE sql
- STABLE SECURITY DEFINER
- SET search_path TO 'public', 'pg_temp'
-AS $function$
-  select public.admin_can('support') or exists (select 1 from public.ref_files r join public.orders o on o.id = r.order_id where r.path = p_name and not r.gone
-    and (public.can(o.store_id, 'orders') or (r.for_order is not null and public.can(o.store_id, 'finance')) or (o.customer_user is not null and o.customer_user = auth.uid()))) $function$;
-CREATE OR REPLACE FUNCTION public.refs_done(p_paths text[])
- RETURNS void
- LANGUAGE plpgsql
- SECURITY DEFINER
- SET search_path TO 'public', 'pg_temp'
-AS $function$
-begin
-  if not public.admin_can('support') then raise exception 'not_allowed' using errcode = '42501'; end if;
-  p_paths := array(select r.path from public.ref_files r where r.path = any(p_paths) and public.ref_due(r.path) and not exists (select 1 from storage.objects x where x.bucket_id = 'refs' and x.name = r.path));
-  update public.orders o set refs = array(select x from unnest(o.refs) x where x <> all(p_paths)), pay_receipt = case when o.pay_receipt = any(p_paths) then null else o.pay_receipt end where o.id in (select order_id from public.ref_files where path = any(p_paths));
-  delete from public.ref_files where path = any(p_paths);
-end $function$;
 
 -- ---------- 5) الطلب والتتبع ----------
 drop function if exists public.place_order(bigint,jsonb,text,text,text,text,text,text,text,text,date,text[]);
@@ -354,7 +281,7 @@ begin
   -- الصور: لازم تكون مرفوعة بتذكرة لنفس المتجر وما انستخدمت
   if coalesce(cardinality(p_refs), 0) > 0 then
     if not public.store_refs(s) then raise exception 'refs_off'; end if;
-    select array_agg(path) into v_refs from public.ref_files r where r.path = any(p_refs) and r.store_id = s.id and r.order_id is null and r.for_order is null and r.at > now() - interval '3 hours'
+    select array_agg(path) into v_refs from public.ref_files r where r.path = any(p_refs) and r.store_id = s.id and r.order_id is null and r.at > now() - interval '3 hours'
       and exists (select 1 from storage.objects x where x.bucket_id = 'refs' and x.name = r.path);
     if coalesce(cardinality(v_refs), 0) <> cardinality(p_refs) or cardinality(p_refs) > 3 then raise exception 'bad_ref'; end if;
   end if;
@@ -372,13 +299,13 @@ begin
           case when v_prep > 0 then public.dubai_today() + v_prep end,
           case when p_fulfillment = 'delivery' then p_date end, v_plan, v_hash, coalesce(v_refs, '{}'), p_pay,
           -- مع الطلب: بس إذا المبلغ كله معروف. السعر أو التوصيل حسب الاتفاق دايماً بعد القبول
-          coalesce(p_pay in ('transfer', 'link') and v_priced and v_total > 0 and v_fee is not null and (select early from public.store_pay where store_id = s.id), false))
+          coalesce(p_pay in ('transfer', 'link') and v_priced and v_total > 0 and v_fee is not null and s.pay_early, false))
   returning * into o;
   if public.req_ip() is not null then insert into public.find_tries (k) values ('o' || public.req_ip()); end if;
   if cardinality(o.refs) > 0 then update public.ref_files set order_id = o.id where path = any(o.refs); end if;
   if s.day_cap is not null then perform public.cap_note(o); end if;
   return jsonb_build_object('number', o.number, 'token', o.token, 'key', (select key from public.order_keys where order_id = o.id), 'subtotal', v_total, 'fee', v_fee, 'priced', v_priced,
-                            'lines', v_lines, 'fulfillment', p_fulfillment, 'pay_open', public.pay_open(o), 'earliest_date', o.earliest_date,
+                            'lines', v_lines, 'fulfillment', p_fulfillment, 'pay_now', public.pay_now(o), 'earliest_date', o.earliest_date,
                             'store_whatsapp', s.whatsapp, 'store_name', s.name, 'store_slug', s.slug);
 end $function$;
 grant execute on function public.place_order(bigint,jsonb,text,text,text,text,text,text,text,text,date,text[],text) to anon, authenticated, service_role;
@@ -412,11 +339,9 @@ begin
     'case', case when c.id is not null then jsonb_build_object('id', c.id, 'kind', c.kind, 'details', c.details, 'status', c.status,
               'merchant_reply', c.merchant_reply, 'outcome', c.outcome, 'created_at', c.created_at,
               'can_escalate', c.status = 'replied' or (c.status = 'open' and c.created_at < now() - interval '48 hours')) end,
-    -- لصاحب الطلب بس. اللي معه رابط المشاهدة ما يشوف الدفع ولا بيانات التحويل
-    'pay', case when o.pay_method is not null and public.order_can_act(p_token) then jsonb_build_object('method', o.pay_method, 'early', o.pay_early, 'state', public.pay_state(o), 'open', public.pay_open(o),
-       'due', greatest(coalesce(o.subtotal, 0) + coalesce(o.delivery_fee, 0) - o.pay_paid, 0), 'paid', o.pay_paid, 'refund', o.refund_due, 'refunded_at', o.refunded_at, 'claimed_at', o.pay_claimed_at, 'receipt', o.pay_receipt is not null,
-       'missing', o.pay_claimed_at is null and o.pay_receipt is not null and public.pay_open(o),
-       'to', case when o.pay_method = 'transfer' and public.pay_open(o) then (select jsonb_build_object('holder', x.holder, 'bank', x.bank, 'number', x.number) from public.store_pay x where x.store_id = s.id and x.number is not null) end) end,
+    -- لصاحب الطلب بس. اللي معه رابط المشاهدة ما يشوف حالة الدفع
+    'pay', case when o.pay_method is not null and public.order_can_act(p_token) then jsonb_build_object('method', o.pay_method, 'early', o.pay_early, 'state', public.pay_state(o), 'open', public.pay_open(o), 'now', public.pay_now(o),
+       'due', greatest(coalesce(o.subtotal, 0) + coalesce(o.delivery_fee, 0) - o.pay_paid, 0), 'paid', o.pay_paid, 'refund', o.refund_due, 'refunded_at', o.refunded_at, 'claimed_at', o.pay_claimed_at, 'closed_at', o.closed_at) end,
     'review', case when rv.id is not null then jsonb_build_object('rating', rv.rating, 'comment', rv.comment, 'reply', rv.reply) end,
     'seen', o.seen_at is not null, 'nudge', o.status = 'new' and o.seen_at is null and coalesce(o.opens_at, o.created_at) < now() - interval '10 minutes', 'opens_at', o.opens_at, 'delivery_date', o.delivery_date, 'delivery_info', o.delivery_info, 'tracking_no', o.tracking_no, 'emirate', o.customer_emirate, 'return', (select jsonb_build_object('id', r.id, 'status', r.status, 'amount', r.amount, 'items', r.items, 'reason', r.reason, 'reject_reason', r.reject_reason, 'refunded_at', r.refunded_at, 'accepted_at', r.accepted_at) from public.returns r where r.order_id = o.id order by r.id desc limit 1),
        'return_policy', jsonb_build_object('ok', s.return_ok, 'days', s.return_days, 'refund_days', s.refund_days, 'terms', s.return_terms),
@@ -481,7 +406,7 @@ CREATE OR REPLACE FUNCTION public.pub_store(s stores)
  STABLE
  SET search_path TO 'public', 'pg_temp'
 AS $function$
-  select jsonb_object_agg(e.key, e.value) || case when public.store_off(s) then jsonb_build_object('mode', 'closed', 'no_wa', true) else '{}'::jsonb end || jsonb_build_object('phone', case when coalesce(s.whatsapp, '') = '' then s.phone end, 'claimed', s.owner_id is not null, 'ref_ok', public.store_refs(s), 'full_days', to_jsonb(public.full_days(s)), 'pay_early', coalesce((select x.early from public.store_pay x where x.store_id = s.id), false))
+  select jsonb_object_agg(e.key, e.value) || case when public.store_off(s) then jsonb_build_object('mode', 'closed', 'no_wa', true) else '{}'::jsonb end || jsonb_build_object('phone', case when coalesce(s.whatsapp, '') = '' then s.phone end, 'claimed', s.owner_id is not null, 'ref_ok', public.store_refs(s), 'full_days', to_jsonb(public.full_days(s)), 'pay_early', s.pay_early)
   from jsonb_each(to_jsonb(s)) e where e.key = any(array['id','slug','name','tagline','name_en','tagline_en','en','about','category','emirate','area','coverage','logo_url','cover_url',
     'whatsapp','instagram','tiktok','snapchat','website','public_email','mode','closed_until','notice','hours','prep_time','status','license_status','is_featured','plan','level',
     'created_at','updated_at','delivers','pickup','pickup_note','delivery_note','delivery_fee','fee_amount','free_over','min_order','delivery_emirates','delivery_fees','delivery_plan',
@@ -517,7 +442,7 @@ begin
         when 'cancelled' then 'المتجر ألغى طلبك'
         when 'expired' then 'انتهت مهلة طلبك' end;
       if t is not null then
-        perform public.notify('order', new.id::text, t || ' ' || num, case when new.status = 'confirmed' and new.pay_claimed_at is null and public.pay_open(new) then 'افتح الطلب وحوّل المبلغ، وبعدها اضغط «حوّلت»' end, '/track?t=' || new.token, 'order-' || new.id);
+        perform public.notify('order', new.id::text, t || ' ' || num, case when new.status = 'confirmed' and new.pay_claimed_at is null and public.pay_now(new) then 'حوّل بالبيانات اللي أرسلها لك المتجر، وبعدها اضغط «حوّلت»' end, '/track?t=' || new.token, 'order-' || new.id);
       end if;
       if new.status = 'expired' then
         perform public.notify('store', new.store_id::text, 'انتهت مهلة الطلب ' || num, case when new.proposal_status = 'pending' then 'العميل ما رد على التعديل خلال 24 ساعة، فانلغى بروحه' else 'ما انرد عليه خلال 24 ساعة، فانلغى بروحه. كلم العميل إذا تقدر تجهزه' end, '/dashboard/orders', 'order-' || new.id);
@@ -566,9 +491,9 @@ begin
   end loop;
   if extract(hour from now() at time zone 'Asia/Dubai') between 9 and 21 then
     for o in select * from public.orders x where x.pay_method in ('transfer', 'link') and x.pay_ok_at is null and x.pay_claimed_at is null and x.pay_reminded_at is null
-               and x.created_at > now() - interval '30 days' and greatest(x.created_at, x.confirmed_at) < now() - interval '2 hours' and public.pay_open(x) for update skip locked loop
+               and x.created_at > now() - interval '30 days' and greatest(x.created_at, x.confirmed_at) < now() - interval '2 hours' and public.pay_now(x) for update skip locked loop
       update public.orders set pay_reminded_at = now() where id = o.id;
-      perform public.notify('order', o.id::text, 'باقي تحويل مبلغ الطلب ' || o.number, 'افتح الطلب وحوّل المبلغ، وبعدها اضغط «حوّلت»', '/track?t=' || o.token, 'pay-' || o.id);
+      perform public.notify('order', o.id::text, 'باقي تحويل مبلغ الطلب ' || o.number, 'حوّل بالبيانات اللي أرسلها لك المتجر، وبعدها اضغط «حوّلت»', '/track?t=' || o.token, 'pay-' || o.id);
     end loop;
   end if;
   if exists (select 1 from public.notify_queue where sent_at is null and created_at < now() - interval '1 minute') then
@@ -576,19 +501,17 @@ begin
   end if;
 end $function$;
 
-delete from public.push_en where ord between 201 and 209 or (ord = 0 and re in ('شيّك حسابك، وإذا وصلك اضغط «وصلني المبلغ»', 'افتح الطلب وحوّل المبلغ، وبعدها اضغط «حوّلت»', 'تأكد من التحويل، وأرفق الإيصال من صفحة الطلب', 'إذا حوّلت فعلاً، كلم المتجر وأرسل له الإيصال'));
+delete from public.push_en where ord between 201 and 209 or (ord = 0 and re in ('شيّك حسابك، وإذا وصلك اضغط «وصلني المبلغ»', 'حوّل بالبيانات اللي أرسلها لك المتجر، وبعدها اضغط «حوّلت»', 'إذا حوّلت فعلاً، أرسل له الإيصال على الواتساب'));
 insert into public.push_en (ord, re, en) values
   (0, 'شيّك حسابك، وإذا وصلك اضغط «وصلني المبلغ»', 'Check your account, and if it arrived tap “I received it”'),
-  (0, 'افتح الطلب وحوّل المبلغ، وبعدها اضغط «حوّلت»', 'Open the order and transfer the amount, then tap “I’ve paid”'),
-  (0, 'تأكد من التحويل، وأرفق الإيصال من صفحة الطلب', 'Check your transfer and attach the receipt on the order page'),
-  (0, 'إذا حوّلت فعلاً، كلم المتجر وأرسل له الإيصال', 'If you did pay, contact the store and send them the receipt'),
+  (0, 'حوّل بالبيانات اللي أرسلها لك المتجر، وبعدها اضغط «حوّلت»', 'Pay using the details the store sent you, then tap “I’ve paid”'),
+  (0, 'إذا حوّلت فعلاً، أرسل له الإيصال على الواتساب', 'If you did pay, send them the receipt on WhatsApp'),
   (201, '^العميل يقول إنه حوّل (.+?)$', 'The customer says they’ve paid for {1}'),
-  (202, '^العميل أرفق إيصال التحويل (.+?)$', 'The customer attached a payment receipt for {1}'),
   (203, '^المتجر استلم المبلغ (.+?)$', 'The store received your payment for {1}'),
   (204, '^باقي تحويل مبلغ الطلب (.+?)$', 'Payment is still due for order {1}'),
   (205, '^المتجر ما وصله تحويلك (.+?)$', 'The store hasn’t received your payment for {1}'),
   (206, '^رجّع المبلغ للعميل (.+?)$', 'Refund the customer for {1}'),
-  (207, '^(.+?) درهم\. وبعد ما ترجعه سجله من الطلب$', 'AED {1}. Once refunded, record it on the order'),
+  (207, '^(.+?) درهم، خلال 14 يوم\. وبعد ما ترجعه سجله من الطلب$', 'AED {1}, within 14 days. Once refunded, record it on the order'),
   (208, '^المتجر رجّع لك المبلغ (.+?)$', 'The store refunded you for {1}'),
   (209, '^(.+?) درهم\. إذا ما وصلك كلم المتجر$', 'AED {1}. If you don’t receive it, contact the store');
 
@@ -613,17 +536,17 @@ begin
 end $$;
 
 -- ---------- الصلاحيات ----------
-revoke all on function public.pay_sync(uuid), public.trg_pay_order(), public.trg_pay_fin(), public.trg_store_pay_owner(), public.pay_open(public.orders), public.pay_state(public.orders), public.order_priced(public.orders), public.iban_ok(text),
-  public.set_store_pay(bigint, text, text, text, boolean), public.pay_remind(uuid), public.pay_confirm(uuid), public.pay_refund(uuid, text), public.pay_ticket(text), public.pay_claim(text, text), public.ship_areas(bigint), public.ship_gaps() from public, anon, authenticated;
-grant execute on function public.pay_ticket(text), public.pay_claim(text, text) to anon, authenticated;
-grant execute on function public.set_store_pay(bigint, text, text, text, boolean), public.pay_remind(uuid), public.pay_confirm(uuid), public.pay_refund(uuid, text), public.ship_areas(bigint), public.ship_gaps() to authenticated;
+revoke all on function public.pay_sync(uuid), public.trg_pay_order(), public.trg_pay_fin(), public.pay_open(public.orders), public.pay_now(public.orders), public.pay_state(public.orders), public.order_priced(public.orders),
+  public.pay_remind(uuid), public.pay_confirm(uuid), public.pay_refund(uuid, text, numeric), public.pay_claim(text), public.ship_areas(bigint), public.ship_gaps() from public, anon, authenticated;
+grant execute on function public.pay_claim(text) to anon, authenticated;
+grant execute on function public.pay_remind(uuid), public.pay_confirm(uuid), public.pay_refund(uuid, text, numeric), public.ship_areas(bigint), public.ship_gaps() to authenticated;
 
 -- الفحص: أي فرق في بيانات متجر أو منتج أو طلب أو فاتورة يلغي التحديث كله
 do $$ declare bad int; begin
   select count(*) into bad from (
-    select 'stores' tbl, id::text id, to_jsonb(s) - array['mode','closed_until','status','status_reason','updated_at','level','boost','day_cap','ref_ok','en','en_auto'] j from public.stores s
+    select 'stores' tbl, id::text id, to_jsonb(s) - array['mode','closed_until','status','status_reason','updated_at','level','boost','day_cap','ref_ok','pay_early'] j from public.stores s
     union all select 'products', id::text, to_jsonb(p) - array['en','en_auto'] from public.products p
-    union all select 'orders', id::text, to_jsonb(o) - array['refs','stock_held','pay_method','pay_early','pay_claimed_at','pay_receipt','pay_ok_at','pay_reminded_at','pay_paid','refund_due','refunded_at'] from public.orders o
+    union all select 'orders', id::text, to_jsonb(o) - array['refs','stock_held','pay_method','pay_early','pay_claimed_at','pay_ok_at','pay_reminded_at','pay_paid','refund_due','refunded_at'] from public.orders o
     union all select 'invoices', id::text, to_jsonb(i) from public.invoices i
     union all select 'fin_entries', id::text, to_jsonb(f) from public.fin_entries f) a
   full join (select b.tbl, e.key id, e.value j from backup.pre b cross join lateral jsonb_each(b.data) e where b.ver = 'v64-chk') c using (tbl, id) where a.j is distinct from c.j;
