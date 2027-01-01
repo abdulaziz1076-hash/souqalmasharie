@@ -3,7 +3,7 @@
 منصة إماراتية تجمع متاجر المشاريع المنزلية. موقع ثابت (HTML وJavaScript بدون build) على Render، وقاعدة Supabase.
 
 - الموقع: https://souqalmasharie.onrender.com
-- النسخة الحالية: `supabase/update_v59.sql`
+- النسخة الحالية: `supabase/update_v64.sql`
 
 ## الملفات
 ```
